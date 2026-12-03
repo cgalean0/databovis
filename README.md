@@ -26,7 +26,7 @@ databovis/
 ├── docs/           <- Documentación del proyecto
 ├── gbovi/          <- Lógica de gestión de animales.
 ├── ibovi/          <- Lógica de gestión de inventario.
-├── frontend/       <- UI del sistema.
+├── client/         <- UI del sistema.
 ├── infra/          <- Orquestación y Contenerización del software.
 └── README.md
 ```
