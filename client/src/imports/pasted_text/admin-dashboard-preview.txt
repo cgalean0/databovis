@@ -1,0 +1,133 @@
+Frame 6: Dashboard del Administrador (Desktop)
+Propósito: Visión general del campo para el dueño/administrador.
+
+Elementos:
+
+text
+┌─────────────────────────────────────────────────────────────────┐
+│  🔵 BovControl  👑 Administrador  🟢 Conectado                 │
+├─────────────────────────────────────────────────────────────────┤
+│                                                                 │
+│  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐         │
+│  │  📊 Nacimientos │  │  🐄 En Guachera │  │  📋 Egresados  │         │
+│  │  del Mes       │  │  Actuales      │  │  del Mes      │         │
+│  │               │  │               │  │               │         │
+│  │     45        │  │     89        │  │     12        │         │
+│  │  ↑ 12% vs mes │  │  🟢 7 corrales│  │  ↓ 5% vs mes │         │
+│  │  anterior     │  │               │  │  anterior    │         │
+│  └──────────────┘  └──────────────┘  └──────────────┘         │
+│                                                                 │
+│  ┌──────────────────────────────────────────────────────────┐   │
+│  │  📈 Nacimientos por Semana                              │   │
+│  │                                                         │   │
+│  │  20 │  ████████████████████                             │   │
+│  │  15 │  ████████████████                                 │   │
+│  │  10 │  ██████████████                                   │   │
+│  │   5 │  ████████                                         │   │
+│  │   0 │  ████                                             │   │
+│  │     │  S1  S2  S3  S4                                  │   │
+│  └──────────────────────────────────────────────────────────┘   │
+│                                                                 │
+│  ┌─────────────────────────┐  ┌───────────────────────────┐   │
+│  │  🚨 Alertas Importantes  │  │  📋 Últimos Ingresos      │   │
+│  │                         │  │                           │   │
+│  │  🔴 2 terneros en       │  │  T-2026-045              │   │
+│  │     Pre-Parto >48h      │  │  Vaca: V-1234            │   │
+│  │                         │  │  Ingresó: 05/07/2026     │   │
+│  │  🟡 5 terneros sin      │  │                           │   │
+│  │     calostro registrado │  │  T-2026-044              │   │
+│  │                         │  │  Vaca: V-1198            │   │
+│  │  🟡 3 tratamientos      │  │  Ingresó: 04/07/2026     │   │
+│  │     pendientes          │  │                           │   │
+│  └─────────────────────────┘  └───────────────────────────┘   │
+│                                                                 │
+│  ┌────────────────────────────────────────────────────────────┐ │
+│  │  📊 Estado de Calostro                                    │ │
+│  │                                                           │ │
+│  │  ✅ Positivo: 32 (71%)    ❌ Negativo: 5 (11%)            │ │
+│  │  ⏳ En espera: 8 (18%)                                   │ │
+│  │                                                           │ │
+│  │  [██████████████████████████░░░░░░░░░]                   │ │
+│  └────────────────────────────────────────────────────────────┘ │
+│                                                                 │
+│  [📄 Descargar Reporte PDF]  [📊 Descargar Excel]              │
+│                                                                 │
+└─────────────────────────────────────────────────────────────────┘
+Frame 7: Reporte de Traspaso (PDF Preview)
+Propósito: Vista previa del PDF que se puede generar.
+
+Elementos:
+
+text
+┌─────────────────────────────────────────────────────────────────┐
+│  📄 Reporte de Traspaso - Vista Previa                        │
+│                                                                 │
+│  ┌─────────────────────────────────────────────────────────┐   │
+│  │              BOVCONTROL                                 │   │
+│  │              Reporte de Traspaso - Guachera             │   │
+│  │              Campo "La Aurora" - Julio 2026             │   │
+│  ───────────────────────────────────────────────────────────   │
+│                                                                 │
+│  1. RESUMEN GENERAL                                            │
+│  ───────────────────────────────────────────────────────────   │
+│  Terneros ingresados en el mes:   45                          │
+│  Terneros en guachera actuales:   89                          │
+│  Terneros egresados del mes:      12                          │
+│  Tasa de mortalidad:              2.2%                        │
+│  Promedio de permanencia:         45 días                     │
+│                                                                 │
+│  2. INGRESOS POR SEMANA                                        │
+│  ───────────────────────────────────────────────────────────   │
+│  Semana 1:  8 terneros                                        │
+│  Semana 2: 12 terneros                                        │
+│  Semana 3: 15 terneros                                        │
+│  Semana 4: 10 terneros                                        │
+│                                                                 │
+│  3. ESTADO DE CALOSTRO                                         │
+│  ───────────────────────────────────────────────────────────   │
+│  ✅ Positivo:      32 (71%)                                   │
+│  ❌ Negativo:       5 (11%)                                   │
+│  ⏳ En espera:      8 (18%)                                   │
+│                                                                 │
+│  4. TRATAMIENTOS                                               │
+│  ───────────────────────────────────────────────────────────   │
+│  Tratamientos totales:         78                             │
+│  Tratamientos completados:     65 (83%)                       │
+│  Tratamientos pendientes:      13 (17%)                       │
+│                                                                 │
+│  5. ALERTAS                                                    │
+│  ───────────────────────────────────────────────────────────   │
+│  ⚠️ 2 terneros en Pre-Parto >48h                              │
+│  ⚠️ 5 terneros sin calostro registrado                        │
+│  ⚠️ 3 tratamientos pendientes por más de 48h                  │
+│                                                                 │
+│  ───────────────────────────────────────────────────────────   │
+│  Reporte generado: 06/07/2026 08:30 AM                        │
+│  Generado por: Administrador                                   │
+│  BovControl v1.0 - Sistema de Gestión Ganadera                │
+│  └─────────────────────────────────────────────────────────┘   │
+│                                                                 │
+│  [⬇️ Descargar PDF]  [🔄 Regenerar]  [✉️ Enviar por Email]   │
+│                                                                 │
+└─────────────────────────────────────────────────────────────────┘
+🎨 GUÍA DE ESTILOS FIGMA
+Colores (Paleta)
+Rol	Color	Hex	Uso
+Primario	Azul Bovino	#1A5B7A	Botones principales, encabezados
+Secundario	Verde Campo	#2E7D32	Estados positivos, éxito
+Advertencia	Naranja	#F57C00	Alertas, pendientes
+Peligro	Rojo	#D32F2F	Crítico, errores
+Fondo	Blanco/Gris	#F5F7FA	Fondos de pantalla
+Tipografía
+Elemento	Fuente	Tamaño	Peso
+Títulos	Inter	24px	Bold
+Subtítulos	Inter	18px	Semibold
+Cuerpo	Inter	14px	Regular
+Etiquetas	Inter	12px	Medium
+Componentes (Atomic Design)
+Tipo	Componentes
+Átomos	Botones, inputs, checkboxes, selects, badges
+Moléculas	Tarjetas, listas, formularios, tabs
+Organismos	Dashboard cards, listas de terneros, alertas
+Templates	Layout de dashboard, layout de ficha
+Pages	Login, Dashboard Partero, Dashboard Vet, Dashboard Admin, Ficha, PDF

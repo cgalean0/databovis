@@ -1,0 +1,147 @@
+import {
+  Plus, Wifi, WifiOff, LogOut, Calendar, Weight, Eye, CheckCircle,
+} from "lucide-react";
+import type { Ternero, Usuario } from "../../../types";
+import { fmtShort } from "../../../utils/dates";
+import { StatusPill } from "../../../components/ui/display";
+
+interface ParteroDashboardProps {
+  currentUser: Usuario | null;
+  mine: Ternero[];
+  pendingTerneros: Ternero[];
+  offline: boolean;
+  syncing: boolean;
+  onToggleOffline: () => void;
+  onLogout: () => void;
+  onEdit: (t: Ternero) => void;
+  onMarkAsListo: (id: string) => void;
+  onNewTernero: () => void;
+}
+
+export default function ParteroDashboard({
+  currentUser,
+  mine,
+  pendingTerneros,
+  offline,
+  syncing,
+  onToggleOffline,
+  onLogout,
+  onEdit,
+  onMarkAsListo,
+  onNewTernero,
+}: ParteroDashboardProps) {
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const todayCount = mine.filter((t) => t.fechaCreacion.startsWith(todayStr)).length;
+
+  return (
+    <div className="min-h-screen bg-background font-sans">
+      <header className="bg-primary sticky top-0 z-10 shadow-sm">
+        <div className="max-w-lg mx-auto px-4 py-4 flex items-center justify-between">
+          <div>
+            <p className="font-mono text-xs tracking-[0.2em] text-primary-foreground/50 uppercase">Partero</p>
+            <h1 className="font-serif font-bold text-lg text-primary-foreground leading-tight">{currentUser?.nombre}</h1>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={onToggleOffline}
+              disabled={syncing}
+              className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-mono font-semibold transition-all border disabled:opacity-70 ${offline ? "bg-amber-500/20 text-amber-300 border-amber-500/30" : syncing ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/30" : "bg-primary-foreground/8 text-primary-foreground/60 border-primary-foreground/15 hover:bg-primary-foreground/15"}`}
+            >
+              {syncing ? <Wifi size={12} className="animate-pulse" /> : offline ? <WifiOff size={12} /> : <Wifi size={12} />}
+              {syncing ? "SINCRONIZANDO..." : offline ? "OFFLINE" : "ONLINE"}
+            </button>
+            <button onClick={onLogout} className="p-2 rounded-full hover:bg-primary-foreground/10 text-primary-foreground/70 hover:text-primary-foreground transition-all">
+              <LogOut size={17} />
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {(offline || syncing) && (
+        <div className={`border-b px-4 py-2.5 transition-colors ${syncing ? "bg-emerald-50 border-emerald-200" : "bg-amber-50 border-amber-200"}`}>
+          <p className={`max-w-lg mx-auto text-sm font-medium text-center ${syncing ? "text-emerald-800" : "text-amber-800"}`}>
+            {syncing
+              ? `Sincronizando ${pendingTerneros.length} registro${pendingTerneros.length !== 1 ? "s" : ""} con el servidor...`
+              : `Modo sin conexión — ${pendingTerneros.length} registro${pendingTerneros.length !== 1 ? "s" : ""} pendiente${pendingTerneros.length !== 1 ? "s" : ""} de sincronizar`}
+          </p>
+        </div>
+      )}
+
+      <main className="max-w-lg mx-auto p-4 pb-8 space-y-5">
+        <button
+          onClick={onNewTernero}
+          className="w-full bg-primary text-primary-foreground rounded-2xl p-6 flex items-center justify-between hover:bg-primary/90 active:scale-[0.99] transition-all shadow-md"
+        >
+          <div className="text-left">
+            <p className="font-mono text-xs tracking-[0.2em] uppercase text-primary-foreground/50 mb-1">Acción principal</p>
+            <p className="font-serif text-2xl font-bold">Nuevo Ternero</p>
+          </div>
+          <div className="w-14 h-14 bg-primary-foreground/10 rounded-xl flex items-center justify-center">
+            <Plus size={28} />
+          </div>
+        </button>
+
+        <div className="grid grid-cols-2 gap-3">
+          <div className="bg-card border border-border rounded-xl p-4">
+            <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground mb-1">Hoy</p>
+            <p className="font-serif text-4xl font-bold text-foreground">{todayCount}</p>
+            <p className="text-xs text-muted-foreground mt-0.5">terneros registrados</p>
+          </div>
+          <div className="bg-card border border-border rounded-xl p-4">
+            <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground mb-1">Total</p>
+            <p className="font-serif text-4xl font-bold text-foreground">{mine.length}</p>
+            <p className="text-xs text-muted-foreground mt-0.5">en el sistema</p>
+          </div>
+        </div>
+
+        <div>
+          <h2 className="font-serif text-lg font-bold text-foreground mb-3">Mis Registros</h2>
+          <div className="space-y-2">
+            {mine.map((t) => {
+              const isPending = pendingTerneros.some((p) => p.id === t.id);
+              return (
+                <div key={t.id} className={`border rounded-xl p-4 transition-all ${isPending ? "bg-amber-50/60 border-amber-300 border-dashed" : "bg-card border-border hover:border-primary/30"}`}>
+                  <div className="flex items-start justify-between mb-1">
+                    <div>
+                      <p className="font-semibold text-foreground text-base">{t.caravana || "—"}</p>
+                      {t.botonIdentificatorio && <p className="font-mono text-sm text-muted-foreground">{t.botonIdentificatorio}</p>}
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {isPending && (
+                        <span className="flex items-center gap-1 font-mono text-[11px] font-semibold tracking-widest text-amber-700 bg-amber-100 border border-amber-300 px-1.5 py-0.5 rounded uppercase">
+                          <WifiOff size={9} /> Local
+                        </span>
+                      )}
+                      <StatusPill estado={t.estadoPreparto} />
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-4 text-xs text-muted-foreground font-mono mb-3">
+                    <span className="flex items-center gap-1"><Calendar size={11} /> {fmtShort(t.fechaNacimiento)}</span>
+                    <span className="flex items-center gap-1"><Weight size={11} /> {t.peso} kg</span>
+                    <span>{t.sexo === "M" ? "Macho" : "Hembra"}</span>
+                  </div>
+                  <div className="flex items-center gap-2 pt-2 border-t border-border">
+                    <button
+                      onClick={() => onEdit(t)}
+                      className="flex items-center gap-1 px-3 py-1.5 bg-primary/10 text-primary rounded-lg text-xs font-medium hover:bg-primary/20 transition-all"
+                    >
+                      <Eye size={11} /> Editar
+                    </button>
+                    {t.estadoPreparto !== "LISTO" && t.estadoPreparto !== "INGRESADO" && (
+                      <button
+                        onClick={() => onMarkAsListo(t.id)}
+                        className="flex items-center gap-1 px-3 py-1.5 bg-emerald-100 text-emerald-700 rounded-lg text-xs font-medium hover:bg-emerald-200 transition-all"
+                      >
+                        <CheckCircle size={11} /> Marcar LISTO
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+}
