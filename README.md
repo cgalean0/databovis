@@ -1,9 +1,11 @@
 # DataBovis 🐄
 
+![](image.png)
+
 Sistema de gestión sanitaria y control del ciclo de vida de terneros en guachera. Diseñado para optimizar la toma de datos en el campo, eliminar el registro en papel y prevenir la resistencia a medicamentos mediante alertas de sobredosificación y protocolos estandarizados.
 
 ## Problema que resuelve
-En establecimientos con picos de hasta 1.000 terneros en parición, el seguimiento médico en papel genera ineficiencia operativa y riesgo sanitario por re-administración de tratamientos. DataBovi centraliza el historial clínico del animal desde su nacimiento hasta su liberación o baja.
+En establecimientos con picos de hasta 1.000 terneros en parición, el seguimiento médico en papel genera ineficiencia operativa y riesgo sanitario por re-administración de tratamientos. DataBovis centraliza el historial clínico del animal desde su nacimiento hasta su liberación o baja.
 Permitiendo a los medicos veterinarios una mejor aplicación de sus conocimientos con datos en tiempo real del estado de sus pacientes.
 
 ## Características Principales
