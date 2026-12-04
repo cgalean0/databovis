@@ -24,11 +24,30 @@ Permitiendo a los medicos veterinarios una mejor aplicación de sus conocimiento
 ## Estructura del proyecto
 
 ```
-databovis/
-├── docs/           <- Documentación del proyecto
-├── gbovi/          <- Lógica de gestión de animales.
-├── ibovi/          <- Lógica de gestión de inventario.
-├── client/         <- UI del sistema.
-├── infra/          <- Orquestación y Contenerización del software.
-└── README.md
+com.databovi
+├── GboviApplication.java
+├── shared/                        # Excepciones globales, SecurityConfig, base entities
+│
+├── inventory/                      # Código traído de ibovi
+│   ├── InventoryPort.java        # (public) Única interfaz que ve el resto del sistema
+│   ├── DescuentoStockRequest.java # (public) DTO record de entrada
+│   └── internal/                  # TODO lo de adentro es package-private (sin 'public')
+│       ├── Producto.java          # @Entity (table: inventario.productos)
+│       ├── MovimientoStock.java   # @Entity (table: inventario.movimientos)
+│       ├── ProductoRepository.java
+│       ├── InventarioServiceImpl.java
+│       └── InventarioController.java # Endpoints propios de gestión de compras/stock
+│
+├── animals/                      # Preparto, Guachera, Caravanas SENASA
+│   ├── Ternero.java
+│   ├── TerneroService.java
+│   ├── TerneroRepository.java
+│   └── TerneroController.java
+│
+├── sanidad/                       # Tratamientos médicos y protocolos
+│   ├── Tratamiento.java
+│   ├── TratamientoService.java    # Inyecta InventarioPort (NUNCA ProductoRepository)
+│   └── TratamientoController.java
+│
+└── usuarios/                      # Roles (Partero, Veterinario, Peón)
 ```
