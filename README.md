@@ -15,39 +15,68 @@ Permitiendo a los medicos veterinarios una mejor aplicación de sus conocimiento
 - **Historial Clínico Cronológico:** Ficha médica del animal con alertas de tratamientos recientes.
 
 ## Stack Tecnológico
-- **Frontend**: React + Vite 
-- **Backend:** Java + Springboot
-- **Base de Datos** PostgreSQL
-- **UI:** Tailwind CSS
+- **Frontend:** React 18 + Vite 6 + Tailwind CSS
+- **Backend:** Java 21 + Spring Boot 4.2
+- **Persistencia:** PostgreSQL 16 + Flyway
+- **Cache:** Redis 7
 - **Documentación:** Swagger + OpenAPI
+- **Calidad:** JUnit 5
 
-## Estructura del proyecto
+## Estructura de carpetas
 
-```
-com.databovi
-├── GboviApplication.java
-├── shared/                        # Excepciones globales, SecurityConfig, base entities
+```text
+databovis/
+├── client/                         # Frontend React 18 + Vite 6 + Tailwind
+│   ├── src/
+│   │   ├── app/                    # App shell, componentes UI y dashboard
+│   │   ├── modules/                # preparto, guachera, admin
+│   │   ├── components/             # Componentes compartidos
+│   │   ├── data/                   # Datos semilla / mock
+│   │   ├── hooks/                  # useAuth, useNavigation
+│   │   ├── types/                  # ternero, farmacia, stock
+│   │   ├── utils/                  # dates, consumption, export, stages
+│   │   ├── styles/                 # Tailwind, tema y fuentes
+│   │   └── main.tsx
+│   ├── public/assets/
+│   ├── index.html
+│   ├── package.json
+│   └── vite.config.ts
 │
-├── inventory/                      # Código traído de ibovi
-│   ├── InventoryPort.java        # (public) Única interfaz que ve el resto del sistema
-│   ├── DescuentoStockRequest.java # (public) DTO record de entrada
-│   └── internal/                  # TODO lo de adentro es package-private (sin 'public')
-│       ├── Producto.java          # @Entity (table: inventario.productos)
-│       ├── MovimientoStock.java   # @Entity (table: inventario.movimientos)
-│       ├── ProductoRepository.java
-│       ├── InventarioServiceImpl.java
-│       └── InventarioController.java # Endpoints propios de gestión de compras/stock
+├── server/                         # Monolito Spring Boot 4.2 / Java 21
+│   ├── src/main/java/com/databovis/gbovi/
+│   │   ├── GboviApplication.java
+│   │   ├── inventory/              # Contexto de inventario
+│   │   │   ├── InventoryPort.java          # Facade público
+│   │   │   ├── DescuentoStockRequest.java  # DTO de entrada del facade
+│   │   │   ├── InventoryPortAdapter.java   # Implementación del facade
+│   │   │   └── internal/                   # Implementación interna
+│   │   │       ├── controller/             # ProductController, StockManagerController
+│   │   │       ├── service/                # Interfaces de servicio
+│   │   │       ├── service/impl/           # ProductServiceImpl, StockManagerServiceImpl
+│   │   │       ├── repository/             # Spring Data JPA
+│   │   │       ├── model/                  # Product, StockManager
+│   │   │       ├── dtos/                   # DTOs de request/response
+│   │   │       ├── mappers/                # MapStruct
+│   │   │       ├── enums/                  # Category, MovementType
+│   │   │       └── exceptions/             # Manejo de errores del contexto
+│   │   ├── animals/                # Package reservado (sin implementación)
+│   │   ├── sanity/                 # Package reservado (sin implementación)
+│   │   ├── users/                  # Package reservado (sin implementación)
+│   │   └── shared/config/          # Security, Persistence, Swagger, Redis
+│   ├── src/main/resources/
+│   │   ├── application.yml
+│   │   ├── application-dev.yml
+│   │   ├── application-redis.yml
+│   │   └── db/migration/V1__baseline.sql
+│   ├── src/test/java/com/databovis/gbovi/
+│   │   ├── GboviApplicationTests.java
+│   │   └── ArchitectureTest.java
+│   ├── docker-compose.yml          # PostgreSQL 16 + Redis 7
+│   ├── pom.xml
+│   └── mvnw / mvnw.cmd
 │
-├── animals/                      # Preparto, Guachera, Caravanas SENASA
-│   ├── Ternero.java
-│   ├── TerneroService.java
-│   ├── TerneroRepository.java
-│   └── TerneroController.java
-│
-├── sanidad/                       # Tratamientos médicos y protocolos
-│   ├── Tratamiento.java
-│   ├── TratamientoService.java    # Inyecta InventarioPort (NUNCA ProductoRepository)
-│   └── TratamientoController.java
-│
-└── usuarios/                      # Roles (Partero, Veterinario, Peón)
+├── docs/
+├── .gitignore
+├── image.png
+└── README.md
 ```
