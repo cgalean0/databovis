@@ -42,3 +42,6 @@ next-env.d.ts
 # build output
 **/target/
 client/dist/
+
+/.opencode
+/.atl
