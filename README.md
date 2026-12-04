@@ -14,6 +14,10 @@ Permitiendo a los medicos veterinarios una mejor aplicación de sus conocimiento
 - **Protocolos Sanitarios:** Carga automatizada de planes de tratamiento predefinidos (ej. Neumonía, Diarrea).
 - **Historial Clínico Cronológico:** Ficha médica del animal con alertas de tratamientos recientes.
 
+## Especificaciones y workflow
+
+La fuente de verdad funcional y técnica vive en [`spec/`](spec/README.md). Antes de implementar una feature, leer `spec/constitution/` y el `spec.md` correspondiente. El estado del roadmap está en [`spec/constitution/roadmap.md`](spec/constitution/roadmap.md).
+
 ## Stack Tecnológico
 - **Frontend:** React 18 + Vite 6 + Tailwind CSS
 - **Backend:** Java 21 + Spring Boot 4.2
