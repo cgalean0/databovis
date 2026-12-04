@@ -1,0 +1,23 @@
+spring:
+  application:
+    name: gbovi
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:databovis}
+    username: ${DB_USER:databovis}
+    password: ${DB_PASSWORD:databovis}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+  cache:
+    type: none
+  flyway:
+    locations: classpath:db/migration
+
+server:
+  port: 8080
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html

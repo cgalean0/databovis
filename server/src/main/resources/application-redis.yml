@@ -1,0 +1,9 @@
+# Redis cache profile. Activate with --spring.profiles.active=redis.
+# Redis is never required to boot; the default profile uses the no-op cache.
+spring:
+  cache:
+    type: redis
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
