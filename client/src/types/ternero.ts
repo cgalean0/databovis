@@ -56,7 +56,6 @@ export interface Ternero {
 }
 
 export type View =
-  | "login"
   | "partero-dashboard"
   | "partero-form"
   | "vet-dashboard"

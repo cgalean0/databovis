@@ -1,6 +1,6 @@
 import {
   CheckCircle, Clock, AlertTriangle, Home, Heart,
-  FileText, Download, LogOut, ShieldCheck, Settings,
+  FileText, Download, ShieldCheck, Settings,
   TrendingUp, TrendingDown, Droplets, BarChart2, ArrowLeft,
   Calendar,
 } from "lucide-react";
@@ -8,7 +8,8 @@ import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
 } from "recharts";
 
-import type { Ternero } from "../../../types";
+import type { Ternero, Rol } from "../../../types";
+import RoleSwitcher from "../../../app/components/RoleSwitcher";
 import { fmtShort, diasEnGuachera } from "../../../utils/dates";
 import { isDeslechado } from "../../../utils/stages";
 import { StatusPill, EstadoText, StageBadge } from "../../../components/ui/display";
@@ -16,7 +17,7 @@ import { downloadImportTxt } from "../../../utils/export";
 
 interface AdminDashboardProps {
   currentUser: { email: string; nombre: string } | null;
-  logout: () => void;
+  onSwitchRole: (rol: Rol) => void;
   setView: (v: string) => void;
 
   // Navigation
@@ -51,7 +52,7 @@ interface AdminDashboardProps {
 
 export default function AdminDashboard({
   currentUser,
-  logout,
+  onSwitchRole,
   setView,
   adminArea,
   setAdminArea,
@@ -112,9 +113,11 @@ export default function AdminDashboard({
   ];
 
   return (
-    <div className="h-screen bg-background font-sans flex">
+    <div className="h-screen bg-background font-sans flex flex-col">
+      <RoleSwitcher active="ADMIN" onChange={onSwitchRole} />
+      <div className="flex-1 min-h-0 flex">
       {/* Sidebar */}
-      <aside className="w-56 flex-shrink-0 bg-[#1A3010] h-screen sticky top-0 self-start flex flex-col">
+      <aside className="w-56 flex-shrink-0 bg-[#1A3010] h-full sticky top-0 self-start flex flex-col">
         <div className="px-4 py-5 border-b border-white/10 flex-shrink-0">
           <p className="font-serif text-lg text-white/90 leading-none">CowControl</p>
           <p className="font-mono text-xs tracking-widest text-white/40 uppercase mt-1">Campo "La Mascota"</p>
@@ -141,9 +144,6 @@ export default function AdminDashboard({
             className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium text-white/50 hover:text-white/80 hover:bg-white/5 transition-all"
           >
             <FileText size={14} /> Reporte de Traspaso
-          </button>
-          <button onClick={logout} className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-xs text-white/40 hover:text-white/70 hover:bg-white/5 transition-all">
-            <LogOut size={13} /> Cerrar sesión
           </button>
         </div>
       </aside>
@@ -874,6 +874,7 @@ export default function AdminDashboard({
 
 
         </main>
+      </div>
       </div>
     </div>
   );

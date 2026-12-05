@@ -1,9 +1,10 @@
 import {
-  Plus, Wifi, WifiOff, LogOut, Calendar, Weight, Eye, CheckCircle,
+  Plus, Wifi, WifiOff, Calendar, Weight, Eye, CheckCircle,
 } from "lucide-react";
-import type { Ternero, Usuario } from "../../../types";
+import type { Ternero, Usuario, Rol } from "../../../types";
 import { fmtShort } from "../../../utils/dates";
 import { StatusPill } from "../../../components/ui/display";
+import RoleSwitcher from "../../../app/components/RoleSwitcher";
 
 interface ParteroDashboardProps {
   currentUser: Usuario | null;
@@ -12,7 +13,7 @@ interface ParteroDashboardProps {
   offline: boolean;
   syncing: boolean;
   onToggleOffline: () => void;
-  onLogout: () => void;
+  onSwitchRole: (rol: Rol) => void;
   onEdit: (t: Ternero) => void;
   onMarkAsListo: (id: string) => void;
   onNewTernero: () => void;
@@ -25,7 +26,7 @@ export default function ParteroDashboard({
   offline,
   syncing,
   onToggleOffline,
-  onLogout,
+  onSwitchRole,
   onEdit,
   onMarkAsListo,
   onNewTernero,
@@ -34,7 +35,8 @@ export default function ParteroDashboard({
   const todayCount = mine.filter((t) => t.fechaCreacion.startsWith(todayStr)).length;
 
   return (
-    <div className="min-h-screen bg-background font-sans">
+    <div className="min-h-screen bg-background font-sans flex flex-col">
+      <RoleSwitcher active="PARTERO" onChange={onSwitchRole} />
       <header className="bg-primary sticky top-0 z-10 shadow-sm">
         <div className="max-w-lg mx-auto px-4 py-4 flex items-center justify-between">
           <div>
@@ -49,9 +51,6 @@ export default function ParteroDashboard({
             >
               {syncing ? <Wifi size={12} className="animate-pulse" /> : offline ? <WifiOff size={12} /> : <Wifi size={12} />}
               {syncing ? "SINCRONIZANDO..." : offline ? "OFFLINE" : "ONLINE"}
-            </button>
-            <button onClick={onLogout} className="p-2 rounded-full hover:bg-primary-foreground/10 text-primary-foreground/70 hover:text-primary-foreground transition-all">
-              <LogOut size={17} />
             </button>
           </div>
         </div>
