@@ -1,5 +1,9 @@
 package com.databovis.gbovi.animals;
 
+import java.util.Collections;
+import java.util.EnumSet;
+import java.util.Set;
+
 /**
  * Canonical lifecycle state of a calf.
  *
@@ -18,7 +22,17 @@ public enum CalfStatus {
 
 	MUERTO;
 
+	private static final EnumSet<CalfStatus> TERMINAL = EnumSet.of(MUERTO, EGRESADO_TRANSICION);
+
 	public boolean isTerminal() {
-		return this == MUERTO || this == EGRESADO_TRANSICION;
+		return TERMINAL.contains(this);
+	}
+
+	/**
+	 * Terminal states, for queries that need «any status except terminal»
+	 * without spelling the list again.
+	 */
+	public static Set<CalfStatus> terminalStatuses() {
+		return Collections.unmodifiableSet(TERMINAL);
 	}
 }

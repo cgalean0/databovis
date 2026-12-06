@@ -21,11 +21,11 @@
 
 ## 2. Dominio
 
-- [ ] Crear `Calf`, `CalfTreatment`, `CalfEvent` y `CalfEventType`.
+- [x] Crear `Calf`, `CalfTreatment`, `CalfEvent` y `CalfEventType`.
   - Hecho cuando: Hibernate crea las tablas en el perfil `demo`.
 - [x] Crear los enums `CalfStatus`, `BirthType`, `GeneralState`, `MucousColor` y `SuctionReflex`.
   - Hecho cuando: el estado terminal está encapsulado en `CalfStatus`.
-- [ ] Crear `CalfRepository`.
+- [x] Crear `CalfRepository`.
   - Hecho cuando: busca por SENASA y por estado.
 - [ ] Crear DTOs de request/response y `CalfMapper`.
   - Hecho cuando: la respuesta no expone la entidad.

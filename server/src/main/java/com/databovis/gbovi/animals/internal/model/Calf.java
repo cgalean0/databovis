@@ -148,8 +148,22 @@ public class Calf {
 	@Setter(AccessLevel.NONE)
 	private List<CalfEvent> events = new ArrayList<>();
 
+	/**
+	 * Initial treatments recorded with the calf (RF-02). {@code orphanRemoval}
+	 * keeps the collection owned by the aggregate; rows themselves are immutable.
+	 */
+	@OneToMany(mappedBy = "calf", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
+	@OrderBy("appliedAt ASC, id ASC")
+	@Setter(AccessLevel.NONE)
+	private List<CalfTreatment> treatments = new ArrayList<>();
+
 	public void addEvent(CalfEvent event) {
 		events.add(event);
 		event.attachTo(this);
+	}
+
+	public void addTreatment(CalfTreatment treatment) {
+		treatments.add(treatment);
+		treatment.attachTo(this);
 	}
 }
