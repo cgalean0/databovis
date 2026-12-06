@@ -8,8 +8,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.math.BigDecimal;
-import java.time.Clock;
-import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.ZoneId;
@@ -42,6 +40,7 @@ import com.databovis.gbovi.animals.internal.exceptions.InvalidDateException;
 import com.databovis.gbovi.animals.internal.exceptions.InvalidTransitionException;
 import com.databovis.gbovi.animals.internal.exceptions.SenasaMismatchException;
 import com.databovis.gbovi.animals.internal.model.CalfEventType;
+import com.databovis.gbovi.support.MutableClock;
 
 /**
  * Behaviour of the state machine and the time rules (D-001, D-002) with a fixed
@@ -254,37 +253,4 @@ class CalfServiceTest {
 		}
 	}
 
-	/**
-	 * Clock whose instant the tests move to exercise the 24 h and 56 day edges.
-	 */
-	static final class MutableClock extends Clock {
-
-		private final ZoneId zone;
-
-		private Instant instant;
-
-		MutableClock(ZoneId zone, LocalDateTime at) {
-			this.zone = zone;
-			set(at);
-		}
-
-		void set(LocalDateTime at) {
-			this.instant = at.atZone(zone).toInstant();
-		}
-
-		@Override
-		public ZoneId getZone() {
-			return zone;
-		}
-
-		@Override
-		public Clock withZone(ZoneId newZone) {
-			return new MutableClock(newZone, LocalDateTime.ofInstant(instant, newZone));
-		}
-
-		@Override
-		public Instant instant() {
-			return instant;
-		}
-	}
 }
