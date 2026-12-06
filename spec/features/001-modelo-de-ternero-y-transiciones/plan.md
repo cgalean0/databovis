@@ -149,13 +149,13 @@ Sin cambios. 002–005 conectan las pantallas.
   - 23:59 h no listo; 24:00 h listo.
   - 55 días no egresa; 56 días egresa.
   - terminal rechaza; muerte sin causa rechaza; SENASA que no coincide rechaza.
-- `CalfControllerIT` con MockMvc, perfil `dev` y el datasource H2 de test (seed apagado):
+- `CalfControllerIntegrationTest` con MockMvc, perfil `dev` y el datasource H2 de test (seed apagado):
   - alta `201`, inválida `400`, duplicada `409`.
   - `ready-for-transfer` sólo ≥ 24 h.
   - `admission` `200`/`422`; `death` `200`/`400`; `exit` `200`/`409`.
   - eventos en orden.
-- `DemoDataSeederIT`: con `@ActiveProfiles({"dev","demo"})` y `properties = "app.demo.seed=true"` carga un ternero por cada caso del recorrido.
-- `DemoProfileIT`: `@ActiveProfiles({"dev","demo"})` con `app.demo.seed=false` levanta el contexto sin PostgreSQL.
+- `DemoDataSeederIntegrationTest`: con `@ActiveProfiles({"dev","demo"})` y `properties = "app.demo.seed=true"` carga un ternero por cada caso del recorrido.
+- `DemoProfileIntegrationTest`: `@ActiveProfiles({"dev","demo"})` con `app.demo.seed=false` levanta el contexto sin PostgreSQL.
 - `ArchitectureTest`: ninguna clase fuera de `animals` importa `animals.internal`.
 
 ## Riesgos

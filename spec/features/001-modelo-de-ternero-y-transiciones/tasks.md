@@ -57,15 +57,15 @@
 ## 5. Tests
 
 - [x] Tests de servicio con reloj fijo para cada regla y cada transición inválida.
-- [ ] Tests de integración de los endpoints y del formato de error con perfil `dev` y H2 de test.
-- [ ] Test del seeder y del contexto `dev,demo` sin PostgreSQL.
-- [ ] Extender `ArchitectureTest` para `animals`.
+- [x] Tests de integración de los endpoints y del formato de error con perfil `dev` y H2 de test.
+- [x] Test del seeder y del contexto `dev,demo` sin PostgreSQL.
+- [x] Extender `ArchitectureTest` para `animals`.
   - Hecho cuando: `./mvnw test` verde.
 
 ## 6. Cierre
 
-- [ ] `./mvnw test` verde sin PostgreSQL.
+- [x] `./mvnw test` verde sin PostgreSQL.
 - [x] Recorrido manual del demo con `curl` o Swagger (alta → listos → alta en Guachera → egreso → baja).
-- [ ] `spec/features/001-modelo-de-ternero-y-transiciones/spec.md` actualizado con las decisiones finales.
+- [x] `spec/features/001-modelo-de-ternero-y-transiciones/spec.md` actualizado con las decisiones finales.
 - [ ] `spec/constitution/roadmap.md` con 001 en `hecha` y 002/004 en `en implementación`.
 - [ ] PR con resumen, evidencia y riesgos residuales.
