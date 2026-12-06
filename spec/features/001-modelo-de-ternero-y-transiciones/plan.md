@@ -38,6 +38,7 @@ com.databovis.gbovi.animals/
     │   ├── DuplicateSenasaException.java
     │   ├── InvalidTransitionException.java
     │   ├── SenasaMismatchException.java
+    │   ├── InvalidDateException.java
     │   └── AnimalsExceptionHandler.java
     ├── mappers/
     │   └── CalfMapper.java           # MapStruct
