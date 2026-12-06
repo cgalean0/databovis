@@ -1,0 +1,155 @@
+package com.databovis.gbovi.animals.internal.model;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+import com.databovis.gbovi.animals.CalfStatus;
+import com.databovis.gbovi.animals.internal.enums.BirthType;
+import com.databovis.gbovi.animals.internal.enums.GeneralState;
+import com.databovis.gbovi.animals.internal.enums.MucousColor;
+import com.databovis.gbovi.animals.internal.enums.SuctionReflex;
+
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.OrderBy;
+import jakarta.persistence.Table;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+/**
+ * Aggregate root of the animals feature: a calf, its clinical record and its
+ * append-only timeline.
+ *
+ * <p>Timestamps are assigned by the service from the injected {@code Clock}
+ * instead of JPA auditing, so the 24 h and 56 day rules are reproducible with
+ * a fixed clock in tests.
+ */
+@Entity
+@Table(name = "calf")
+@Getter
+@Setter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+public class Calf {
+
+	@Id
+	@GeneratedValue(strategy = GenerationType.UUID)
+	@Setter(AccessLevel.NONE)
+	private UUID id;
+
+	@Column(name = "senasa_id", nullable = false, length = 10)
+	private String senasaId;
+
+	@Column(length = 32)
+	private String caravana;
+
+	@Column(name = "birth_date_time", nullable = false)
+	private LocalDateTime birthDateTime;
+
+	@Enumerated(EnumType.STRING)
+	@Column(name = "birth_type", nullable = false, length = 2)
+	private BirthType birthType;
+
+	@Column(nullable = false, length = 1)
+	private String sex;
+
+	@Column(name = "weight_kg", precision = 5, scale = 1)
+	private BigDecimal weightKg;
+
+	@Column(name = "mother_cow", length = 32)
+	private String motherCow;
+
+	@Column(name = "colostrum_given", nullable = false)
+	private boolean colostrumGiven;
+
+	@Column(name = "colostrum_time")
+	private LocalTime colostrumTime;
+
+	@Column(name = "colostrum_brix", precision = 4, scale = 1)
+	private BigDecimal colostrumBrix;
+
+	@Enumerated(EnumType.STRING)
+	@Column(name = "general_state", nullable = false, length = 16)
+	private GeneralState generalState;
+
+	@Enumerated(EnumType.STRING)
+	@Column(name = "mucous_color", nullable = false, length = 16)
+	private MucousColor mucousColor;
+
+	@Enumerated(EnumType.STRING)
+	@Column(name = "suction_reflex", nullable = false, length = 16)
+	private SuctionReflex suctionReflex;
+
+	@Column(nullable = false)
+	private boolean stands;
+
+	@Column(name = "breathing_difficulty", nullable = false)
+	private boolean breathingDifficulty;
+
+	@Column(nullable = false)
+	private boolean weakness;
+
+	@Column(nullable = false)
+	private boolean malformations;
+
+	@Column(name = "dystocic_birth", nullable = false)
+	private boolean dystocicBirth;
+
+	@Column(length = 500)
+	private String notes;
+
+	@Enumerated(EnumType.STRING)
+	@Column(nullable = false, length = 24)
+	private CalfStatus status;
+
+	@Column(name = "admitted_at")
+	private LocalDateTime admittedAt;
+
+	@Column(name = "admission_weight_kg", precision = 5, scale = 1)
+	private BigDecimal admissionWeightKg;
+
+	@Column(name = "exited_at")
+	private LocalDateTime exitedAt;
+
+	@Column(name = "death_at")
+	private LocalDateTime deathAt;
+
+	@Column(name = "death_cause", length = 200)
+	private String deathCause;
+
+	@Column(name = "created_by", nullable = false)
+	private String createdBy;
+
+	@Column(name = "created_at", nullable = false, updatable = false)
+	private LocalDateTime createdAt;
+
+	@Column(name = "updated_at")
+	private LocalDateTime updatedAt;
+
+	/**
+	 * Append-only timeline. No {@code orphanRemoval} and no setter: the only way
+	 * to modify it is {@link #addEvent(CalfEvent)}.
+	 */
+	@OneToMany(mappedBy = "calf", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+	@OrderBy("at ASC, id ASC")
+	@Setter(AccessLevel.NONE)
+	private List<CalfEvent> events = new ArrayList<>();
+
+	public void addEvent(CalfEvent event) {
+		events.add(event);
+		event.attachTo(this);
+	}
+}

@@ -55,7 +55,7 @@ com.databovis.gbovi.animals/
 Detalles:
 
 - `CalfStatus` es público para otras features del backend; el frontend lo recibe como string en el JSON. `AnimalsPort` expone `CalfSummary(UUID id, String senasaId, CalfStatus status, LocalDateTime birthDateTime, LocalDateTime admittedAt)`; el controller usa el servicio interno.
-- `Calf` con `@OneToMany(cascade = ALL, orphanRemoval = true)` para `treatments` y `events`. Sin borrado de eventos.
+- `Calf` es la raíz del agregado: `@OneToMany(cascade = ALL)` para `treatments` y `events`. `treatments` usa `orphanRemoval = true`; `events` no, porque la línea de tiempo es append-only: todas sus columnas son `updatable = false` y la colección sólo se modifica con `addEvent`. `createdAt`, `updatedAt` y `at` se asignan desde el `Clock` inyectado, no con JPA auditing, para que los bordes de 24 h y 56 días se testeen con reloj fijo.
 - `CalfMapper` con MapStruct. Los value objects son planos a propósito para que el mapeo sea directo y el formulario del prototipo se convierta 1:1.
 - El servicio valida y aplica las transiciones; el controller no decide estados.
 - `Clock` en `shared/config/TimeConfig.java`, con `app.time-zone` y default `America/Argentina/Cordoba`.
