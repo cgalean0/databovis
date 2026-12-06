@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Estado | `en implementación` |
+| Estado | `en revisión` |
 | Depende de | — |
 | Bloquea | 002, 003, 004, 005, 006 y 008 |
 | Requisitos | RF-01, RF-03, RF-04, RF-05, RF-11; RNF-02 (parcial) |
