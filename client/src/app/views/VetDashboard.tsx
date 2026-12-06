@@ -1,16 +1,18 @@
 import HistorialClinico from "../../modules/guachera/components/HistorialClinico";
 import {
   CheckCircle, Clock, AlertTriangle, Home, Heart,
-  FileText, LogOut, ShieldCheck,
+  FileText, ShieldCheck,
 } from "lucide-react";
 
 import type {
   Ternero,
+  Rol,
   RegistroLeche,
   StockItem,
   ProductoFarmacia,
   MovimientoFarmacia,
 } from "../../types";
+import RoleSwitcher from "../components/RoleSwitcher";
 import { usePrePartoState } from "../../modules/preparto/hooks/usePrePartoState";
 import VetIngresos from "../../modules/preparto/views/VetIngresos";
 
@@ -26,7 +28,7 @@ import {
 
 interface VetDashboardProps {
   currentUser: { email: string; nombre: string } | null;
-  logout: () => void;
+  onSwitchRole: (rol: Rol) => void;
 
   // Navigation
   vetArea: "ingresos" | "guachera" | "historial-clinico" | "alertas" | "reportes";
@@ -121,7 +123,7 @@ interface VetDashboardProps {
 
 export default function VetDashboard({
   currentUser,
-  logout,
+  onSwitchRole,
   vetArea,
   setVetArea,
   guacheraView,
@@ -216,9 +218,11 @@ export default function VetDashboard({
   ];
 
   return (
-    <div className="h-screen bg-background font-sans flex">
+    <div className="h-screen bg-background font-sans flex flex-col">
+      <RoleSwitcher active="VETERINARIO" onChange={onSwitchRole} />
+      <div className="flex-1 min-h-0 flex">
       {/* Sidebar */}
-      <aside className="w-56 flex-shrink-0 bg-[#1A3010] h-screen sticky top-0 self-start flex flex-col min-h-0">
+      <aside className="w-56 flex-shrink-0 bg-[#1A3010] h-full sticky top-0 self-start flex flex-col min-h-0">
         <div className="px-4 py-5 border-b border-white/10 flex-shrink-0">
           <p className="font-serif text-lg text-white/90 leading-none">CowControl</p>
           <p className="font-mono text-xs tracking-widest text-white/40 uppercase mt-1">Campo "La Mascota"</p>
@@ -273,13 +277,10 @@ export default function VetDashboard({
 
         {/* Logout — fixed at very bottom */}
         <div className="px-4 py-3.5 border-t border-white/10 flex-shrink-0">
-          <div className="flex items-center gap-2 px-3 py-2 mb-2 rounded-lg bg-white/5">
+          <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-white/5">
             <ShieldCheck size={13} className="text-white/50" />
             <span className="text-xs text-white/70">{currentUser?.nombre}</span>
           </div>
-          <button onClick={logout} className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-xs text-white/40 hover:text-white/70 hover:bg-white/5 transition-all">
-            <LogOut size={13} /> Cerrar sesión
-          </button>
         </div>
       </aside>
 
@@ -482,6 +483,7 @@ export default function VetDashboard({
 
         </main>
         )}
+      </div>
       </div>
     </div>
   );

@@ -1,49 +1,39 @@
 import { useState } from "react";
-import type { Usuario } from "../types/ternero";
+import type { Rol, Usuario, View } from "../types/ternero";
 import { USUARIOS } from "../data/seed";
-import type { View } from "../types/ternero";
+
+const ROLE_TO_VIEW: Record<Rol, View> = {
+  PARTERO: "partero-dashboard",
+  VETERINARIO: "vet-dashboard",
+  ADMIN: "admin-dashboard",
+};
+
+const DEFAULT_ROLE: Rol = "PARTERO";
+
+function findUserByRole(rol: Rol): Usuario {
+  const user = Object.values(USUARIOS).find((u) => u.rol === rol);
+  // Every role is seeded; the guard keeps the type honest.
+  if (!user) throw new Error(`No seed user for role ${rol}`);
+  return user;
+}
 
 export function useAuth() {
-  const [currentUser, setCurrentUser] = useState<Usuario | null>(null);
-  const [loginEmail, setLoginEmail] = useState("");
-  const [loginPwd, setLoginPwd] = useState("");
-  const [loginErr, setLoginErr] = useState("");
-  const [view, setView] = useState<View>("login");
+  // Login disabled for the MVP: the app starts with an active user per role
+  // and switches between them from the role header, without credentials.
+  const [currentUser, setCurrentUser] = useState<Usuario>(() =>
+    findUserByRole(DEFAULT_ROLE)
+  );
+  const [view, setView] = useState<View>(ROLE_TO_VIEW[DEFAULT_ROLE]);
 
-  function login() {
-    const u = USUARIOS[loginEmail];
-    if (!u || u.password !== loginPwd) {
-      setLoginErr("Email o contraseña incorrectos");
-      return;
-    }
-    setCurrentUser(u);
-    setLoginErr("");
-    setView(
-      u.rol === "PARTERO"
-        ? "partero-dashboard"
-        : u.rol === "VETERINARIO"
-          ? "vet-dashboard"
-          : "admin-dashboard"
-    );
-  }
-
-  function logout() {
-    setCurrentUser(null);
-    setView("login");
-    setLoginEmail("");
-    setLoginPwd("");
+  function switchRole(rol: Rol) {
+    setCurrentUser(findUserByRole(rol));
+    setView(ROLE_TO_VIEW[rol]);
   }
 
   return {
     currentUser,
-    loginEmail,
-    setLoginEmail,
-    loginPwd,
-    setLoginPwd,
-    loginErr,
     view,
     setView,
-    login,
-    logout,
+    switchRole,
   };
 }

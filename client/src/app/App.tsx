@@ -39,18 +39,7 @@ import {
 
 export default function App() {
   // ── Auth & Navigation hooks ──────────────────────────────────
-  const {
-    currentUser,
-    loginEmail,
-    setLoginEmail,
-    loginPwd,
-    setLoginPwd,
-    loginErr,
-    view,
-    setView,
-    login,
-    logout,
-  } = useAuth();
+  const { currentUser, view, setView, switchRole } = useAuth();
 
   const {
     vetArea,
@@ -171,92 +160,6 @@ export default function App() {
     handleImport,
   } = guachera;
 
-  // ── LOGIN ─────────────────────────────────────────────────────
-  if (view === "login") {
-    return (
-      <div className="min-h-screen flex font-sans">
-        <div
-          className="hidden lg:flex lg:w-[45%] relative flex-col justify-between p-12"
-          style={{ backgroundImage: "url('/assets/becerro-blanco-negro-sentado-suelo-hierba-verde.jpg')", backgroundSize: "cover", backgroundPosition: "center" }}
-        >
-          <div className="absolute inset-0 bg-gradient-to-b from-[#1E180F]/70 via-primary/70 to-primary/80" />
-          <div className="relative z-10 flex flex-col gap-2">
-            <p className="font-mono text-sm tracking-[0.25em] text-primary-foreground/50 uppercase">Sistema de Gestión Bovina</p>
-            <h1 className="font-serif text-6xl font-bold text-primary-foreground leading-[1.1] mt-2">
-              Guachera<br />Digital
-            </h1>
-            <p className="text-primary-foreground/65 text-base max-w-xs mt-4 leading-relaxed">
-              Registro en campo sin conexión. Revisión veterinaria en tiempo real. Gestión completa de guachera.
-            </p>
-          </div>
-          <div className="relative z-10 flex items-center gap-6">
-            <div className="h-px flex-1 bg-primary-foreground/20" />
-            <p className="font-mono text-xs tracking-widest text-primary-foreground/35 uppercase">MVP · Demo 2026</p>
-          </div>
-        </div>
-
-        <div className="flex-1 flex items-center justify-center bg-background p-8">
-          <div className="w-full max-w-sm">
-            <div className="mb-10">
-              <p className="font-mono text-sm tracking-[0.2em] text-muted-foreground uppercase mb-2">Acceso al sistema</p>
-              <h2 className="font-serif text-4xl font-bold text-foreground">Iniciar Sesión</h2>
-            </div>
-
-            <div className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-foreground mb-1.5">Email</label>
-                <input
-                  type="email"
-                  value={loginEmail}
-                  onChange={e => setLoginEmail(e.target.value)}
-                  onKeyDown={e => e.key === "Enter" && login()}
-                  placeholder="usuario@campo.com"
-                  className="w-full px-4 py-3 bg-card border border-border rounded-lg text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary/60 transition-all"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-foreground mb-1.5">Contraseña</label>
-                <input
-                  type="password"
-                  value={loginPwd}
-                  onChange={e => setLoginPwd(e.target.value)}
-                  onKeyDown={e => e.key === "Enter" && login()}
-                  placeholder="••••••••"
-                  className="w-full px-4 py-3 bg-card border border-border rounded-lg text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary/60 transition-all"
-                />
-              </div>
-              {loginErr && <p className="text-red-700 text-sm font-medium">{loginErr}</p>}
-              <button
-                onClick={login}
-                className="w-full bg-primary text-primary-foreground py-3.5 rounded-lg font-semibold hover:bg-primary/90 active:scale-[0.99] transition-all mt-1"
-              >
-                Iniciar Sesión
-              </button>
-            </div>
-
-            <div className="mt-8 p-4 bg-card border border-border rounded-xl">
-              <p className="font-mono text-xs text-muted-foreground uppercase tracking-widest mb-2">Credenciales de demo</p>
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <span className="font-mono text-xs text-foreground">partero@campo.com</span>
-                  <span className="font-mono text-xs text-muted-foreground">demo123</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="font-mono text-xs text-foreground">veterinario@campo.com</span>
-                  <span className="font-mono text-xs text-muted-foreground">demo123</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="font-mono text-xs text-foreground">admin@campo.com</span>
-                  <span className="font-mono text-xs text-muted-foreground">demo123</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
   // ── PARTERO DASHBOARD ─────────────────────────────────────────
   if (view === "partero-dashboard") {
     return (
@@ -267,7 +170,7 @@ export default function App() {
         offline={preParto.offline}
         syncing={preParto.syncing}
         onToggleOffline={preParto.toggleOffline}
-        onLogout={logout}
+        onSwitchRole={switchRole}
         onEdit={preParto.handleEdit}
         onMarkAsListo={preParto.parteroMarkAsListo}
         onNewTernero={() => setView("partero-form")}
@@ -292,7 +195,7 @@ export default function App() {
     return (
       <VetDashboard
         currentUser={currentUser}
-        logout={logout}
+        onSwitchRole={switchRole}
         vetArea={vetArea}
         setVetArea={setVetArea}
         guacheraView={guacheraView}
@@ -399,7 +302,7 @@ export default function App() {
     return (
       <AdminDashboard
         currentUser={currentUser}
-        logout={logout}
+        onSwitchRole={switchRole}
         setView={setView}
         adminArea={adminArea}
         setAdminArea={setAdminArea}
