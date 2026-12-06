@@ -76,6 +76,12 @@ Sin autenticación real, cada request envía `createdBy` o `performedBy` con el 
 
 Se crea `AnimalsPort` en el paquete raíz, con lectura por id, siguiendo el patrón de `inventory`. Ninguna otra feature importa `animals.internal`. Las features 002–005 consumen HTTP, no Java.
 
+### D-007 — Medicamentos de Pre-parto como conjunto cerrado
+
+El formulario de Pre-parto define cinco tratamientos iniciales: `NIKETAMIDA`, `DEXA`, `METACAM`, `BISOLVON` y `ATB`. Se modelan como enum (`Drug`) para que el contrato y Swagger expongan el conjunto y el alta rechace fármacos fuera de él sin validación duplicada en el frontend. Dosis y hora siguen siendo datos libres.
+
+La feature 013 (integración de inventario) reemplaza este enum por una referencia al catálogo de farmacia. Ese cambio modifica la columna `drug`, no el contrato de la respuesta, que seguirá devolviendo un identificador de medicamento.
+
 ## Criterios de aceptación
 
 | ID | Criterio | Verificación |
@@ -228,7 +234,7 @@ Todo lo crea Hibernate en el perfil `demo`; no hay migración en esta feature.
 | `created_at` | `TIMESTAMP` | not null |
 | `updated_at` | `TIMESTAMP` | null |
 
-`calf_treatment`: `id`, `calf_id`, `drug`, `dose`, `applied_at`.
+`calf_treatment`: `id`, `calf_id`, `drug`, `dose`, `applied_at`. `drug` es el enum `NIKETAMIDA`, `DEXA`, `METACAM`, `BISOLVON`, `ATB` (D-007); `dose` y `applied_at` son libres.
 `calf_event`: `id`, `calf_id`, `type` (`CREATED`, `ADMITTED`, `DIED`, `EXITED`), `at`, `performed_by`, `detail`.
 
 ## Restricciones no funcionales
