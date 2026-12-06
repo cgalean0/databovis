@@ -1,4 +1,4 @@
-gitpackage com.databovis.gbovi.animals.internal.model;
+package com.databovis.gbovi.animals.internal.model;
 
 /**
  * Types of append-only events recorded on a calf's timeline.
