@@ -66,7 +66,7 @@ El demo tiene que arrancar sin PostgreSQL ni Docker. `application-demo.yml` usa 
 
 ### D-004 — Usuario del demo en el body
 
-Sin autenticación real, cada request envía `createdBy` o `performedBy` con el email de la sesión mock. Se guarda en el evento y en el ternero para mostrar trazabilidad. Es una decisión **sólo para el demo**: la feature 007 la reemplaza por `IdentityPort` y el campo se elimina del contrato.
+Sin autenticación real, cada request envía `createdBy` o `performedBy` con el email de la sesión mock. Se guarda en el evento (`performed_by`) como registro de quién hizo cada cosa; el ternero sólo conserva `created_at`, el instante de registro. El usuario no se duplica en la fila del ternero porque el evento `CREATED` ya lo registra. Es una decisión **sólo para el demo**: la feature 007 la reemplaza por `IdentityPort` y el campo se elimina del contrato.
 
 ### D-005 — Un identificador canónico
 
@@ -81,6 +81,12 @@ Se crea `AnimalsPort` en el paquete raíz, con lectura por id, siguiendo el patr
 El formulario de Pre-parto define cinco tratamientos iniciales: `NIKETAMIDA`, `DEXA`, `METACAM`, `BISOLVON` y `ATB`. Se modelan como enum (`Drug`) para que el contrato y Swagger expongan el conjunto y el alta rechace fármacos fuera de él sin validación duplicada en el frontend. Dosis y hora siguen siendo datos libres.
 
 La feature 013 (integración de inventario) reemplaza este enum por una referencia al catálogo de farmacia. Ese cambio modifica la columna `drug`, no el contrato de la respuesta, que seguirá devolviendo un identificador de medicamento.
+
+### D-008 — La auditoría vive en la línea de tiempo, no en la fila
+
+`calf` no duplica la auditoría. Se eliminan `created_by` y `updated_at`: el evento `CREATED` ya guarda quién y cuándo, y los eventos `ADMITTED`, `DIED` y `EXITED` registran cada transición con `performed_by` y `at`. El ternero conserva sólo `created_at`, el instante de registro que devuelve el contrato.
+
+Los timestamps de estado no son auditoría y se quedan: `admitted_at` es input de la regla de 56 días (D-001) y `exited_at`, `death_at`, `death_cause` y `admission_weight_kg` son el estado actual que expone la respuesta.
 
 ## Criterios de aceptación
 
@@ -230,9 +236,7 @@ Todo lo crea Hibernate en el perfil `demo`; no hay migración en esta feature.
 | `exited_at` | `TIMESTAMP` | null |
 | `death_at` | `TIMESTAMP` | null |
 | `death_cause` | `VARCHAR(200)` | null |
-| `created_by` | `VARCHAR(255)` | not null (demo) |
-| `created_at` | `TIMESTAMP` | not null |
-| `updated_at` | `TIMESTAMP` | null |
+| `created_at` | `TIMESTAMP` | not null; instante de registro, igual al evento `CREATED` |
 
 `calf_treatment`: `id`, `calf_id`, `drug`, `dose`, `applied_at`. `drug` es el enum `NIKETAMIDA`, `DEXA`, `METACAM`, `BISOLVON`, `ATB` (D-007); `dose` y `applied_at` son libres.
 `calf_event`: `id`, `calf_id`, `type` (`CREATED`, `ADMITTED`, `DIED`, `EXITED`), `at`, `performed_by`, `detail`.

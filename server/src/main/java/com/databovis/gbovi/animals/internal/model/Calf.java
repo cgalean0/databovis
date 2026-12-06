@@ -130,14 +130,13 @@ public class Calf {
 	@Column(name = "death_cause", length = 200)
 	private String deathCause;
 
-	@Column(name = "created_by", nullable = false)
-	private String createdBy;
-
+	/**
+	 * Registration instant, set once from the {@code Clock} in the service. It
+	 * matches the {@code CREATED} event and never changes; the who and the rest
+	 * of the audit trail live in the events, not duplicated here.
+	 */
 	@Column(name = "created_at", nullable = false, updatable = false)
 	private LocalDateTime createdAt;
-
-	@Column(name = "updated_at")
-	private LocalDateTime updatedAt;
 
 	/**
 	 * Append-only timeline. No {@code orphanRemoval} and no setter: the only way
