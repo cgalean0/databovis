@@ -44,14 +44,14 @@
   - Hecho cuando: `400`, `404`, `409` y `422` usan `ApiError` y el advice tiene precedencia sobre `inventory`.
 - [x] Documentar la API con `@Operation`.
   - Hecho cuando: `/swagger-ui.html` describe alta, consulta y transiciones.
-- [ ] Crear `AnimalsPort` y su adapter.
+- [x] Crear `AnimalsPort` y su adapter.
   - Hecho cuando: una clase externa puede leer un ternero sin importar `animals.internal`.
 
 ## 4. Datos de demo
 
-- [ ] Crear `DemoDataSeeder` con `@Profile("demo")` y corte si ya hay datos.
+- [x] Crear `DemoDataSeeder` con `@Profile("demo")` y corte si ya hay datos.
   - Hecho cuando: al arrancar hay terneros en cada caso del recorrido.
-- [ ] Cargar como mínimo: 2 `EN_PREPARTO` con < 24 h, 2 `EN_PREPARTO` con ≥ 24 h, 1 `MUERTO`, 2 `EN_GUACHERA`, 1 `EN_GUACHERA` con 57 días y 1 `EGRESADO_TRANSICION`.
+- [x] Cargar como mínimo: 2 `EN_PREPARTO` con < 24 h, 2 `EN_PREPARTO` con ≥ 24 h, 1 `MUERTO`, 2 `EN_GUACHERA`, 1 `EN_GUACHERA` con 57 días y 1 `EGRESADO_TRANSICION`.
   - Hecho cuando: el panel de Guachera y el de Pre-parto tienen datos al abrir.
 
 ## 5. Tests
@@ -65,7 +65,7 @@
 ## 6. Cierre
 
 - [ ] `./mvnw test` verde sin PostgreSQL.
-- [ ] Recorrido manual del demo con `curl` o Swagger (alta → listos → alta en Guachera → egreso → baja).
+- [x] Recorrido manual del demo con `curl` o Swagger (alta → listos → alta en Guachera → egreso → baja).
 - [ ] `spec/features/001-modelo-de-ternero-y-transiciones/spec.md` actualizado con las decisiones finales.
 - [ ] `spec/constitution/roadmap.md` con 001 en `hecha` y 002/004 en `en implementación`.
 - [ ] PR con resumen, evidencia y riesgos residuales.
