@@ -1,6 +1,11 @@
 spring:
   application:
     name: gbovi
+  # Jackson 3 fails on a null for a primitive by default. Clinical flags are
+  # optional in the request, so a missing one must read as false, as in Jackson 2.
+  jackson:
+    deserialization:
+      fail-on-null-for-primitives: false
   datasource:
     url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:databovis}
     username: ${DB_USER:databovis}

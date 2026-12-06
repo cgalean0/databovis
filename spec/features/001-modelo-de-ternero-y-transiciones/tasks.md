@@ -16,7 +16,7 @@
   - Hecho cuando: `SPRING_PROFILES_ACTIVE=dev,demo ./mvnw spring-boot:run` arranca sin PostgreSQL.
 - [x] Crear `server/src/test/resources/application.yml` con H2.
   - Hecho cuando: `./mvnw test` pasa sin PostgreSQL corriendo.
-- [ ] Crear `TimeConfig` con el `Clock` de la aplicación.
+- [x] Crear `TimeConfig` con el `Clock` de la aplicación.
   - Hecho cuando: el servicio usa `LocalDateTime.now(clock)` y los tests pueden fijarlo.
 
 ## 2. Dominio
@@ -27,13 +27,13 @@
   - Hecho cuando: el estado terminal está encapsulado en `CalfStatus`.
 - [x] Crear `CalfRepository`.
   - Hecho cuando: busca por SENASA y por estado.
-- [ ] Crear DTOs de request/response y `CalfMapper`.
+- [x] Crear DTOs de request/response y `CalfMapper`.
   - Hecho cuando: la respuesta no expone la entidad.
-- [ ] Implementar `CalfService` con las cuatro transiciones.
+- [x] Implementar `CalfService` con las cuatro transiciones.
   - Hecho cuando: una transición inválida lanza `InvalidTransitionException` y no modifica el ternero.
 - [ ] Validar SENASA único entre animales no terminales.
   - Hecho cuando: repetir un SENASA activo devuelve `409`; uno terminal no bloquea.
-- [ ] Calcular `readyForTransfer`, `readyForExit` y `ageHours` en el backend.
+- [x] Calcular `readyForTransfer`, `readyForExit` y `ageHours` en el backend.
   - Hecho cuando: los bordes 23:59/24:00 y 55/56 días están cubiertos por tests.
 
 ## 3. API
@@ -56,7 +56,7 @@
 
 ## 5. Tests
 
-- [ ] Tests de servicio con reloj fijo para cada regla y cada transición inválida.
+- [x] Tests de servicio con reloj fijo para cada regla y cada transición inválida.
 - [ ] Tests de integración de los endpoints y del formato de error con perfil `dev` y H2 de test.
 - [ ] Test del seeder y del contexto `dev,demo` sin PostgreSQL.
 - [ ] Extender `ArchitectureTest` para `animals`.

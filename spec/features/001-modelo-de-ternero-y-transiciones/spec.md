@@ -88,6 +88,12 @@ La feature 013 (integración de inventario) reemplaza este enum por una referenc
 
 Los timestamps de estado no son auditoría y se quedan: `admitted_at` es input de la regla de 56 días (D-001) y `exited_at`, `death_at`, `death_cause` y `admission_weight_kg` son el estado actual que expone la respuesta.
 
+### D-009 — Un solo cuerpo de error y banderas omitidas
+
+Toda respuesta de error de la feature usa `ApiError` (`message`, `status`, `timestamp`, `path`), en `shared/web`, con el instante tomado del `Clock` de la aplicación. `AnimalsExceptionHandler` está acotado al paquete `animals` y ordenado con precedencia máxima para ganarle al catch-all de `inventory`, que convertiría estos casos en otros códigos. No maneja `Exception` genérica: un fallo inesperado no se disfraza de error de cliente. Una variable de ruta o un filtro que no se puede convertir también es `400`, no `500`.
+
+Jackson 3 falla ante un `null` para un primitivo, a diferencia de Jackson 2. Las banderas clínicas del alta (`colostrumGiven`, `stands`, `breathingDifficulty`, `weakness`, `malformations`, `dystocicBirth`) son opcionales: sólo `senasaId`, `birthDateTime`, `birthType`, `sex`, `generalState`, `mucousColor`, `suctionReflex` y `createdBy` son obligatorios. Por eso la aplicación desactiva `fail-on-null-for-primitives` y una bandera ausente se lee como `false`.
+
 ## Criterios de aceptación
 
 | ID | Criterio | Verificación |
