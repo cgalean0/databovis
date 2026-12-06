@@ -144,11 +144,11 @@ public class CalfServiceImpl implements CalfService {
 		}
 		LocalDateTime now = LocalDateTime.now(clock);
 		LocalDateTime exitAt = request.at() != null ? request.at() : now;
-		if (exitAt.isBefore(calf.getAdmittedAt().plusDays(EXIT_WINDOW_DAYS))) {
-			throw new InvalidTransitionException("El ternero no cumple las 8 semanas para egresar.");
-		}
 		if (exitAt.isAfter(now)) {
 			throw new InvalidDateException("La fecha de egreso no puede ser posterior al ahora.");
+		}
+		if (exitAt.isBefore(calf.getAdmittedAt().plusDays(EXIT_WINDOW_DAYS))) {
+			throw new InvalidTransitionException("El ternero no cumple las 8 semanas para egresar.");
 		}
 		calf.setStatus(CalfStatus.EGRESADO_TRANSICION);
 		calf.setExitedAt(exitAt);
