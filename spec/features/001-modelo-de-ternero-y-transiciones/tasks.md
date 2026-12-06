@@ -10,11 +10,11 @@
 
 ## 1. Runtime sin base de datos
 
-- [ ] Agregar H2 runtime en `server/pom.xml`.
+- [x] Agregar H2 runtime en `server/pom.xml`.
   - Hecho cuando: `./mvnw dependency:tree` muestra `com.h2database:h2`.
-- [ ] Crear `application-demo.yml` con H2, `create-drop` y Flyway apagado.
+- [x] Crear `application-demo.yml` con H2, `create-drop` y Flyway apagado.
   - Hecho cuando: `SPRING_PROFILES_ACTIVE=dev,demo ./mvnw spring-boot:run` arranca sin PostgreSQL.
-- [ ] Crear `server/src/test/resources/application.yml` con H2.
+- [x] Crear `server/src/test/resources/application.yml` con H2.
   - Hecho cuando: `./mvnw test` pasa sin PostgreSQL corriendo.
 - [ ] Crear `TimeConfig` con el `Clock` de la aplicación.
   - Hecho cuando: el servicio usa `LocalDateTime.now(clock)` y los tests pueden fijarlo.

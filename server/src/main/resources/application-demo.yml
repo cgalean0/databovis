@@ -1,0 +1,16 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:databovis;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+    username: sa
+    password: ""
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: false
+  flyway:
+    enabled: false
+
+app:
+  time-zone: America/Argentina/Cordoba
+  demo:
+    seed: true

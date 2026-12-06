@@ -1,6 +1,6 @@
 # Roadmap — demo 16/12/2026
 
-**Decisión:** el orden lo define el demo del miércoles 16/12. La feature 001 está `planeada` y es la siguiente; 002 y 004 arrancan en paralelo cuando cierre. Todo lo que no esté en el recorrido de alta/baja de Pre-parto y entrada/salida de Guachera queda para después, aunque esté en la propuesta v1.0. Este roadmap reemplaza al anterior.
+**Decisión:** el orden lo define el demo del miércoles 16/12. La feature 001 está `en implementación` y es la siguiente; 002 y 004 arrancan en paralelo cuando cierre. Todo lo que no esté en el recorrido de alta/baja de Pre-parto y entrada/salida de Guachera queda para después, aunque esté en la propuesta v1.0. Este roadmap reemplaza al anterior.
 
 **Qué cambió:** identidad y roles pasa de `001` a `007`. El demo no necesita autenticación real: el login mock alcanza para mostrar los roles. La feature `001` ahora es el modelo del ternero y sus transiciones.
 
@@ -20,7 +20,7 @@ El punto 5 es el que demuestra que hay lógica de negocio y no un CRUD.
 
 | ID | Feature | RF | Depende de | Estado | Entrega |
 |---|---|---|---|---|---|
-| 001 | Modelo de ternero y transiciones | RF-01, RF-03, RF-04, RF-05, RF-11 | — | `planeada` | Backend completo de las cuatro transiciones, reglas, estados y datos de demo en memoria. |
+| 001 | Modelo de ternero y transiciones | RF-01, RF-03, RF-04, RF-05, RF-11 | — | `en implementación` | Backend completo de las cuatro transiciones, reglas, estados y datos de demo en memoria. |
 | 002 | Pre-parto: alta | RF-01 | 001 | `propuesta` | Formulario actual conectado a `POST /api/v1/calves`, con SENASA, tipo de parto y calostro reconciliados. |
 | 003 | Pre-parto: baja | RF-03 | 002 | `propuesta` | Registro de muerte y listas actualizadas. |
 | 004 | Traslado y alta en Guachera | RF-04, RF-05 | 002 | `propuesta` | Lista de ≥ 24 h y alta del veterinario con validación de SENASA. |
