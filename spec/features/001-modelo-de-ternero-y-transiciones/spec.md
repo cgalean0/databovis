@@ -60,6 +60,8 @@ Reglas de fechas: `death.at` no puede ser anterior al nacimiento (ni al ingreso,
 
 `readyForTransfer` y `readyForExit` se calculan al leer, con un `Clock` inyectable y la zona `America/Argentina/Cordoba`. No hay proceso programado. Esto permite testear los bordes de 24 h y 56 días con un reloj fijo.
 
+El `Clock` de la aplicación está truncado a segundos: el contrato muestra los instantes sin fracción y el ida y vuelta por la columna los recortaría igual. Así la respuesta es estable y comparable como texto.
+
 ### D-003 — H2 en memoria para el demo
 
 El demo tiene que arrancar sin PostgreSQL ni Docker. `application-demo.yml` usa H2, `ddl-auto=create-drop` y `spring.flyway.enabled=false`. Flyway sigue siendo dueño del esquema en `dev` y producción. La dependencia `com.h2database:h2` (runtime) es la única nueva.

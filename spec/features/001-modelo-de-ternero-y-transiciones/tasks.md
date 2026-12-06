@@ -31,18 +31,18 @@
   - Hecho cuando: la respuesta no expone la entidad.
 - [x] Implementar `CalfService` con las cuatro transiciones.
   - Hecho cuando: una transición inválida lanza `InvalidTransitionException` y no modifica el ternero.
-- [ ] Validar SENASA único entre animales no terminales.
+- [x] Validar SENASA único entre animales no terminales.
   - Hecho cuando: repetir un SENASA activo devuelve `409`; uno terminal no bloquea.
 - [x] Calcular `readyForTransfer`, `readyForExit` y `ageHours` en el backend.
   - Hecho cuando: los bordes 23:59/24:00 y 55/56 días están cubiertos por tests.
 
 ## 3. API
 
-- [ ] Implementar `CalfController` con los ocho endpoints del contrato.
+- [x] Implementar `CalfController` con los ocho endpoints del contrato.
   - Hecho cuando: Swagger muestra todos y el recorrido manual responde.
-- [ ] Crear las excepciones y `AnimalsExceptionHandler`.
+- [x] Crear las excepciones y `AnimalsExceptionHandler`.
   - Hecho cuando: `400`, `404`, `409` y `422` usan `ApiError` y el advice tiene precedencia sobre `inventory`.
-- [ ] Documentar la API con `@Operation`.
+- [x] Documentar la API con `@Operation`.
   - Hecho cuando: `/swagger-ui.html` describe alta, consulta y transiciones.
 - [ ] Crear `AnimalsPort` y su adapter.
   - Hecho cuando: una clase externa puede leer un ternero sin importar `animals.internal`.

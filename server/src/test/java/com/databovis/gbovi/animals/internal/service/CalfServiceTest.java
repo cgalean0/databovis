@@ -1,6 +1,7 @@
 package com.databovis.gbovi.animals.internal.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -88,6 +89,19 @@ class CalfServiceTest {
 		service.register(request("AR001A0001"));
 
 		assertThrows(DuplicateSenasaException.class, () -> service.register(request("AR001A0001")));
+	}
+
+	@Test
+	void register_reusesSenasaOfTerminalCalf() {
+		CalfResponse dead = service.register(request("AR001A0001"));
+		clock.set(REGISTERED_AT.plusHours(1));
+		service.die(dead.id(),
+				new DeathRequest(REGISTERED_AT.plusMinutes(30), "Neumonía", "partero@campo.com"));
+
+		CalfResponse again = service.register(request("AR001A0001"));
+
+		assertNotEquals(dead.id(), again.id());
+		assertEquals(CalfStatus.EN_PREPARTO, again.status());
 	}
 
 	@Test
