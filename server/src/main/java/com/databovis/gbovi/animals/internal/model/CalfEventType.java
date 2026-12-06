@@ -1,0 +1,18 @@
+gitpackage com.databovis.gbovi.animals.internal.model;
+
+/**
+ * Types of append-only events recorded on a calf's timeline.
+ *
+ * <p>Each clinical or stock-relevant mutation produces exactly one event with
+ * time and author (RNF-02). Events are never updated or deleted.
+ */
+public enum CalfEventType {
+
+	CREATED,
+
+	ADMITTED,
+
+	DIED,
+
+	EXITED
+}
