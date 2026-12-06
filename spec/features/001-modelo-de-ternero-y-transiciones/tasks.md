@@ -23,7 +23,7 @@
 
 - [ ] Crear `Calf`, `CalfTreatment`, `CalfEvent` y `CalfEventType`.
   - Hecho cuando: Hibernate crea las tablas en el perfil `demo`.
-- [ ] Crear los enums `CalfStatus`, `BirthType`, `GeneralState`, `MucousColor` y `SuctionReflex`.
+- [x] Crear los enums `CalfStatus`, `BirthType`, `GeneralState`, `MucousColor` y `SuctionReflex`.
   - Hecho cuando: el estado terminal está encapsulado en `CalfStatus`.
 - [ ] Crear `CalfRepository`.
   - Hecho cuando: busca por SENASA y por estado.
