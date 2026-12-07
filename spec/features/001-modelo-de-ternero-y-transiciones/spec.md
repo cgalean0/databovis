@@ -96,6 +96,14 @@ Toda respuesta de error de la feature usa `ApiError` (`message`, `status`, `time
 
 Jackson 3 falla ante un `null` para un primitivo, a diferencia de Jackson 2. Las banderas clínicas del alta (`colostrumGiven`, `stands`, `breathingDifficulty`, `weakness`, `malformations`, `dystocicBirth`) son opcionales: sólo `senasaId`, `birthDateTime`, `birthType`, `sex`, `generalState`, `mucousColor`, `suctionReflex` y `createdBy` son obligatorios. Por eso la aplicación desactiva `fail-on-null-for-primitives` y una bandera ausente se lee como `false`.
 
+### D-010 — `detail` es el texto humano del evento
+
+`calf_event.detail` guarda el texto que la línea de tiempo muestra al usuario y no reemplaza a `type`: `type` es el valor de máquina (ícono, color, filtros y validación) y `detail` es lo que se lee. Por eso el evento `DIED` guarda la causa (`"Neumonía"`), que ningún enum puede contener, y los otros tres guardan una etiqueta fija que hoy se deduce de `type` (`"Alta en Pre-parto"`, `"Alta en Guachera"`, `"Egreso a transición"`).
+
+La etiqueta repetida es redundante a propósito: el backend es dueño de la redacción, igual que es dueño de las ventanas de tiempo (D-002), y el frontend sólo muestra. Una pantalla que prefiera no renderizar `detail` puede ignorarlo sin consecuencias; la columna sigue siendo el lugar donde entra el texto libre que RF-06 pide para observaciones, vacunaciones y cambios de dieta, que ningún enum puede codificar. Borrarla ahorra un `VARCHAR(255)` por evento y obliga a una migración Flyway cuando llegue el primer evento con texto del usuario.
+
+Costo aceptado: hoy tres de los cuatro eventos escriben una etiqueta derivable de `type`, y el `detail` de `DIED` duplica `death_cause` mientras no exista un flujo de corrección (D-008).
+
 ## Criterios de aceptación
 
 | ID | Criterio | Verificación |

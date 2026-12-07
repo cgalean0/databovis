@@ -69,3 +69,12 @@
 - [x] `spec/features/001-modelo-de-ternero-y-transiciones/spec.md` actualizado con las decisiones finales.
 - [ ] `spec/constitution/roadmap.md` con 001 en `hecha` y 002/004 en `en implementación`.
 - [ ] PR con resumen, evidencia y riesgos residuales.
+
+## 7. Hallazgos de review
+
+- [x] `detail` de `calf_event` mezcla dos cosas: etiqueta fija en `CREATED`, `ADMITTED` y `EXITED`, y causa de muerte en `DIED`. Se mantiene la columna como texto humano del evento y se documenta en D-010.
+- [x] `treatments` tenía `orphanRemoval = true`, lo que permite borrar una fila clínica sacándola de la colección (contra RNF-02). Se alinea con `events`: sin `orphanRemoval`.
+- [ ] `spec.md` dice que la respuesta del alta devuelve "campos del request + los que agrega el servidor", pero `CalfResponse` no devuelve `treatments`. Aclarar el contrato.
+- [ ] `@Repository` sobre `CalfRepository` es redundante: Spring Data ya registra la interfaz.
+- [ ] `BirthType` como enum de diez constantes frente a `String` + `@Pattern("A[0-9]")`. Se mantiene el enum para que el valor inválido sea irrepresentable, no sólo rechazado en el request. Queda anotado como alternativa considerada.
+- [ ] `CalfRequest` anota `@Valid List<TreatmentRequest> treatments`; Jakarta Validation lo marca como deprecado (HV000271). Debe ser `List<@Valid TreatmentRequest>`.
