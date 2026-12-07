@@ -151,7 +151,7 @@ Errores: `400` validación, `404` no encontrado, `409` transición inválida o S
   "birthType": "A1",
   "sex": "M",
   "weightKg": 38.0,
-  "motherCow": "VCA-147",
+  "motherCow": "AR001M0147",
   "colostrumGiven": true,
   "colostrumTime": "07:00:00",
   "colostrumBrix": 22.5,

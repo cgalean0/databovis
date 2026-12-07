@@ -278,7 +278,7 @@ class CalfControllerIntegrationTest {
 	private String body(String senasaId, LocalDateTime birth, String createdBy) {
 		return """
 				{"senasaId":"%s","caravana":"1234567890","birthDateTime":"%s","birthType":"A1","sex":"M",
-				 "weightKg":38.0,"motherCow":"VCA-147","colostrumGiven":true,"colostrumTime":"07:00:00",
+				 "weightKg":38.0,"motherCow":"AR001M0147","colostrumGiven":true,"colostrumTime":"07:00:00",
 				 "colostrumBrix":22.5,"generalState":"ESTABLE","mucousColor":"ROSADO",
 				 "suctionReflex":"NORMAL","stands":true,"notes":"","createdBy":"%s"}
 				""".formatted(senasaId, birth, createdBy);

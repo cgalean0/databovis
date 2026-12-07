@@ -69,7 +69,7 @@ public class Calf {
 	@Column(name = "weight_kg", precision = 5, scale = 1)
 	private BigDecimal weightKg;
 
-	@Column(name = "mother_cow", length = 32)
+	@Column(name = "mother_cow", length = 10)
 	private String motherCow;
 
 	@Column(name = "colostrum_given", nullable = false)

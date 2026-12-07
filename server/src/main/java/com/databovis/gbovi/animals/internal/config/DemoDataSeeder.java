@@ -61,19 +61,19 @@ public class DemoDataSeeder implements ApplicationRunner {
 			return;
 		}
 		LocalDateTime now = LocalDateTime.now(clock);
-		Calf first = preparto("AR001A0001", "VCA-147", now, 5, "M", BirthType.A1, "Parto distócico asistido.");
+		Calf first = preparto("AR001A0001", "AR001M0147", now, 5, "M", BirthType.A1, "Parto distócico asistido.");
 		first.addTreatment(new CalfTreatment(Drug.NIKETAMIDA, "2 ml", LocalTime.of(6, 0)));
 		first.addTreatment(new CalfTreatment(Drug.DEXA, "1 ml", LocalTime.of(6, 15)));
 		repository.saveAll(List.of(
 				first,
-				preparto("AR001A0002", "VCA-152", now, 12, "H", BirthType.A2, ""),
-				preparto("AR001A0003", "VCA-158", now, 30, "M", BirthType.A1, "Listo para pasar a Guachera."),
-				preparto("AR001A0004", "VCA-163", now, 50, "H", BirthType.A0, "Esperando lugar en Guachera."),
-				muerto("AR001A0005", "VCA-171", now),
-				guachera("AR001A0006", "VCA-177", now, 10, "M"),
-				guachera("AR001A0007", "VCA-184", now, 30, "H"),
-				guachera("AR001A0008", "VCA-190", now, 57, "M"),
-				egresado("AR001A0009", "VCA-196", now)));
+				preparto("AR001A0002", "AR001M0152", now, 12, "H", BirthType.A2, ""),
+				preparto("AR001A0003", "AR001M0158", now, 30, "M", BirthType.A1, "Listo para pasar a Guachera."),
+				preparto("AR001A0004", "AR001M0163", now, 50, "H", BirthType.A0, "Esperando lugar en Guachera."),
+				muerto("AR001A0005", "AR001M0171", now),
+				guachera("AR001A0006", "AR001M0177", now, 10, "M"),
+				guachera("AR001A0007", "AR001M0184", now, 30, "H"),
+				guachera("AR001A0008", "AR001M0190", now, 57, "M"),
+				egresado("AR001A0009", "AR001M0196", now)));
 	}
 
 	private Calf preparto(String senasaId, String motherCow, LocalDateTime now, long birthHoursAgo, String sex,
