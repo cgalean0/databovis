@@ -56,7 +56,7 @@ public record CalfRequest(
 		@Digits(integer = 4, fraction = 1, message = "El peso admite un decimal como máximo.")
 		BigDecimal weightKg,
 
-		@Size(max = 32, message = "La madre no puede superar los 32 caracteres.")
+		@Pattern(regexp = SENASA_PATTERN, message = "La madre no cumple el formato SENASA.")
 		String motherCow,
 
 		boolean colostrumGiven,
@@ -101,6 +101,7 @@ public record CalfRequest(
 
 	public CalfRequest {
 		senasaId = senasaId == null ? null : senasaId.trim().toUpperCase(Locale.ROOT);
+		motherCow = motherCow == null ? null : motherCow.trim().toUpperCase(Locale.ROOT);
 		treatments = treatments == null
 				? List.of()
 				: Collections.unmodifiableList(new ArrayList<>(treatments));
