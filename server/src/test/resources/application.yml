@@ -1,0 +1,22 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:testdb;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+    username: sa
+    password: ""
+  # Jackson 3 fails on a null for a primitive by default. Clinical flags are
+  # optional in the request, so a missing one must read as false, as in Jackson 2.
+  jackson:
+    deserialization:
+      fail-on-null-for-primitives: false
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+  cache:
+    type: none
+  flyway:
+    enabled: false
+
+app:
+  time-zone: America/Argentina/Cordoba
+  demo:
+    seed: false

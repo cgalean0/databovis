@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Estado | `planeada` |
+| Estado | `en revisión` |
 | Depende de | — |
 | Bloquea | 002, 003, 004, 005, 006 y 008 |
 | Requisitos | RF-01, RF-03, RF-04, RF-05, RF-11; RNF-02 (parcial) |
@@ -60,13 +60,15 @@ Reglas de fechas: `death.at` no puede ser anterior al nacimiento (ni al ingreso,
 
 `readyForTransfer` y `readyForExit` se calculan al leer, con un `Clock` inyectable y la zona `America/Argentina/Cordoba`. No hay proceso programado. Esto permite testear los bordes de 24 h y 56 días con un reloj fijo.
 
+El `Clock` de la aplicación está truncado a segundos: el contrato muestra los instantes sin fracción y el ida y vuelta por la columna los recortaría igual. Así la respuesta es estable y comparable como texto.
+
 ### D-003 — H2 en memoria para el demo
 
 El demo tiene que arrancar sin PostgreSQL ni Docker. `application-demo.yml` usa H2, `ddl-auto=create-drop` y `spring.flyway.enabled=false`. Flyway sigue siendo dueño del esquema en `dev` y producción. La dependencia `com.h2database:h2` (runtime) es la única nueva.
 
 ### D-004 — Usuario del demo en el body
 
-Sin autenticación real, cada request envía `createdBy` o `performedBy` con el email de la sesión mock. Se guarda en el evento y en el ternero para mostrar trazabilidad. Es una decisión **sólo para el demo**: la feature 007 la reemplaza por `IdentityPort` y el campo se elimina del contrato.
+Sin autenticación real, cada request envía `createdBy` o `performedBy` con el email de la sesión mock. Se guarda en el evento (`performed_by`) como registro de quién hizo cada cosa; el ternero sólo conserva `created_at`, el instante de registro. El usuario no se duplica en la fila del ternero porque el evento `CREATED` ya lo registra. Es una decisión **sólo para el demo**: la feature 007 la reemplaza por `IdentityPort` y el campo se elimina del contrato.
 
 ### D-005 — Un identificador canónico
 
@@ -75,6 +77,32 @@ Sin autenticación real, cada request envía `createdBy` o `performedBy` con el 
 ### D-006 — Contrato público mínimo
 
 Se crea `AnimalsPort` en el paquete raíz, con lectura por id, siguiendo el patrón de `inventory`. Ninguna otra feature importa `animals.internal`. Las features 002–005 consumen HTTP, no Java.
+
+### D-007 — Medicamentos de Pre-parto como conjunto cerrado
+
+El formulario de Pre-parto define cinco tratamientos iniciales: `NIKETAMIDA`, `DEXA`, `METACAM`, `BISOLVON` y `ATB`. Se modelan como enum (`Drug`) para que el contrato y Swagger expongan el conjunto y el alta rechace fármacos fuera de él sin validación duplicada en el frontend. Dosis y hora siguen siendo datos libres.
+
+La feature 013 (integración de inventario) reemplaza este enum por una referencia al catálogo de farmacia. Ese cambio modifica la columna `drug`, no el contrato de la respuesta, que seguirá devolviendo un identificador de medicamento.
+
+### D-008 — La auditoría vive en la línea de tiempo, no en la fila
+
+`calf` no duplica la auditoría. Se eliminan `created_by` y `updated_at`: el evento `CREATED` ya guarda quién y cuándo, y los eventos `ADMITTED`, `DIED` y `EXITED` registran cada transición con `performed_by` y `at`. El ternero conserva sólo `created_at`, el instante de registro que devuelve el contrato.
+
+Los timestamps de estado no son auditoría y se quedan: `admitted_at` es input de la regla de 56 días (D-001) y `exited_at`, `death_at`, `death_cause` y `admission_weight_kg` son el estado actual que expone la respuesta.
+
+### D-009 — Un solo cuerpo de error y banderas omitidas
+
+Toda respuesta de error de la feature usa `ApiError` (`message`, `status`, `timestamp`, `path`), en `shared/web`, con el instante tomado del `Clock` de la aplicación. `AnimalsExceptionHandler` está acotado al paquete `animals` y ordenado con precedencia máxima para ganarle al catch-all de `inventory`, que convertiría estos casos en otros códigos. No maneja `Exception` genérica: un fallo inesperado no se disfraza de error de cliente. Una variable de ruta o un filtro que no se puede convertir también es `400`, no `500`.
+
+Jackson 3 falla ante un `null` para un primitivo, a diferencia de Jackson 2. Las banderas clínicas del alta (`colostrumGiven`, `stands`, `breathingDifficulty`, `weakness`, `malformations`, `dystocicBirth`) son opcionales: sólo `senasaId`, `birthDateTime`, `birthType`, `sex`, `generalState`, `mucousColor`, `suctionReflex` y `createdBy` son obligatorios. Por eso la aplicación desactiva `fail-on-null-for-primitives` y una bandera ausente se lee como `false`.
+
+### D-010 — `detail` es el texto humano del evento
+
+`calf_event.detail` guarda el texto que la línea de tiempo muestra al usuario y no reemplaza a `type`: `type` es el valor de máquina (ícono, color, filtros y validación) y `detail` es lo que se lee. Por eso el evento `DIED` guarda la causa (`"Neumonía"`), que ningún enum puede contener, y los otros tres guardan una etiqueta fija que hoy se deduce de `type` (`"Alta en Pre-parto"`, `"Alta en Guachera"`, `"Egreso a transición"`).
+
+La etiqueta repetida es redundante a propósito: el backend es dueño de la redacción, igual que es dueño de las ventanas de tiempo (D-002), y el frontend sólo muestra. Una pantalla que prefiera no renderizar `detail` puede ignorarlo sin consecuencias; la columna sigue siendo el lugar donde entra el texto libre que RF-06 pide para observaciones, vacunaciones y cambios de dieta, que ningún enum puede codificar. Borrarla ahorra un `VARCHAR(255)` por evento y obliga a una migración Flyway cuando llegue el primer evento con texto del usuario.
+
+Costo aceptado: hoy tres de los cuatro eventos escriben una etiqueta derivable de `type`, y el `detail` de `DIED` duplica `death_cause` mientras no exista un flujo de corrección (D-008).
 
 ## Criterios de aceptación
 
@@ -224,11 +252,9 @@ Todo lo crea Hibernate en el perfil `demo`; no hay migración en esta feature.
 | `exited_at` | `TIMESTAMP` | null |
 | `death_at` | `TIMESTAMP` | null |
 | `death_cause` | `VARCHAR(200)` | null |
-| `created_by` | `VARCHAR(255)` | not null (demo) |
-| `created_at` | `TIMESTAMP` | not null |
-| `updated_at` | `TIMESTAMP` | null |
+| `created_at` | `TIMESTAMP` | not null; instante de registro, igual al evento `CREATED` |
 
-`calf_treatment`: `id`, `calf_id`, `drug`, `dose`, `applied_at`.
+`calf_treatment`: `id`, `calf_id`, `drug`, `dose`, `applied_at`. `drug` es el enum `NIKETAMIDA`, `DEXA`, `METACAM`, `BISOLVON`, `ATB` (D-007); `dose` y `applied_at` son libres.
 `calf_event`: `id`, `calf_id`, `type` (`CREATED`, `ADMITTED`, `DIED`, `EXITED`), `at`, `performed_by`, `detail`.
 
 ## Restricciones no funcionales

@@ -1,0 +1,296 @@
+package com.databovis.gbovi.animals.internal.controller;
+
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.hasSize;
+import static org.springframework.http.MediaType.APPLICATION_JSON;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Primary;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.databovis.gbovi.support.MutableClock;
+import com.jayway.jsonpath.JsonPath;
+
+/**
+ * The HTTP contract of spec 001, end to end: controller, service, repository,
+ * error handler and the application Jackson and Clock beans.
+ *
+ * <p>Runs with the {@code dev} profile (security open, H2 from the test
+ * {@code application.yml}) and a fixed clock, so the 24 h and 56 day windows are
+ * deterministic. Each test rolls back.
+ */
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("dev")
+@Transactional
+@Import(CalfControllerIntegrationTest.ClockTestConfig.class)
+class CalfControllerIntegrationTest {
+
+	private static final ZoneId ZONE = ZoneId.of("America/Argentina/Cordoba");
+
+	private static final LocalDateTime NOW = LocalDateTime.of(2026, 12, 14, 9, 40);
+
+	@Autowired
+	private MockMvc mvc;
+
+	@Autowired
+	private MutableClock clock;
+
+	@BeforeEach
+	void resetClock() {
+		clock.set(NOW);
+	}
+
+	@Test
+	void register_returns201WithTheFieldsTheServerAdds() throws Exception {
+		mvc.perform(post("/api/v1/calves").contentType(APPLICATION_JSON)
+				.content(body("AR001A0001", NOW.minusHours(30), "partero@campo.com")))
+				.andExpect(status().isCreated())
+				.andExpect(jsonPath("$.senasaId").value("AR001A0001"))
+				.andExpect(jsonPath("$.status").value("EN_PREPARTO"))
+				.andExpect(jsonPath("$.ageHours").value(30))
+				.andExpect(jsonPath("$.readyForTransfer").value(true))
+				.andExpect(jsonPath("$.readyForExit").value(false))
+				.andExpect(jsonPath("$.createdAt").value("2026-12-14T09:40:00"))
+				.andExpect(jsonPath("$.admittedAt").doesNotExist())
+				.andExpect(jsonPath("$.events", hasSize(1)))
+				.andExpect(jsonPath("$.events[0].type").value("CREATED"))
+				.andExpect(jsonPath("$.events[0].performedBy").value("partero@campo.com"));
+	}
+
+	@Test
+	void register_withInvalidSenasaFormat_returns400AndDoesNotPersist() throws Exception {
+		mvc.perform(post("/api/v1/calves").contentType(APPLICATION_JSON)
+				.content(body("INVALIDO", NOW.minusHours(5), "partero@campo.com")))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.status").value(400))
+				.andExpect(jsonPath("$.message").value(containsString("senasaId")));
+
+		mvc.perform(get("/api/v1/calves"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$", hasSize(0)));
+	}
+
+	@Test
+	void register_withInvalidBody_returns400ApiError() throws Exception {
+		// The primitive flags are omitted on purpose: they must read as false
+		// instead of failing deserialization (D-009).
+		mvc.perform(post("/api/v1/calves").contentType(APPLICATION_JSON)
+				.content("{\"senasaId\":\"AR001A0001\"}"))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.status").value(400))
+				.andExpect(jsonPath("$.message").value(containsString("createdBy")))
+				.andExpect(jsonPath("$.timestamp").value("2026-12-14T09:40:00"))
+				.andExpect(jsonPath("$.path").value("/api/v1/calves"));
+	}
+
+	@Test
+	void register_withUnknownEnum_returns400() throws Exception {
+		mvc.perform(post("/api/v1/calves").contentType(APPLICATION_JSON)
+				.content("{\"senasaId\":\"AR001A0001\",\"birthType\":\"ZZ\"}"))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.status").value(400));
+	}
+
+	@Test
+	void register_withDuplicateSenasa_returns409() throws Exception {
+		register("AR001A0001", NOW.minusHours(5));
+
+		mvc.perform(post("/api/v1/calves").contentType(APPLICATION_JSON)
+				.content(body("AR001A0001", NOW.minusHours(6), "partero@campo.com")))
+				.andExpect(status().isConflict())
+				.andExpect(jsonPath("$.status").value(409))
+				.andExpect(jsonPath("$.message").value(containsString("AR001A0001")));
+	}
+
+	@Test
+	void list_filtersByStatusAndPartialSenasa() throws Exception {
+		register("AR001A0001", NOW.minusHours(5));
+		register("AR001A0002", NOW.minusHours(30));
+
+		mvc.perform(get("/api/v1/calves"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$", hasSize(2)));
+
+		mvc.perform(get("/api/v1/calves").param("q", "0002"))
+				.andExpect(jsonPath("$", hasSize(1)))
+				.andExpect(jsonPath("$[0].senasaId").value("AR001A0002"));
+
+		mvc.perform(get("/api/v1/calves").param("status", "EN_GUACHERA"))
+				.andExpect(jsonPath("$", hasSize(0)));
+	}
+
+	@Test
+	void list_withUnknownStatus_returns400Not500() throws Exception {
+		mvc.perform(get("/api/v1/calves").param("status", "BASURA"))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.message").value("El parámetro status no es válido."));
+	}
+
+	@Test
+	void readyForTransfer_respectsThe24HourEdge() throws Exception {
+		register("AR001A0001", NOW.minusHours(24).plusMinutes(1));
+		register("AR001A0002", NOW.minusHours(24));
+
+		mvc.perform(get("/api/v1/calves/ready-for-transfer"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$", hasSize(1)))
+				.andExpect(jsonPath("$[0].senasaId").value("AR001A0002"));
+	}
+
+	@Test
+	void admission_movesToGuacheraAndMismatchedSenasaReturns422() throws Exception {
+		String id = register("AR001A0001", NOW.minusHours(5));
+
+		mvc.perform(post("/api/v1/calves/{id}/admission", id).contentType(APPLICATION_JSON)
+				.content("{\"senasaId\":\"AR001A0002\",\"performedBy\":\"vet@campo.com\"}"))
+				.andExpect(status().isUnprocessableContent())
+				.andExpect(jsonPath("$.status").value(422));
+
+		mvc.perform(post("/api/v1/calves/{id}/admission", id).contentType(APPLICATION_JSON)
+				.content("{\"senasaId\":\"ar001a0001\",\"admissionWeightKg\":41.5,\"performedBy\":\"vet@campo.com\"}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.status").value("EN_GUACHERA"))
+				.andExpect(jsonPath("$.admissionWeightKg").value(41.5))
+				.andExpect(jsonPath("$.admittedAt").value("2026-12-14T09:40:00"));
+	}
+
+	@Test
+	void death_registersCauseAndRejectsMissingOne() throws Exception {
+		String id = register("AR001A0001", NOW.minusHours(5));
+
+		mvc.perform(post("/api/v1/calves/{id}/death", id).contentType(APPLICATION_JSON)
+				.content("{\"performedBy\":\"partero@campo.com\"}"))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.message").value(containsString("cause")));
+
+		mvc.perform(post("/api/v1/calves/{id}/death", id).contentType(APPLICATION_JSON)
+				.content("{\"at\":\"2026-12-14T09:00:00\",\"cause\":\"Neumonía\",\"performedBy\":\"partero@campo.com\"}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.status").value("MUERTO"))
+				.andExpect(jsonPath("$.deathCause").value("Neumonía"))
+				.andExpect(jsonPath("$.deathAt").value("2026-12-14T09:00:00"));
+	}
+
+	@Test
+	void exit_before56DaysReturns409AndAfterReturns200() throws Exception {
+		String id = register("AR001A0001", NOW.minusDays(60));
+		mvc.perform(post("/api/v1/calves/{id}/admission", id).contentType(APPLICATION_JSON)
+				.content("{\"senasaId\":\"AR001A0001\",\"performedBy\":\"vet@campo.com\"}"))
+				.andExpect(status().isOk());
+
+		mvc.perform(post("/api/v1/calves/{id}/exit", id).contentType(APPLICATION_JSON)
+				.content("{\"performedBy\":\"vet@campo.com\"}"))
+				.andExpect(status().isConflict())
+				.andExpect(jsonPath("$.status").value(409));
+
+		clock.set(NOW.plusDays(56));
+
+		mvc.perform(post("/api/v1/calves/{id}/exit", id).contentType(APPLICATION_JSON)
+				.content("{\"performedBy\":\"vet@campo.com\"}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.status").value("EGRESADO_TRANSICION"))
+				.andExpect(jsonPath("$.exitedAt").value("2027-02-08T09:40:00"));
+	}
+
+	@Test
+	void events_areReturnedInChronologicalOrder() throws Exception {
+		String id = register("AR001A0001", NOW.minusHours(5));
+		clock.set(NOW.plusHours(1));
+		mvc.perform(post("/api/v1/calves/{id}/admission", id).contentType(APPLICATION_JSON)
+				.content("{\"senasaId\":\"AR001A0001\",\"performedBy\":\"vet@campo.com\"}"))
+				.andExpect(status().isOk());
+		clock.set(NOW.plusHours(2));
+		mvc.perform(post("/api/v1/calves/{id}/death", id).contentType(APPLICATION_JSON)
+				.content("{\"at\":\"2026-12-14T11:40:00\",\"cause\":\"Neumonía\",\"performedBy\":\"partero@campo.com\"}"))
+				.andExpect(status().isOk());
+
+		mvc.perform(get("/api/v1/calves/{id}/events", id))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$", hasSize(3)))
+				.andExpect(jsonPath("$[0].type").value("CREATED"))
+				.andExpect(jsonPath("$[1].type").value("ADMITTED"))
+				.andExpect(jsonPath("$[2].type").value("DIED"))
+				.andExpect(jsonPath("$[0].at").value("2026-12-14T09:40:00"))
+				.andExpect(jsonPath("$[1].at").value("2026-12-14T10:40:00"))
+				.andExpect(jsonPath("$[2].at").value("2026-12-14T11:40:00"));
+	}
+
+	@Test
+	void getById_returnsComputedAgeAndWindowFlags() throws Exception {
+		String id = register("AR001A0001", NOW.minusHours(24));
+
+		mvc.perform(get("/api/v1/calves/{id}", id))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.id").value(id))
+				.andExpect(jsonPath("$.ageHours").value(24))
+				.andExpect(jsonPath("$.readyForTransfer").value(true))
+				.andExpect(jsonPath("$.readyForExit").value(false));
+	}
+
+	@Test
+	void terminalCalf_rejectsFurtherTransitionsWith409() throws Exception {
+		String id = register("AR001A0001", NOW.minusHours(5));
+		mvc.perform(post("/api/v1/calves/{id}/death", id).contentType(APPLICATION_JSON)
+				.content("{\"at\":\"2026-12-14T09:00:00\",\"cause\":\"Neumonía\",\"performedBy\":\"partero@campo.com\"}"))
+				.andExpect(status().isOk());
+
+		mvc.perform(post("/api/v1/calves/{id}/admission", id).contentType(APPLICATION_JSON)
+				.content("{\"senasaId\":\"AR001A0001\",\"performedBy\":\"vet@campo.com\"}"))
+				.andExpect(status().isConflict())
+				.andExpect(jsonPath("$.status").value(409));
+	}
+
+	@Test
+	void getById_withUnknownId_returns404ApiError() throws Exception {
+		mvc.perform(get("/api/v1/calves/{id}", "00000000-0000-0000-0000-000000000000"))
+				.andExpect(status().isNotFound())
+				.andExpect(jsonPath("$.status").value(404))
+				.andExpect(jsonPath("$.path").value("/api/v1/calves/00000000-0000-0000-0000-000000000000"));
+	}
+
+	private String register(String senasaId, LocalDateTime birth) throws Exception {
+		String response = mvc.perform(post("/api/v1/calves").contentType(APPLICATION_JSON)
+				.content(body(senasaId, birth, "partero@campo.com")))
+				.andExpect(status().isCreated())
+				.andReturn()
+				.getResponse()
+				.getContentAsString();
+		return JsonPath.read(response, "$.id");
+	}
+
+	private String body(String senasaId, LocalDateTime birth, String createdBy) {
+		return """
+				{"senasaId":"%s","caravana":"1234567890","birthDateTime":"%s","birthType":"A1","sex":"M",
+				 "weightKg":38.0,"motherCow":"VCA-147","colostrumGiven":true,"colostrumTime":"07:00:00",
+				 "colostrumBrix":22.5,"generalState":"ESTABLE","mucousColor":"ROSADO",
+				 "suctionReflex":"NORMAL","stands":true,"notes":"","createdBy":"%s"}
+				""".formatted(senasaId, birth, createdBy);
+	}
+
+	@TestConfiguration
+	static class ClockTestConfig {
+
+		@Bean
+		@Primary
+		MutableClock testClock() {
+			return new MutableClock(ZONE, NOW);
+		}
+	}
+}

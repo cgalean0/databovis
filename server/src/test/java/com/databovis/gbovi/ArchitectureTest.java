@@ -7,10 +7,9 @@ import com.tngtech.archunit.junit.ArchTest;
 import com.tngtech.archunit.lang.ArchRule;
 
 /**
- * Enforces the inventory facade boundary: code outside the {@code inventory}
- * feature must never reference the feature's {@code internal} packages. Other
- * features may depend only on the public {@code inventory} contract
- * ({@code InventoryPort} / {@code DescuentoStockRequest}).
+ * Enforces feature facade boundaries: code outside a feature must never
+ * reference that feature's {@code internal} packages, relying only on its
+ * public contract.
  */
 @AnalyzeClasses(packages = "com.databovis.gbovi")
 class ArchitectureTest {
@@ -20,4 +19,10 @@ class ArchitectureTest {
             noClasses()
                     .that().resideOutsideOfPackage("..inventory..")
                     .should().dependOnClassesThat().resideInAPackage("..inventory.internal..");
+
+    @ArchTest
+    static final ArchRule animals_internal_must_not_leak_outside_animals =
+            noClasses()
+                    .that().resideOutsideOfPackage("..animals..")
+                    .should().dependOnClassesThat().resideInAPackage("..animals.internal..");
 }

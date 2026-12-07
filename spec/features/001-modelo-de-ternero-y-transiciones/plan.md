@@ -29,6 +29,7 @@ com.databovis.gbovi.animals/
     │   └── TreatmentRequest.java
     ├── enums/
     │   ├── BirthType.java
+    │   ├── Drug.java
     │   ├── GeneralState.java
     │   ├── MucousColor.java
     │   └── SuctionReflex.java
@@ -37,6 +38,7 @@ com.databovis.gbovi.animals/
     │   ├── DuplicateSenasaException.java
     │   ├── InvalidTransitionException.java
     │   ├── SenasaMismatchException.java
+    │   ├── InvalidDateException.java
     │   └── AnimalsExceptionHandler.java
     ├── mappers/
     │   └── CalfMapper.java           # MapStruct
@@ -55,8 +57,9 @@ com.databovis.gbovi.animals/
 Detalles:
 
 - `CalfStatus` es público para otras features del backend; el frontend lo recibe como string en el JSON. `AnimalsPort` expone `CalfSummary(UUID id, String senasaId, CalfStatus status, LocalDateTime birthDateTime, LocalDateTime admittedAt)`; el controller usa el servicio interno.
-- `Calf` con `@OneToMany(cascade = ALL, orphanRemoval = true)` para `treatments` y `events`. Sin borrado de eventos.
+- `Calf` es la raíz del agregado: `@OneToMany(cascade = ALL)` para `treatments` y `events`. `treatments` usa `orphanRemoval = true`; `events` no, porque la línea de tiempo es append-only: todas sus columnas son `updatable = false` y la colección sólo se modifica con `addEvent`. `createdAt` y `at` se asignan desde el `Clock` inyectado, no con JPA auditing, para que los bordes de 24 h y 56 días se testeen con reloj fijo.
 - `CalfMapper` con MapStruct. Los value objects son planos a propósito para que el mapeo sea directo y el formulario del prototipo se convierta 1:1.
+- `Drug` es un enum cerrado con los cinco tratamientos del formulario (D-007); `dose` y `appliedAt` siguen siendo libres.
 - El servicio valida y aplica las transiciones; el controller no decide estados.
 - `Clock` en `shared/config/TimeConfig.java`, con `app.time-zone` y default `America/Argentina/Cordoba`.
 - `senasaId` se normaliza (trim + mayúsculas) en el constructor compacto del record, antes de que actúe `@Pattern`.
@@ -146,13 +149,13 @@ Sin cambios. 002–005 conectan las pantallas.
   - 23:59 h no listo; 24:00 h listo.
   - 55 días no egresa; 56 días egresa.
   - terminal rechaza; muerte sin causa rechaza; SENASA que no coincide rechaza.
-- `CalfControllerIT` con MockMvc, perfil `dev` y el datasource H2 de test (seed apagado):
+- `CalfControllerIntegrationTest` con MockMvc, perfil `dev` y el datasource H2 de test (seed apagado):
   - alta `201`, inválida `400`, duplicada `409`.
   - `ready-for-transfer` sólo ≥ 24 h.
   - `admission` `200`/`422`; `death` `200`/`400`; `exit` `200`/`409`.
   - eventos en orden.
-- `DemoDataSeederIT`: con `@ActiveProfiles({"dev","demo"})` y `properties = "app.demo.seed=true"` carga un ternero por cada caso del recorrido.
-- `DemoProfileIT`: `@ActiveProfiles({"dev","demo"})` con `app.demo.seed=false` levanta el contexto sin PostgreSQL.
+- `DemoDataSeederIntegrationTest`: con `@ActiveProfiles({"dev","demo"})` y `properties = "app.demo.seed=true"` carga un ternero por cada caso del recorrido.
+- `DemoProfileIntegrationTest`: `@ActiveProfiles({"dev","demo"})` con `app.demo.seed=false` levanta el contexto sin PostgreSQL.
 - `ArchitectureTest`: ninguna clase fuera de `animals` importa `animals.internal`.
 
 ## Riesgos

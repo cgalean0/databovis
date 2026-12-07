@@ -1,0 +1,197 @@
+package com.databovis.gbovi.animals.internal.service.impl;
+
+import java.time.Clock;
+import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.databovis.gbovi.animals.CalfStatus;
+import com.databovis.gbovi.animals.CalfSummary;
+import com.databovis.gbovi.animals.internal.dtos.AdmissionRequest;
+import com.databovis.gbovi.animals.internal.dtos.CalfEventResponse;
+import com.databovis.gbovi.animals.internal.dtos.CalfRequest;
+import com.databovis.gbovi.animals.internal.dtos.CalfResponse;
+import com.databovis.gbovi.animals.internal.dtos.DeathRequest;
+import com.databovis.gbovi.animals.internal.dtos.ExitRequest;
+import com.databovis.gbovi.animals.internal.exceptions.CalfNotFoundException;
+import com.databovis.gbovi.animals.internal.exceptions.DuplicateSenasaException;
+import com.databovis.gbovi.animals.internal.exceptions.InvalidDateException;
+import com.databovis.gbovi.animals.internal.exceptions.InvalidTransitionException;
+import com.databovis.gbovi.animals.internal.exceptions.SenasaMismatchException;
+import com.databovis.gbovi.animals.internal.mappers.CalfMapper;
+import com.databovis.gbovi.animals.internal.model.Calf;
+import com.databovis.gbovi.animals.internal.model.CalfEvent;
+import com.databovis.gbovi.animals.internal.model.CalfEventType;
+import com.databovis.gbovi.animals.internal.model.CalfTreatment;
+import com.databovis.gbovi.animals.internal.repository.CalfRepository;
+import com.databovis.gbovi.animals.internal.service.CalfService;
+
+/**
+ * Default {@link CalfService}. Every timestamp comes from the injected
+ * {@link Clock}, so the 24 h and 56 day edges are reproducible with a fixed
+ * clock in tests (D-002); nothing here calls {@code now()} directly.
+ */
+@Service
+@Transactional
+public class CalfServiceImpl implements CalfService {
+
+	private static final long TRANSFER_WINDOW_HOURS = 24;
+
+	private static final long EXIT_WINDOW_DAYS = 56;
+
+	private final CalfRepository repository;
+
+	private final CalfMapper mapper;
+
+	private final Clock clock;
+
+	public CalfServiceImpl(CalfRepository repository, CalfMapper mapper, Clock clock) {
+		this.repository = repository;
+		this.mapper = mapper;
+		this.clock = clock;
+	}
+
+	@Override
+	public CalfResponse register(CalfRequest request) {
+		if (repository.existsBySenasaIdAndStatusNotIn(request.senasaId(), CalfStatus.terminalStatuses())) {
+			throw new DuplicateSenasaException(request.senasaId());
+		}
+		LocalDateTime now = LocalDateTime.now(clock);
+		Calf calf = mapper.toEntity(request);
+		calf.setStatus(CalfStatus.EN_PREPARTO);
+		calf.setCreatedAt(now);
+		request.treatments()
+				.forEach(treatment -> calf.addTreatment(
+						new CalfTreatment(treatment.drug(), treatment.dose(), treatment.appliedAt())));
+		calf.addEvent(new CalfEvent(CalfEventType.CREATED, now, request.createdBy(), "Alta en Pre-parto"));
+		return toResponse(repository.save(calf));
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public CalfResponse getById(UUID id) {
+		return toResponse(load(id));
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public List<CalfSummary> list(CalfStatus status, String q) {
+		return repository.search(status, q).stream().map(mapper::toSummary).toList();
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public List<CalfSummary> readyForTransfer() {
+		LocalDateTime cutoff = LocalDateTime.now(clock).minusHours(TRANSFER_WINDOW_HOURS);
+		return repository
+				.findByStatusAndBirthDateTimeLessThanEqualOrderByBirthDateTimeAsc(CalfStatus.EN_PREPARTO, cutoff)
+				.stream()
+				.map(mapper::toSummary)
+				.toList();
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public List<CalfEventResponse> events(UUID id) {
+		return load(id).getEvents().stream().map(mapper::toEventResponse).toList();
+	}
+
+	@Override
+	public CalfResponse admit(UUID id, AdmissionRequest request) {
+		Calf calf = load(id);
+		requireNotTerminal(calf);
+		if (calf.getStatus() != CalfStatus.EN_PREPARTO) {
+			throw new InvalidTransitionException("Sólo un ternero en Pre-parto puede ingresar a Guachera.");
+		}
+		if (!calf.getSenasaId().equals(request.senasaId())) {
+			throw new SenasaMismatchException(calf.getSenasaId(), request.senasaId());
+		}
+		LocalDateTime now = LocalDateTime.now(clock);
+		calf.setStatus(CalfStatus.EN_GUACHERA);
+		calf.setAdmittedAt(now);
+		calf.setAdmissionWeightKg(request.admissionWeightKg());
+		calf.addEvent(new CalfEvent(CalfEventType.ADMITTED, now, request.performedBy(), "Alta en Guachera"));
+		return toResponse(repository.save(calf));
+	}
+
+	@Override
+	public CalfResponse die(UUID id, DeathRequest request) {
+		Calf calf = load(id);
+		requireNotTerminal(calf);
+		if (calf.getStatus() != CalfStatus.EN_PREPARTO && calf.getStatus() != CalfStatus.EN_GUACHERA) {
+			throw new InvalidTransitionException(
+					"Sólo un ternero en Pre-parto o Guachera puede registrarse como muerto.");
+		}
+		validateDeathDate(calf, request.at(), LocalDateTime.now(clock));
+		calf.setStatus(CalfStatus.MUERTO);
+		calf.setDeathAt(request.at());
+		calf.setDeathCause(request.cause());
+		calf.addEvent(new CalfEvent(CalfEventType.DIED, request.at(), request.performedBy(), request.cause()));
+		return toResponse(repository.save(calf));
+	}
+
+	@Override
+	public CalfResponse exit(UUID id, ExitRequest request) {
+		Calf calf = load(id);
+		requireNotTerminal(calf);
+		if (calf.getStatus() != CalfStatus.EN_GUACHERA) {
+			throw new InvalidTransitionException("Sólo un ternero en Guachera puede egresar.");
+		}
+		LocalDateTime now = LocalDateTime.now(clock);
+		LocalDateTime exitAt = request.at() != null ? request.at() : now;
+		if (exitAt.isAfter(now)) {
+			throw new InvalidDateException("La fecha de egreso no puede ser posterior al ahora.");
+		}
+		if (exitAt.isBefore(calf.getAdmittedAt().plusDays(EXIT_WINDOW_DAYS))) {
+			throw new InvalidTransitionException("El ternero no cumple las 8 semanas para egresar.");
+		}
+		calf.setStatus(CalfStatus.EGRESADO_TRANSICION);
+		calf.setExitedAt(exitAt);
+		calf.addEvent(new CalfEvent(CalfEventType.EXITED, exitAt, request.performedBy(), "Egreso a transición"));
+		return toResponse(repository.save(calf));
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public Optional<CalfSummary> findSummary(UUID id) {
+		return repository.findById(id).map(mapper::toSummary);
+	}
+
+	private Calf load(UUID id) {
+		return repository.findById(id).orElseThrow(() -> new CalfNotFoundException(id));
+	}
+
+	private void requireNotTerminal(Calf calf) {
+		if (calf.getStatus().isTerminal()) {
+			throw new InvalidTransitionException("El ternero está en un estado terminal; no admite transiciones.");
+		}
+	}
+
+	private void validateDeathDate(Calf calf, LocalDateTime at, LocalDateTime now) {
+		if (at.isAfter(now)) {
+			throw new InvalidDateException("La fecha de muerte no puede ser posterior al ahora.");
+		}
+		if (at.isBefore(calf.getBirthDateTime())) {
+			throw new InvalidDateException("La fecha de muerte no puede ser anterior al nacimiento.");
+		}
+		if (calf.getAdmittedAt() != null && at.isBefore(calf.getAdmittedAt())) {
+			throw new InvalidDateException("La fecha de muerte no puede ser anterior al ingreso en Guachera.");
+		}
+	}
+
+	private CalfResponse toResponse(Calf calf) {
+		LocalDateTime now = LocalDateTime.now(clock);
+		long ageHours = ChronoUnit.HOURS.between(calf.getBirthDateTime(), now);
+		boolean readyForTransfer = calf.getStatus() == CalfStatus.EN_PREPARTO
+				&& !calf.getBirthDateTime().plusHours(TRANSFER_WINDOW_HOURS).isAfter(now);
+		boolean readyForExit = calf.getStatus() == CalfStatus.EN_GUACHERA
+				&& calf.getAdmittedAt() != null
+				&& !calf.getAdmittedAt().plusDays(EXIT_WINDOW_DAYS).isAfter(now);
+		return mapper.toResponse(calf, ageHours, readyForTransfer, readyForExit);
+	}
+}
