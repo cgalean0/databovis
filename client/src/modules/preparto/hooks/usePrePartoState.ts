@@ -39,7 +39,10 @@ export function usePrePartoState({
   );
 
   const mine = useMemo(
-    () => parteroTerneros.filter((t) => t.creadoPor === currentUser?.email),
+    () =>
+      parteroTerneros
+        .filter((t) => t.creadoPor === currentUser?.email || t.estadoPreparto === "EN_PREPARTO")
+        .sort((a, b) => b.fechaNacimiento.localeCompare(a.fechaNacimiento)),
     [parteroTerneros, currentUser?.email]
   );
 

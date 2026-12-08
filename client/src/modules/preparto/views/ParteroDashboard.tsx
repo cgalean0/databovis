@@ -14,7 +14,6 @@ interface ParteroDashboardProps {
   syncing: boolean;
   onToggleOffline: () => void;
   onSwitchRole: (rol: Rol) => void;
-  onEdit: (t: Ternero) => void;
   onMarkAsListo: (id: string) => void;
   onNewTernero: () => void;
 }
@@ -27,7 +26,6 @@ export default function ParteroDashboard({
   syncing,
   onToggleOffline,
   onSwitchRole,
-  onEdit,
   onMarkAsListo,
   onNewTernero,
 }: ParteroDashboardProps) {
@@ -102,8 +100,8 @@ export default function ParteroDashboard({
                 <div key={t.id} className={`border rounded-xl p-4 transition-all ${isPending ? "bg-amber-50/60 border-amber-300 border-dashed" : "bg-card border-border hover:border-primary/30"}`}>
                   <div className="flex items-start justify-between mb-1">
                     <div>
-                      <p className="font-semibold text-foreground text-base">{t.caravana || "—"}</p>
-                      {t.botonIdentificatorio && <p className="font-mono text-sm text-muted-foreground">{t.botonIdentificatorio}</p>}
+                      <p className="font-semibold text-foreground text-base">{t.senasaId || t.caravana || "—"}</p>
+                      {t.caravana && t.senasaId && <p className="font-mono text-sm text-muted-foreground">Caravana: {t.caravana}</p>}
                     </div>
                     <div className="flex items-center gap-2">
                       {isPending && (
@@ -120,12 +118,6 @@ export default function ParteroDashboard({
                     <span>{t.sexo === "M" ? "Macho" : "Hembra"}</span>
                   </div>
                   <div className="flex items-center gap-2 pt-2 border-t border-border">
-                    <button
-                      onClick={() => onEdit(t)}
-                      className="flex items-center gap-1 px-3 py-1.5 bg-primary/10 text-primary rounded-lg text-xs font-medium hover:bg-primary/20 transition-all"
-                    >
-                      <Eye size={11} /> Editar
-                    </button>
                     {t.estadoPreparto !== "LISTO" && t.estadoPreparto !== "INGRESADO" && (
                       <button
                         onClick={() => onMarkAsListo(t.id)}

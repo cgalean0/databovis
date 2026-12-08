@@ -3,6 +3,10 @@ import { STAGE_META } from "../../utils/stages";
 
 export function StatusPill({ estado }: { estado: EstadoPreparto }) {
   const map: Record<EstadoPreparto, { label: string; cls: string }> = {
+    EN_PREPARTO: {
+      label: "EN PRE-PARTO",
+      cls: "bg-amber-100 text-amber-800 border-amber-300",
+    },
     EN_REVISION: {
       label: "EN REVISIÓN",
       cls: "bg-amber-100 text-amber-800 border-amber-300",

@@ -5,20 +5,25 @@ import type { PrePartoFormData } from "../components/PrePartoForm";
 interface ParteroFormProps {
   editingTernero: Ternero | null;
   offline: boolean;
-  onSave: (data: PrePartoFormData) => void;
+  submitting?: boolean;
+  submitError?: string | null;
+  onSave: (data: PrePartoFormData) => void | Promise<void>;
   onCancel: () => void;
 }
 
 export default function ParteroForm({
   editingTernero,
   offline,
+  submitting,
+  submitError,
   onSave,
   onCancel,
 }: ParteroFormProps) {
   return (
     <PrePartoFormComponent
-      editingTernero={editingTernero ?? undefined}
       offline={offline}
+      submitting={submitting}
+      submitError={submitError}
       onSave={onSave}
       onCancel={onCancel}
     />

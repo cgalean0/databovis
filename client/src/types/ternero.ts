@@ -5,7 +5,7 @@ export type Sexo = "M" | "H";
 export type EstadoGeneral = "Estable" | "Deprimido" | "Crítico";
 export type ColorMucosas = "Rosado" | "Pálido" | "Cianótico" | "Ictérico";
 export type ReflejoSuccion = "Normal" | "Débil" | "Ausente";
-export type EstadoPreparto = "EN_REVISION" | "LISTO" | "NO_LISTO" | "INGRESADO";
+export type EstadoPreparto = "EN_PREPARTO" | "EN_REVISION" | "LISTO" | "NO_LISTO" | "INGRESADO";
 export type EtapaGuacheraHembra = "RECIBIDOR" | "JAULAS" | "TRANSICION" | "DESLECHADA";
 export type EtapaGuacheraMacho = "RECIBIDOR" | "CORRAL" | "DESLECHADO";
 export type EtapaGuachera = EtapaGuacheraHembra | EtapaGuacheraMacho;
@@ -26,6 +26,7 @@ export interface Usuario {
 
 export interface Ternero {
   id: string;
+  senasaId?: string;
   botonIdentificatorio: string;
   caravana: string;
   fechaNacimiento: string;
