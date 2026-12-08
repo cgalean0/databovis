@@ -1,5 +1,6 @@
 package com.databovis.gbovi.animals;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
@@ -17,6 +18,12 @@ public record CalfSummary(
 		String senasaId,
 
 		CalfStatus status,
+
+		String caravana,
+
+		String sex,
+
+		BigDecimal weightKg,
 
 		LocalDateTime birthDateTime,
 

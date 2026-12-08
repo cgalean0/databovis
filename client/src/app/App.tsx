@@ -1,4 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { listCalves, registerCalf, type CalfSummary } from "../api/calves";
+import { ApiRequestError } from "../api/calves";
+import type { PrePartoFormData } from "../modules/preparto/components/PrePartoForm";
 
 // Shared types
 import type {
@@ -67,6 +70,56 @@ export default function App() {
   const [pendingTerneros, setPendingTerneros] = useState<Ternero[]>([]);
   const [selected, setSelected] = useState<Ternero | null>(null);
   const [pesosGuachera, setPesosGuachera] = useState<PesosGuachera[]>([]);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+
+  function toTernero(calf: CalfSummary): Ternero {
+    return {
+      id: calf.id,
+      senasaId: calf.senasaId,
+      botonIdentificatorio: "",
+      caravana: calf.caravana ?? "",
+      fechaNacimiento: calf.birthDateTime,
+      horaParto: calf.birthDateTime.slice(11, 16),
+      tipoParto: "",
+      vacaMadre: "",
+      peso: calf.weightKg ?? 0,
+      sexo: calf.sex === "H" ? "H" : "M",
+      estadoGeneral: "Estable",
+      colorMucosas: "Rosado",
+      reflejoSuccion: "Normal",
+      dificultadRespiratoria: false,
+      debilidad: false,
+      malformaciones: false,
+      partoDistocico: false,
+      calostrado: false,
+      calidadCalostro: "",
+      horaCalostrado: "",
+      tratamientosPreparto: [],
+      seParaNormal: true,
+      dificultadesPararse: "",
+      estadoPreparto: "EN_PREPARTO",
+      creadoPor: "",
+      fechaCreacion: calf.birthDateTime,
+    };
+  }
+
+  async function refreshPreparto() {
+    try {
+      const calves = await listCalves("EN_PREPARTO");
+      const ordered = [...calves].sort((a, b) => a.birthDateTime.localeCompare(b.birthDateTime));
+      setServerTerneros((prev) => {
+        const others = prev.filter((t) => t.estadoPreparto !== "EN_PREPARTO");
+        return [...ordered.map(toTernero), ...others];
+      });
+    } catch {
+      // Keep current state if backend is unavailable.
+    }
+  }
+
+  useEffect(() => {
+    void refreshPreparto();
+  }, []);
 
   // ── Pre-parto module hook ─────────────────────────────────────
   const preParto = usePrePartoState({
@@ -78,6 +131,27 @@ export default function App() {
     setView,
     setSelected,
   });
+
+  async function handleSavePreparto(data: PrePartoFormData) {
+    setSaving(true);
+    setSaveError(null);
+    try {
+      await registerCalf({
+        ...data,
+        createdBy: currentUser?.email ?? "",
+      });
+      await refreshPreparto();
+      setView("partero-dashboard");
+    } catch (error) {
+      if (error instanceof ApiRequestError) {
+        setSaveError(error.message);
+      } else {
+        setSaveError("No se pudo conectar con el servidor.");
+      }
+    } finally {
+      setSaving(false);
+    }
+  }
 
   function vetAction(id: string, action: "LISTO" | "NO_LISTO" | "INGRESADO", pesoIngreso?: number) {
     const patch: Partial<Ternero> = {
@@ -171,7 +245,6 @@ export default function App() {
         syncing={preParto.syncing}
         onToggleOffline={preParto.toggleOffline}
         onSwitchRole={switchRole}
-        onEdit={preParto.handleEdit}
         onMarkAsListo={preParto.parteroMarkAsListo}
         onNewTernero={() => setView("partero-form")}
       />
@@ -184,8 +257,13 @@ export default function App() {
       <ParteroForm
         editingTernero={preParto.editingTernero}
         offline={preParto.offline}
-        onSave={preParto.handleFormSave}
-        onCancel={preParto.handleCancelForm}
+        submitting={saving}
+        submitError={saveError}
+        onSave={handleSavePreparto}
+        onCancel={() => {
+          setSaveError(null);
+          preParto.handleCancelForm();
+        }}
       />
     );
   }

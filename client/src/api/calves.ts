@@ -1,0 +1,120 @@
+export type CalfStatus = "EN_PREPARTO" | "EN_GUACHERA" | "EGRESADO_TRANSICION" | "MUERTO";
+
+export interface CalfSummary {
+  id: string;
+  senasaId: string;
+  status: CalfStatus;
+  caravana: string | null;
+  sex: string;
+  weightKg: number | null;
+  birthDateTime: string;
+  admittedAt: string | null;
+}
+
+export interface TreatmentRequest {
+  drug: "NIKETAMIDA" | "DEXA" | "METACAM" | "BISOLVON" | "ATB";
+  dose: string;
+  appliedAt: string;
+}
+
+export interface CalfRequest {
+  senasaId: string;
+  caravana?: string;
+  birthDateTime: string;
+  birthType: "A0" | "A1" | "A2" | "A3" | "A4" | "A5" | "A6" | "A7" | "A8" | "A9";
+  sex: "M" | "H";
+  weightKg?: number;
+  motherCow: string;
+  colostrumGiven: boolean;
+  colostrumTime?: string;
+  colostrumBrix?: number;
+  generalState: "ESTABLE" | "DEPRIMIDO" | "CRITICO";
+  mucousColor: "ROSADO" | "PALIDO" | "CIANOTICO" | "ICTERICO";
+  suctionReflex: "NORMAL" | "DEBIL" | "AUSENTE";
+  stands: boolean;
+  breathingDifficulty: boolean;
+  weakness: boolean;
+  malformations: boolean;
+  dystocicBirth: boolean;
+  notes?: string;
+  treatments: TreatmentRequest[];
+  createdBy: string;
+}
+
+export interface CalfResponse extends CalfSummary {
+  birthType: string;
+  motherCow: string | null;
+  colostrumGiven: boolean;
+  colostrumTime: string | null;
+  colostrumBrix: number | null;
+  generalState: string;
+  mucousColor: string;
+  suctionReflex: string;
+  stands: boolean;
+  breathingDifficulty: boolean;
+  weakness: boolean;
+  malformations: boolean;
+  dystocicBirth: boolean;
+  notes: string | null;
+  ageHours: number;
+  readyForTransfer: boolean;
+  readyForExit: boolean;
+  admissionWeightKg: number | null;
+  exitedAt: string | null;
+  deathAt: string | null;
+  deathCause: string | null;
+  createdAt: string;
+}
+
+export interface ApiError {
+  message: string;
+  status: number;
+  timestamp: string;
+  path: string;
+}
+
+export class ApiRequestError extends Error {
+  status: number;
+  body: ApiError | null;
+
+  constructor(status: number, body: ApiError | null) {
+    super(body?.message ?? `Request failed (${status})`);
+    this.status = status;
+    this.body = body;
+  }
+}
+
+async function parseJson<T>(response: Response): Promise<T> {
+  return (await response.json()) as T;
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(path, {
+    headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) },
+    ...init,
+  });
+
+  if (!response.ok) {
+    let body: ApiError | null = null;
+    try {
+      body = await parseJson<ApiError>(response);
+    } catch {
+      body = null;
+    }
+    throw new ApiRequestError(response.status, body);
+  }
+
+  return parseJson<T>(response);
+}
+
+export function listCalves(status?: CalfStatus): Promise<CalfSummary[]> {
+  const query = status ? `?status=${encodeURIComponent(status)}` : "";
+  return request<CalfSummary[]>(`/api/v1/calves${query}`);
+}
+
+export function registerCalf(payload: CalfRequest): Promise<CalfResponse> {
+  return request<CalfResponse>("/api/v1/calves", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
