@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
-import { listCalves, registerCalf, type CalfSummary } from "../api/calves";
-import { ApiRequestError } from "../api/calves";
+import { useCallback, useEffect, useState } from "react";
+import { ApiRequestError, listCalves, registerCalf, type CalfResponse } from "../api/calves";
+import { toTernero } from "../api/adapters";
 import type { PrePartoFormData } from "../modules/preparto/components/PrePartoForm";
 
 // Shared types
@@ -32,6 +32,7 @@ import VetDashboard from "./views/VetDashboard";
 // Guachera module
 import {
   useGuacheraState,
+  useTransferQueue,
 } from "../modules/guachera";
 
 // Admin module
@@ -72,37 +73,6 @@ export default function App() {
   const [pesosGuachera, setPesosGuachera] = useState<PesosGuachera[]>([]);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
-
-  function toTernero(calf: CalfSummary): Ternero {
-    return {
-      id: calf.id,
-      senasaId: calf.senasaId,
-      botonIdentificatorio: "",
-      caravana: calf.caravana ?? "",
-      fechaNacimiento: calf.birthDateTime,
-      horaParto: calf.birthDateTime.slice(11, 16),
-      tipoParto: "",
-      vacaMadre: "",
-      peso: calf.weightKg ?? 0,
-      sexo: calf.sex === "H" ? "H" : "M",
-      estadoGeneral: "Estable",
-      colorMucosas: "Rosado",
-      reflejoSuccion: "Normal",
-      dificultadRespiratoria: false,
-      debilidad: false,
-      malformaciones: false,
-      partoDistocico: false,
-      calostrado: false,
-      calidadCalostro: "",
-      horaCalostrado: "",
-      tratamientosPreparto: [],
-      seParaNormal: true,
-      dificultadesPararse: "",
-      estadoPreparto: "EN_PREPARTO",
-      creadoPor: "",
-      fechaCreacion: calf.birthDateTime,
-    };
-  }
 
   async function refreshPreparto() {
     try {
@@ -234,6 +204,22 @@ export default function App() {
     handleImport,
   } = guachera;
 
+  // ── Traslado / alta en Guachera (feature 004) ─────────────────
+  // Upsert the admitted calf by its canonical id so the Guachera panel shows it
+  // without another GET. The adapter makes EN_GUACHERA look like INGRESADO.
+  const handleAdmitted = useCallback((calf: CalfResponse) => {
+    const ternero = toTernero(calf);
+    setServerTerneros((prev) => {
+      if (prev.some((t) => t.id === ternero.id)) {
+        return prev.map((t) => (t.id === ternero.id ? { ...t, ...ternero } : t));
+      }
+      return [ternero, ...prev];
+    });
+    setSelected((prev) => (prev && prev.id === ternero.id ? { ...prev, ...ternero } : prev));
+  }, []);
+
+  const transferQueue = useTransferQueue({ onAdmitted: handleAdmitted });
+
   // ── PARTERO DASHBOARD ─────────────────────────────────────────
   if (view === "partero-dashboard") {
     return (
@@ -274,6 +260,7 @@ export default function App() {
       <VetDashboard
         currentUser={currentUser}
         onSwitchRole={switchRole}
+        transferQueue={transferQueue}
         vetArea={vetArea}
         setVetArea={setVetArea}
         guacheraView={guacheraView}

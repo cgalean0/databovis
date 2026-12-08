@@ -14,10 +14,10 @@ import type {
 } from "../../types";
 import RoleSwitcher from "../components/RoleSwitcher";
 import { usePrePartoState } from "../../modules/preparto/hooks/usePrePartoState";
-import VetIngresos from "../../modules/preparto/views/VetIngresos";
 
 // Guachera module
 import {
+  GuacheraTransferQueue,
   GuacheraOverview,
   GuacheraEtapas,
   GuacheraLitros,
@@ -25,6 +25,7 @@ import {
   GuacheraFarmacia,
   GuacheraStock,
 } from "../../modules/guachera";
+import type { UseTransferQueueReturn } from "../../modules/guachera";
 
 interface VetDashboardProps {
   currentUser: { email: string; nombre: string } | null;
@@ -44,6 +45,7 @@ interface VetDashboardProps {
 
   // Pre-parto derived data
   preParto: ReturnType<typeof usePrePartoState>;
+  transferQueue: UseTransferQueueReturn;
   serverTernerosCount: number;
   vetAction: (id: string, action: "LISTO" | "NO_LISTO" | "INGRESADO", pesoIngreso?: number) => void;
 
@@ -135,8 +137,7 @@ export default function VetDashboard({
   overviewFilterSexo,
   setOverviewFilterSexo,
   preParto,
-  serverTernerosCount,
-  vetAction,
+  transferQueue,
   ingresados,
   confirmChange,
   setConfirmChange,
@@ -210,7 +211,7 @@ export default function VetDashboard({
   setEditarProducto,
 }: VetDashboardProps) {
   const vetAreas = [
-    { id: "ingresos" as const, label: "Ingresos Futuros", icon: CheckCircle, count: preParto.listos.length },
+    { id: "ingresos" as const, label: "Ingresos Futuros", icon: CheckCircle, count: transferQueue.calves.length },
     { id: "guachera" as const, label: "Guachera", icon: Home, count: ingresados.length },
     { id: "historial-clinico" as const, label: "Historial Clínico", icon: Heart, count: null },
     { id: "alertas" as const, label: "Alertas Clínicas", icon: AlertTriangle, count: 0, coming: true },
@@ -262,7 +263,7 @@ export default function VetDashboard({
           <div className="space-y-1.5 px-1">
             <div className="flex items-center justify-between">
               <span className="text-xs text-white/50">Listos para ingresar</span>
-              <span className="text-sm font-bold text-emerald-400 font-mono">{preParto.listos.length}</span>
+              <span className="text-sm font-bold text-emerald-400 font-mono">{transferQueue.calves.length}</span>
             </div>
             <div className="flex items-center justify-between">
               <span className="text-xs text-white/50">Esperando revisión</span>
@@ -321,15 +322,7 @@ export default function VetDashboard({
 
           {/* ═══ INGRESOS FUTUROS ═══ */}
           {vetArea === "ingresos" && (
-            <VetIngresos
-              listos={preParto.listos}
-              enRevision={preParto.enRevision}
-              noListos={preParto.noListos}
-              ingresados={preParto.ingresados}
-              serverTernerosCount={serverTernerosCount}
-              onViewDetail={preParto.handleViewDetail}
-              onVetAction={vetAction}
-            />
+            <GuacheraTransferQueue queue={transferQueue} currentUser={currentUser} />
           )}
 
           {/* ═══ GUACHERA PANEL ═══ */}

@@ -66,6 +66,12 @@ export interface CalfResponse extends CalfSummary {
   createdAt: string;
 }
 
+export interface AdmissionRequest {
+  senasaId: string;
+  admissionWeightKg?: number | null;
+  performedBy: string;
+}
+
 export interface ApiError {
   message: string;
   status: number;
@@ -116,5 +122,20 @@ export function registerCalf(payload: CalfRequest): Promise<CalfResponse> {
   return request<CalfResponse>("/api/v1/calves", {
     method: "POST",
     body: JSON.stringify(payload),
+  });
+}
+
+export function getReadyForTransfer(): Promise<CalfSummary[]> {
+  return request<CalfSummary[]>("/api/v1/calves/ready-for-transfer");
+}
+
+export function getCalf(id: string): Promise<CalfResponse> {
+  return request<CalfResponse>(`/api/v1/calves/${encodeURIComponent(id)}`);
+}
+
+export function admitCalf(id: string, body: AdmissionRequest): Promise<CalfResponse> {
+  return request<CalfResponse>(`/api/v1/calves/${encodeURIComponent(id)}/admission`, {
+    method: "POST",
+    body: JSON.stringify(body),
   });
 }
