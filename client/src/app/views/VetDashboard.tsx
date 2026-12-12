@@ -41,6 +41,7 @@ interface VetDashboardProps {
   setOverviewFilterEtapa: (v: string) => void;
   overviewFilterSexo: string;
   setOverviewFilterSexo: (v: string) => void;
+  onRequestDeath: (t: Ternero) => void;
 
   // Pre-parto derived data
   preParto: ReturnType<typeof usePrePartoState>;
@@ -134,6 +135,7 @@ export default function VetDashboard({
   setOverviewFilterEtapa,
   overviewFilterSexo,
   setOverviewFilterSexo,
+  onRequestDeath,
   preParto,
   serverTernerosCount,
   vetAction,
@@ -350,6 +352,7 @@ export default function VetDashboard({
                   overviewFilterSexo={overviewFilterSexo}
                   setOverviewFilterSexo={setOverviewFilterSexo}
                   setGuacheraView={setGuacheraView}
+                  onRequestDeath={onRequestDeath}
                 />
               )}
               {guacheraView === "gestion-etapas" && (

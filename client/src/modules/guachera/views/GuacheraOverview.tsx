@@ -1,11 +1,12 @@
 import {
-  RefreshCw, Droplets, BarChart2, Download, Activity,
+  RefreshCw, Droplets, BarChart2, Download, Activity, AlertTriangle,
 } from "lucide-react";
 import type { Ternero } from "../../../types";
 import { diasEnGuachera } from "../../../utils/dates";
 import { STAGE_META, getSemanaActual } from "../../../utils/stages";
 import { CONSUMO_HEMBRAS, CONSUMO_MACHOS } from "../../../utils/consumption";
 import { StageBadge } from "../../../components/ui/display";
+import { isBackendId } from "../../../utils/ids";
 
 interface GuacheraOverviewProps {
   ingresados: Ternero[];
@@ -21,6 +22,7 @@ interface GuacheraOverviewProps {
   overviewFilterSexo: string;
   setOverviewFilterSexo: (v: string) => void;
   setGuacheraView: (v: "panel" | "gestion-etapas" | "litros" | "stock" | "exportar" | "farmacia") => void;
+  onRequestDeath: (t: Ternero) => void;
 }
 
 export default function GuacheraOverview({
@@ -37,6 +39,7 @@ export default function GuacheraOverview({
   overviewFilterSexo,
   setOverviewFilterSexo,
   setGuacheraView,
+  onRequestDeath,
 }: GuacheraOverviewProps) {
   return (
     <div className="max-w-5xl mx-auto">
@@ -273,7 +276,7 @@ export default function GuacheraOverview({
               <table className="w-full text-sm">
                 <thead>
                   <tr className="bg-muted border-b border-border">
-                    {["Identificación", "Etapa", "Sexo", "Semana", "Días en Guachera"].map(h => (
+                    {["Identificación", "Etapa", "Sexo", "Semana", "Días en Guachera", "Acciones"].map(h => (
                       <th key={h} className="text-left px-4 py-3 font-mono text-xs font-semibold text-muted-foreground uppercase tracking-widest whitespace-nowrap">{h}</th>
                     ))}
                   </tr>
@@ -285,7 +288,7 @@ export default function GuacheraOverview({
                     else if (overviewFilterEtapa !== "todas") filtered = filtered.filter(t => t.etapaActual === overviewFilterEtapa);
                     if (overviewFilterSexo !== "todos") filtered = filtered.filter(t => t.sexo === overviewFilterSexo);
                     if (filtered.length === 0) return (
-                      <tr><td colSpan={5} className="px-4 py-12 text-center text-muted-foreground text-sm">No se encontraron animales con esos filtros.</td></tr>
+                      <tr><td colSpan={6} className="px-4 py-12 text-center text-muted-foreground text-sm">No se encontraron animales con esos filtros.</td></tr>
                     );
                     return filtered.map(t => (
                       <tr key={t.id} className="hover:bg-muted/50 transition-colors">
@@ -297,6 +300,19 @@ export default function GuacheraOverview({
                         <td className="px-4 py-3 text-muted-foreground text-xs">{t.sexo === "M" ? "Macho" : "Hembra"}</td>
                         <td className="px-4 py-3 font-mono text-xs text-muted-foreground">{t.fechaIngresoGuachera ? getSemanaActual(t.fechaIngresoGuachera) : "—"}</td>
                         <td className="px-4 py-3 font-mono text-xs text-muted-foreground">{t.fechaIngresoGuachera ? `${diasEnGuachera(t.fechaIngresoGuachera)}d` : "—"}</td>
+                        <td className="px-4 py-3">
+                          {/* Only a backend calf can be given a death: a seed id would answer 404. */}
+                          {isBackendId(t.id) ? (
+                            <button
+                              onClick={() => onRequestDeath(t)}
+                              className="flex items-center gap-1 px-3 py-1.5 bg-red-50 text-red-700 border border-red-200 rounded-lg text-xs font-medium hover:bg-red-100 transition-all"
+                            >
+                              <AlertTriangle size={11} /> Registrar muerte
+                            </button>
+                          ) : (
+                            <span className="text-xs text-muted-foreground italic">Sin conexión con la base</span>
+                          )}
+                        </td>
                       </tr>
                     ));
                   })()}
