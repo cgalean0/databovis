@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback } from "react";
+import { useState, useMemo, useCallback, useEffect } from "react";
 import type {
   Ternero,
   EtapaGuachera,
@@ -13,6 +13,27 @@ import type {
 } from "../../../types";
 import { STOCK_INICIAL, PRODUCTOS_FARMACIA_INICIALES, MOVIMIENTOS_INICIALES } from "../../../data/seed";
 import { makeExportAnimal, downloadJSON } from "../../../utils/export";
+import {
+  ApiRequestError,
+  getCalf,
+  exitCalf as exitCalfRequest,
+} from "../../../api/calves";
+import { toTernero } from "../../../api/adapters";
+
+export interface ExitReadiness {
+  readyForExit: boolean;
+  admittedAt: string;
+  exitedAt?: string;
+  days: number;
+}
+
+function daysSince(admittedAt: string | null): number {
+  if (!admittedAt) return 0;
+  const admitted = new Date(admittedAt).getTime();
+  if (Number.isNaN(admitted)) return 0;
+  const diff = Date.now() - admitted;
+  return Math.max(0, Math.floor(diff / (1000 * 60 * 60 * 24)));
+}
 
 export interface UseGuacheraStateParams {
   serverTerneros: Ternero[];
@@ -57,6 +78,13 @@ export function useGuacheraState({
   const [importError, setImportError] = useState<string | null>(null);
   const [showFaltantes, setShowFaltantes] = useState(false);
 
+  // ── Egreso de Guachera state (feature 005) ────────────────────
+  const [exitReadiness, setExitReadiness] = useState<Record<string, ExitReadiness>>({});
+  const [exitReadinessLoading, setExitReadinessLoading] = useState(false);
+  const [exitReadinessError, setExitReadinessError] = useState<string | null>(null);
+  const [exitingId, setExitingId] = useState<string | null>(null);
+  const [exitError, setExitError] = useState<string | null>(null);
+
   // ── Litros form state ─────────────────────────────────────────
   const [litrosMananaTemp, setLitrosMananaTemp] = useState("");
   const [litrosMananaHora, setLitrosMananaHora] = useState("");
@@ -90,6 +118,67 @@ export function useGuacheraState({
     () => serverTerneros.filter((t) => t.estadoPreparto === "INGRESADO"),
     [serverTerneros]
   );
+
+  const egresados = useMemo(
+    () => serverTerneros.filter((t) => t.estadoPreparto === "EGRESADO"),
+    [serverTerneros]
+  );
+
+  const guacheraHistorico = useMemo(
+    () => [...ingresados, ...egresados],
+    [ingresados, egresados]
+  );
+
+  const ingresadosKey = useMemo(
+    () => ingresados.map((t) => t.id).join("|"),
+    [ingresados]
+  );
+
+  // ── Exit readiness (bounded N+1 over active calves) ───────────
+  // The active list summary has no `readyForExit`, so fetch each active calf's
+  // detail. A failing detail must not break the panel: skip that id, keep the
+  // rest and surface a non-blocking error.
+  useEffect(() => {
+    const ids = ingresadosKey ? ingresadosKey.split("|") : [];
+    if (ids.length === 0) {
+      setExitReadiness({});
+      setExitReadinessError(null);
+      setExitReadinessLoading(false);
+      return;
+    }
+
+    let cancelled = false;
+    setExitReadinessLoading(true);
+    setExitReadinessError(null);
+
+    void Promise.allSettled(ids.map((id) => getCalf(id))).then((results) => {
+      if (cancelled) return;
+      const next: Record<string, ExitReadiness> = {};
+      let failed = 0;
+      results.forEach((result, index) => {
+        if (result.status === "fulfilled") {
+          const calf = result.value;
+          next[ids[index]] = {
+            readyForExit: calf.readyForExit,
+            admittedAt: calf.admittedAt ?? "",
+            exitedAt: calf.exitedAt ?? undefined,
+            days: daysSince(calf.admittedAt),
+          };
+        } else {
+          failed += 1;
+        }
+      });
+      setExitReadiness(next);
+      setExitReadinessError(
+        failed > 0 ? "No se pudo cargar la readiness de algunos terneros." : null
+      );
+      setExitReadinessLoading(false);
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [ingresadosKey]);
 
   const filteredIngresados = useMemo(() => {
     const q = guacheraSearch.toLowerCase().trim();
@@ -192,6 +281,37 @@ export function useGuacheraState({
     []
   );
 
+  const exitCalf = useCallback(
+    async (id: string): Promise<boolean> => {
+      setExitingId(id);
+      setExitError(null);
+      try {
+        // No `at`: the backend uses its Clock (D-004).
+        const calf = await exitCalfRequest(id, { performedBy: currentUser?.email ?? "" });
+        const ternero = toTernero(calf);
+        setServerTerneros((prev) =>
+          prev.some((t) => t.id === ternero.id)
+            ? prev.map((t) => (t.id === ternero.id ? { ...t, ...ternero } : t))
+            : [ternero, ...prev]
+        );
+        setSelected((prev) => (prev && prev.id === ternero.id ? { ...prev, ...ternero } : prev));
+        return true;
+      } catch (err) {
+        if (err instanceof ApiRequestError) {
+          setExitError(err.message);
+        } else {
+          setExitError("No se pudo completar el egreso. Verificá la conexión e intentá de nuevo.");
+        }
+        return false;
+      } finally {
+        setExitingId(null);
+      }
+    },
+    [currentUser, setServerTerneros, setSelected]
+  );
+
+  const clearExitError = useCallback(() => setExitError(null), []);
+
   return {
     // State
     confirmChange,
@@ -266,9 +386,16 @@ export function useGuacheraState({
     setShowFaltantesFarmacia,
     editarProducto,
     setEditarProducto,
+    exitReadiness,
+    exitReadinessLoading,
+    exitReadinessError,
+    exitingId,
+    exitError,
 
     // Derived data
     ingresados,
+    egresados,
+    guacheraHistorico,
     filteredIngresados,
     jaulasOcupadas,
     machosEnCorral,
@@ -279,5 +406,7 @@ export function useGuacheraState({
     exportarTodosDeslechados,
     exportarSeleccionados,
     handleImport,
+    exitCalf,
+    clearExitError,
   };
 }

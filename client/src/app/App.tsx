@@ -202,6 +202,14 @@ export default function App() {
     exportarTodosDeslechados,
     exportarSeleccionados,
     handleImport,
+    exitReadiness,
+    exitReadinessLoading,
+    exitReadinessError,
+    exitingId,
+    exitError,
+    exitCalf,
+    clearExitError,
+    guacheraHistorico,
   } = guachera;
 
   // ── Traslado / alta en Guachera (feature 004) ─────────────────
@@ -345,6 +353,14 @@ export default function App() {
         setShowFaltantesFarmacia={setShowFaltantesFarmacia}
         editarProducto={editarProducto}
         setEditarProducto={setEditarProducto}
+        exitReadiness={exitReadiness}
+        exitReadinessLoading={exitReadinessLoading}
+        exitReadinessError={exitReadinessError}
+        exitingId={exitingId}
+        exitError={exitError}
+        onExit={exitCalf}
+        clearExitError={clearExitError}
+        guacheraHistorico={guacheraHistorico}
       />
     );
   }

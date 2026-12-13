@@ -25,7 +25,7 @@ import {
   GuacheraFarmacia,
   GuacheraStock,
 } from "../../modules/guachera";
-import type { UseTransferQueueReturn } from "../../modules/guachera";
+import type { UseTransferQueueReturn, ExitReadiness } from "../../modules/guachera";
 
 interface VetDashboardProps {
   currentUser: { email: string; nombre: string } | null;
@@ -121,6 +121,16 @@ interface VetDashboardProps {
   setShowFaltantesFarmacia: (v: boolean) => void;
   editarProducto: ProductoFarmacia | null;
   setEditarProducto: (v: ProductoFarmacia | null) => void;
+
+  // Egreso de Guachera (feature 005)
+  exitReadiness: Record<string, ExitReadiness>;
+  exitReadinessLoading: boolean;
+  exitReadinessError: string | null;
+  exitingId: string | null;
+  exitError: string | null;
+  onExit: (id: string) => Promise<boolean>;
+  clearExitError: () => void;
+  guacheraHistorico: Ternero[];
 }
 
 export default function VetDashboard({
@@ -209,6 +219,14 @@ export default function VetDashboard({
   setShowFaltantesFarmacia,
   editarProducto,
   setEditarProducto,
+  exitReadiness,
+  exitReadinessLoading,
+  exitReadinessError,
+  exitingId,
+  exitError,
+  onExit,
+  clearExitError,
+  guacheraHistorico,
 }: VetDashboardProps) {
   const vetAreas = [
     { id: "ingresos" as const, label: "Ingresos Futuros", icon: CheckCircle, count: transferQueue.calves.length },
@@ -315,7 +333,7 @@ export default function VetDashboard({
         {/* ── Full-height historial clinico (no padding, no extra scroll) ── */}
         {vetArea === "historial-clinico" ? (
           <div className="flex-1 min-h-0 flex flex-col">
-            <HistorialClinico userNombre={currentUser?.nombre ?? ""} userEmail={currentUser?.email ?? ""} ingresadosTerneros={ingresados} />
+            <HistorialClinico userNombre={currentUser?.nombre ?? ""} userEmail={currentUser?.email ?? ""} ingresadosTerneros={guacheraHistorico} />
           </div>
         ) : (
         <main className="flex-1 overflow-y-auto px-6 py-6">
@@ -343,6 +361,13 @@ export default function VetDashboard({
                   overviewFilterSexo={overviewFilterSexo}
                   setOverviewFilterSexo={setOverviewFilterSexo}
                   setGuacheraView={setGuacheraView}
+                  exitReadiness={exitReadiness}
+                  exitReadinessLoading={exitReadinessLoading}
+                  exitReadinessError={exitReadinessError}
+                  exitingId={exitingId}
+                  exitError={exitError}
+                  onExit={onExit}
+                  onClearExitError={clearExitError}
                 />
               )}
               {guacheraView === "gestion-etapas" && (

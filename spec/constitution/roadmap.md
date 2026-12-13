@@ -24,7 +24,7 @@ El punto 5 es el que demuestra que hay lógica de negocio y no un CRUD.
 | 002 | Pre-parto: alta | RF-01 | 001 | `propuesta` | Formulario actual conectado a `POST /api/v1/calves`, con SENASA, tipo de parto y calostro reconciliados. |
 | 003 | Pre-parto: baja | RF-03 | 002 | `propuesta` | Registro de muerte y listas actualizadas. |
 | 004 | Traslado y alta en Guachera | RF-04, RF-05 | 002 | `especificada` | Lista de ≥ 24 h y alta del veterinario con validación de SENASA. |
-| 005 | Egreso de Guachera | RF-11 | 004 | `propuesta` | Alerta de 8 semanas y egreso a transición. |
+| 005 | Egreso de Guachera | RF-11 | 004 | `en implementación` | Alerta de 8 semanas y egreso a transición. |
 | 006 | Ensayo del demo | — | 003, 005 | `propuesta` | Guion, datos de demo y prueba en la máquina de presentación. |
 
 **Reparto:** 001 concentra todo el backend porque las cuatro transiciones son una sola máquina de estados; separarlas genera conflictos sin beneficio. 002–005 son frontend e integración. Con el contrato de 001 aprobado, un desarrollador puede tomar 002+003 (Pre-parto) y el otro 004+005 (Guachera).
