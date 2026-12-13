@@ -7,6 +7,8 @@ import { STAGE_META, getSemanaActual } from "../../../utils/stages";
 import { CONSUMO_HEMBRAS, CONSUMO_MACHOS } from "../../../utils/consumption";
 import { StageBadge } from "../../../components/ui/display";
 import { isBackendId } from "../../../utils/ids";
+import GuacheraTransferQueue from "./GuacheraTransferQueue";
+import { UseTransferQueueReturn } from "../hooks/useTransferQueue";
 
 interface GuacheraOverviewProps {
   ingresados: Ternero[];
@@ -21,8 +23,10 @@ interface GuacheraOverviewProps {
   setOverviewFilterEtapa: (v: string) => void;
   overviewFilterSexo: string;
   setOverviewFilterSexo: (v: string) => void;
-  setGuacheraView: (v: "panel" | "gestion-etapas" | "litros" | "stock" | "exportar" | "farmacia") => void;
+  setGuacheraView: (v: "panel" | "gestion-etapas" | "litros" | "exportar") => void;
   onRequestDeath: (t: Ternero) => void;
+  transferQueue: UseTransferQueueReturn;
+  currentUser: { email: string; nombre: string; } | null;
 }
 
 export default function GuacheraOverview({
@@ -40,6 +44,8 @@ export default function GuacheraOverview({
   setOverviewFilterSexo,
   setGuacheraView,
   onRequestDeath,
+  transferQueue,
+  currentUser
 }: GuacheraOverviewProps) {
   return (
     <div className="max-w-5xl mx-auto">
@@ -61,18 +67,6 @@ export default function GuacheraOverview({
             className="flex items-center gap-2 px-4 py-2.5 bg-primary text-primary-foreground rounded-xl text-sm font-semibold hover:bg-primary/90 active:scale-[0.99] transition-all"
           >
             <RefreshCw size={14} /> Gestionar Etapas
-          </button>
-          <button
-            onClick={() => setGuacheraView("stock")}
-            className="flex items-center gap-2 px-4 py-2.5 bg-primary text-primary-foreground rounded-xl text-sm font-semibold hover:bg-primary/90 active:scale-[0.99] transition-all"
-          >
-            <BarChart2 size={14} /> Stock
-          </button>
-          <button
-            onClick={() => setGuacheraView("farmacia")}
-            className="flex items-center gap-2 px-4 py-2.5 bg-primary text-primary-foreground rounded-xl text-sm font-semibold hover:bg-primary/90 active:scale-[0.99] transition-all"
-          >
-            <Activity size={14} /> Farmacia
           </button>
           <button
             onClick={() => setGuacheraView("exportar")}
@@ -128,6 +122,11 @@ export default function GuacheraOverview({
           </div>
         );
       })()}
+
+      { /* INGRESOS PROXIMOS */}
+      <div className="w-full mb-6 space-y-2">
+        <GuacheraTransferQueue queue={transferQueue} currentUser={currentUser}/>
+      </div>
 
       {/* ── VIEW SELECTOR ── */}
       <div className="flex items-center gap-3 mb-6">

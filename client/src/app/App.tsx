@@ -433,38 +433,6 @@ export default function App() {
         setImportedData={setImportedData}
         importError={importError}
         setImportError={setImportError}
-        stock={stock}
-        setStock={setStock}
-        showNuevoStock={showNuevoStock}
-        setShowNuevoStock={setShowNuevoStock}
-        showFaltantes={showFaltantes}
-        setShowFaltantes={setShowFaltantes}
-        stockEditItem={stockEditItem}
-        setStockEditItem={setStockEditItem}
-        deleteStockConfirm={deleteStockConfirm}
-        setDeleteStockConfirm={setDeleteStockConfirm}
-        productos={productos}
-        setProductos={setProductos}
-        movimientosFarmacia={movimientosFarmacia}
-        setMovimientosFarmacia={setMovimientosFarmacia}
-        farmaciaView={farmaciaView}
-        setFarmaciaView={setFarmaciaView}
-        selectedProducto={selectedProducto}
-        setSelectedProducto={setSelectedProducto}
-        farmaciaSearch={farmaciaSearch}
-        setFarmaciaSearch={setFarmaciaSearch}
-        farmaciaCategoriaFiltro={farmaciaCategoriaFiltro}
-        setFarmaciaCategoriaFiltro={setFarmaciaCategoriaFiltro}
-        farmaciaEstadoFiltro={farmaciaEstadoFiltro}
-        setFarmaciaEstadoFiltro={setFarmaciaEstadoFiltro}
-        showNuevoProducto={showNuevoProducto}
-        setShowNuevoProducto={setShowNuevoProducto}
-        showMovimiento={showMovimiento}
-        setShowMovimiento={setShowMovimiento}
-        showFaltantesFarmacia={showFaltantesFarmacia}
-        setShowFaltantesFarmacia={setShowFaltantesFarmacia}
-        editarProducto={editarProducto}
-        setEditarProducto={setEditarProducto}
         />
         {deathTarget && (
           <DeathFormModal
