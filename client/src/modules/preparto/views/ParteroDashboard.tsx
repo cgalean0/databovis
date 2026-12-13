@@ -1,10 +1,11 @@
 import {
-  Plus, Wifi, WifiOff, Calendar, Weight, Eye, CheckCircle,
+  Plus, Wifi, WifiOff, Calendar, Weight, Eye, CheckCircle, AlertTriangle,
 } from "lucide-react";
 import type { Ternero, Usuario, Rol } from "../../../types";
 import { fmtShort } from "../../../utils/dates";
 import { StatusPill } from "../../../components/ui/display";
 import RoleSwitcher from "../../../app/components/RoleSwitcher";
+import { isBackendId } from "../../../utils/ids";
 
 interface ParteroDashboardProps {
   currentUser: Usuario | null;
@@ -16,6 +17,7 @@ interface ParteroDashboardProps {
   onSwitchRole: (rol: Rol) => void;
   onMarkAsListo: (id: string) => void;
   onNewTernero: () => void;
+  onRequestDeath: (t: Ternero) => void;
 }
 
 export default function ParteroDashboard({
@@ -28,6 +30,7 @@ export default function ParteroDashboard({
   onSwitchRole,
   onMarkAsListo,
   onNewTernero,
+  onRequestDeath,
 }: ParteroDashboardProps) {
   const todayStr = new Date().toISOString().slice(0, 10);
   const todayCount = mine.filter((t) => t.fechaCreacion.startsWith(todayStr)).length;
@@ -96,6 +99,10 @@ export default function ParteroDashboard({
           <div className="space-y-2">
             {mine.map((t) => {
               const isPending = pendingTerneros.some((p) => p.id === t.id);
+              const canRegisterDeath =
+                t.estadoPreparto === "EN_PREPARTO" &&
+                !isPending &&
+                isBackendId(t.id);
               return (
                 <div key={t.id} className={`border rounded-xl p-4 transition-all ${isPending ? "bg-amber-50/60 border-amber-300 border-dashed" : "bg-card border-border hover:border-primary/30"}`}>
                   <div className="flex items-start justify-between mb-1">
@@ -124,6 +131,14 @@ export default function ParteroDashboard({
                         className="flex items-center gap-1 px-3 py-1.5 bg-emerald-100 text-emerald-700 rounded-lg text-xs font-medium hover:bg-emerald-200 transition-all"
                       >
                         <CheckCircle size={11} /> Marcar LISTO
+                      </button>
+                    )}
+                    {canRegisterDeath && (
+                      <button
+                        onClick={() => onRequestDeath(t)}
+                        className="flex items-center gap-1 px-3 py-1.5 bg-red-50 text-red-700 border border-red-200 rounded-lg text-xs font-medium hover:bg-red-100 transition-all"
+                      >
+                        <AlertTriangle size={11} /> Registrar muerte
                       </button>
                     )}
                   </div>
