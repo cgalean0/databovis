@@ -22,8 +22,8 @@ El punto 5 es el que demuestra que hay lógica de negocio y no un CRUD.
 |---|---|---|---|---|---|
 | 001 | Modelo de ternero y transiciones | RF-01, RF-03, RF-04, RF-05, RF-11 | — | `en revisión` | Backend completo de las cuatro transiciones, reglas, estados y datos de demo en memoria. |
 | 002 | Pre-parto: alta | RF-01 | 001 | `propuesta` | Formulario actual conectado a `POST /api/v1/calves`, con SENASA, tipo de parto y calostro reconciliados. |
-| 003 | Pre-parto: baja | RF-03 | 002 | `propuesta` | Registro de muerte y listas actualizadas. |
-| 004 | Traslado y alta en Guachera | RF-04, RF-05 | 002 | `especificada` | Lista de ≥ 24 h y alta del veterinario con validación de SENASA. |
+| 003 | Pre-parto: baja | RF-03 | 002 | `en revisión` | Registro de muerte y listas actualizadas. |
+| 004 | Traslado y alta en Guachera | RF-04, RF-05 | 002 | `propuesta` | Lista de ≥ 24 h y alta del veterinario con validación de SENASA. |
 | 005 | Egreso de Guachera | RF-11 | 004 | `propuesta` | Alerta de 8 semanas y egreso a transición. |
 | 006 | Ensayo del demo | — | 003, 005 | `propuesta` | Guion, datos de demo y prueba en la máquina de presentación. |
 
@@ -40,6 +40,7 @@ El punto 5 es el que demuestra que hay lógica de negocio y no un CRUD.
 | Ración láctea automática | Fuera del recorrido | 011 |
 | Parámetros diarios y movimientos internos | Fuera del recorrido | 012 |
 | KPIs y reportes | Fuera del recorrido | 014 |
+| Vista y contador de terneros muertos | La baja los saca de las listas activas pero ninguna pantalla los muestra | 014 |
 | Offline e idempotencia | El demo es una sesión guiada, no campo real | Post-demo |
 
 ## Backlog post-demo
