@@ -7,7 +7,7 @@ interface GuacheraTransferQueueProps {
   currentUser: { email: string; nombre: string } | null;
 }
 
-/** Age in hours/days for display only. The 24 h rule lives in the backend. */
+/** Age in hours/days for display only. The 12 h-or-ready-by-partero rule lives in the backend. */
 function displayAge(birthDateTime: string): string {
   const birth = new Date(birthDateTime).getTime();
   if (Number.isNaN(birth)) return "—";
@@ -34,7 +34,7 @@ export default function GuacheraTransferQueue({ queue, currentUser }: GuacheraTr
         <div>
           <h2 className="font-serif text-xl text-foreground">Listos para trasladar</h2>
           <p className="text-sm text-muted-foreground mt-0.5">
-            Terneros de Pre-parto con 24 h o más. La ventana la valida el servidor.
+            Terneros de Pre-parto con 12 h o más, o marcados como listos por el partero. La ventana la valida el servidor.
           </p>
         </div>
         <button
@@ -70,7 +70,7 @@ export default function GuacheraTransferQueue({ queue, currentUser }: GuacheraTr
           </div>
           <p className="text-sm font-medium text-foreground mb-1">No hay terneros listos para trasladar</p>
           <p className="text-sm text-muted-foreground max-w-sm">
-            Cuando un ternero de Pre-parto cumpla 24 h, aparecerá acá para darle el alta en Guachera.
+            Cuando un ternero de Pre-parto cumpla 12 h o el partero lo marque como listo, aparecerá acá para darle el alta en Guachera.
           </p>
         </div>
       ) : (
@@ -102,6 +102,14 @@ export default function GuacheraTransferQueue({ queue, currentUser }: GuacheraTr
                       <p className="font-mono font-semibold text-foreground text-sm">{calf.senasaId}</p>
                       {calf.caravana && (
                         <p className="font-mono text-xs text-muted-foreground">Caravana {calf.caravana}</p>
+                      )}
+                      {calf.readyByPartero && (
+                        <span
+                          className="inline-flex items-center mt-1 font-mono text-[10px] font-semibold uppercase tracking-widest text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded"
+                          title="Marcado como listo por el partero"
+                        >
+                          Partero
+                        </span>
                       )}
                     </td>
                     <td className="px-4 py-3 text-muted-foreground text-xs whitespace-nowrap">

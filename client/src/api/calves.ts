@@ -9,6 +9,7 @@ export interface CalfSummary {
   weightKg: number | null;
   birthDateTime: string;
   admittedAt: string | null;
+  readyByPartero: boolean;
 }
 
 export interface TreatmentRequest {
@@ -59,6 +60,8 @@ export interface CalfResponse extends CalfSummary {
   ageHours: number;
   readyForTransfer: boolean;
   readyForExit: boolean;
+  readyByParteroAt: string | null;
+  readyByParteroBy: string | null;
   admissionWeightKg: number | null;
   exitedAt: string | null;
   deathAt: string | null;
@@ -136,6 +139,13 @@ export function getReadyForTransfer(): Promise<CalfSummary[]> {
 
 export function getCalf(id: string): Promise<CalfResponse> {
   return request<CalfResponse>(`/api/v1/calves/${encodeURIComponent(id)}`);
+}
+
+export function markReady(id: string, performedBy: string): Promise<CalfResponse> {
+  return request<CalfResponse>(`/api/v1/calves/${encodeURIComponent(id)}/ready`, {
+    method: "POST",
+    body: JSON.stringify({ performedBy }),
+  });
 }
 
 export function admitCalf(id: string, body: AdmissionRequest): Promise<CalfResponse> {

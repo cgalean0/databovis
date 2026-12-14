@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { listCalves, registerCalf, registerDeath, type CalfSummary, type CalfResponse } from "../api/calves";
+import { listCalves, registerCalf, registerDeath, type CalfResponse } from "../api/calves";
 import { ApiRequestError } from "../api/calves";
 import { toTernero as toTerneroFromCalf } from "../api/adapters";
 import type { PrePartoFormData } from "../modules/preparto/components/PrePartoForm";
@@ -76,50 +76,15 @@ export default function App() {
   const [deathError, setDeathError] = useState<string | null>(null);
   const [deathTarget, setDeathTarget] = useState<Ternero | null>(null);
 
-  // One translator for every backend calf. The status decides which screen the
-  // ternero belongs to, so it cannot be hard-coded here.
-  function toTernero(
-    calf: CalfSummary,
-    estado: "EN_PREPARTO" | "INGRESADO"
-  ): Ternero {
-    return {
-      id: calf.id,
-      senasaId: calf.senasaId,
-      botonIdentificatorio: "",
-      caravana: calf.caravana ?? "",
-      fechaNacimiento: calf.birthDateTime,
-      horaParto: calf.birthDateTime.slice(11, 16),
-      tipoParto: "",
-      vacaMadre: "",
-      peso: calf.weightKg ?? 0,
-      sexo: calf.sex === "H" ? "H" : "M",
-      estadoGeneral: "Estable",
-      colorMucosas: "Rosado",
-      reflejoSuccion: "Normal",
-      dificultadRespiratoria: false,
-      debilidad: false,
-      malformaciones: false,
-      partoDistocico: false,
-      calostrado: false,
-      calidadCalostro: "",
-      horaCalostrado: "",
-      tratamientosPreparto: [],
-      seParaNormal: true,
-      dificultadesPararse: "",
-      estadoPreparto: estado,
-      fechaIngresoGuachera: calf.admittedAt ?? undefined,
-      creadoPor: "",
-      fechaCreacion: calf.birthDateTime,
-    };
-  }
-
   async function refreshPreparto() {
     try {
       const calves = await listCalves("EN_PREPARTO");
       const ordered = [...calves].sort((a, b) => a.birthDateTime.localeCompare(b.birthDateTime));
       setServerTerneros((prev) => {
-        const others = prev.filter((t) => t.estadoPreparto !== "EN_PREPARTO");
-        return [...ordered.map((c) => toTernero(c, "EN_PREPARTO")), ...others];
+        const others = prev.filter(
+          (t) => t.estadoPreparto !== "EN_PREPARTO" && t.estadoPreparto !== "LISTO"
+        );
+        return [...ordered.map((c) => toTerneroFromCalf(c)), ...others];
       });
     } catch {
       // Keep current state if backend is unavailable.
@@ -138,7 +103,7 @@ export default function App() {
         ...prev.filter(
           (t) => !(t.estadoPreparto === "INGRESADO" && isBackendId(t.id))
         ),
-        ...ordered.map((c) => toTernero(c, "INGRESADO")),
+        ...ordered.map((c) => toTerneroFromCalf(c)),
       ]);
     } catch {
       // Keep current state if backend is unavailable.

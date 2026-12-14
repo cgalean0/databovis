@@ -49,6 +49,7 @@ export interface Ternero {
   seParaNormal: boolean;
   dificultadesPararse: string;
   estadoPreparto: EstadoPreparto;
+  readyByPartero?: boolean;
   fechaIngresoGuachera?: string;
   fechaEgreso?: string;
   etapaActual?: EtapaGuachera;

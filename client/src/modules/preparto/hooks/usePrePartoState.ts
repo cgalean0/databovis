@@ -1,5 +1,7 @@
 import { useState, useCallback, useMemo } from "react";
 import type { Ternero, Sexo } from "../../../types";
+import { markReady } from "../../../api/calves";
+import { toTernero } from "../../../api/adapters";
 import type { PrePartoFormData } from "../components/PrePartoForm";
 
 export interface UsePrePartoStateParams {
@@ -41,7 +43,12 @@ export function usePrePartoState({
   const mine = useMemo(
     () =>
       parteroTerneros
-        .filter((t) => t.creadoPor === currentUser?.email || t.estadoPreparto === "EN_PREPARTO")
+        .filter(
+          (t) =>
+            t.creadoPor === currentUser?.email ||
+            t.estadoPreparto === "EN_PREPARTO" ||
+            t.estadoPreparto === "LISTO"
+        )
         .sort((a, b) => b.fechaNacimiento.localeCompare(a.fechaNacimiento)),
     [parteroTerneros, currentUser?.email]
   );
@@ -82,14 +89,33 @@ export function usePrePartoState({
   }, [offline, pendingTerneros, setServerTerneros, setPendingTerneros]);
 
   const parteroMarkAsListo = useCallback(
-    (id: string) => {
-      setServerTerneros((prev) =>
-        prev.map((t) =>
-          t.id === id && t.estadoPreparto !== "INGRESADO"
-            ? { ...t, estadoPreparto: "LISTO" as const }
-            : t
-        )
-      );
+    async (id: string) => {
+      const serverCalf = serverTerneros.find((t) => t.id === id);
+
+      if (serverCalf) {
+        // Never touch an already admitted calf.
+        if (serverCalf.estadoPreparto === "INGRESADO") return;
+        if (!currentUser?.email) return;
+
+        setSyncing(true);
+        try {
+          const updated = await markReady(id, currentUser.email);
+          const ternero = toTernero(updated);
+          setServerTerneros((prev) =>
+            prev.map((t) => (t.id === id ? ternero : t))
+          );
+        } catch {
+          // Do not show "Listo" without persistence: leave state untouched.
+          window.alert(
+            "No se pudo marcar el ternero como listo. Verificá la conexión e intentá de nuevo."
+          );
+        } finally {
+          setSyncing(false);
+        }
+        return;
+      }
+
+      // Offline-only calf: mark it locally until it syncs.
       setPendingTerneros((prev) =>
         prev.map((t) =>
           t.id === id && t.estadoPreparto !== "INGRESADO"
@@ -98,7 +124,7 @@ export function usePrePartoState({
         )
       );
     },
-    [setServerTerneros, setPendingTerneros]
+    [serverTerneros, currentUser?.email, setServerTerneros, setPendingTerneros]
   );
 
   const handleFormSave = useCallback(
