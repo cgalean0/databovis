@@ -37,7 +37,7 @@ Esta tabla es obligatoria: evita que un agente asuma que el prototipo visual ya 
 | Frontend | Radix UI + componentes tipo shadcn | usados en `client/src/app/components/ui` |
 | Frontend | Recharts, date-fns, sonner, lucide-react | soporte de UI |
 | Frontend | TypeScript | vía Vite; no hay `typescript` ni `tsconfig.json` versionados |
-| Infra local | Docker Compose | PostgreSQL 16 + Redis 7 |
+| Infra local | Docker Compose | PostgreSQL 16 + backend + frontend (nginx), en `infra/` |
 
 ### Dependencias presentes pero no usadas
 
@@ -79,7 +79,7 @@ Esta tabla es obligatoria: evita que un agente asuma que el prototipo visual ya 
 
 | Perfil | Base de datos | Flyway | Seguridad | Uso |
 |---|---|---|---|---|
-| `dev` | PostgreSQL (docker compose) | sí | permite todo, CSRF off | Desarrollo actual |
+| `dev` | PostgreSQL (`infra/` docker compose) | sí | permite todo, CSRF off | Desarrollo actual |
 | `dev,demo` | H2 en memoria, `create-drop` | no | igual a `dev` | Demo 16/12 sin infraestructura |
 | producción | PostgreSQL | sí | HTTP Basic (provisional) | — |
 
@@ -102,9 +102,9 @@ pnpm install
 pnpm dev
 pnpm build
 
-# Dependencias locales
-cd server
-docker compose up -d
+# Stack completo (PostgreSQL + backend + frontend), desde la raíz del repo
+cp infra/.env.example infra/.env
+docker compose -f infra/docker-compose.yml up --build
 ```
 
 ## Convenciones de código
