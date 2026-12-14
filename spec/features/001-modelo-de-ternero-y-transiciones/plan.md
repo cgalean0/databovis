@@ -165,7 +165,7 @@ Sin cambios. 002–005 conectan las pantallas.
 | H2 se comporta distinto de PostgreSQL | El demo no usa SQL propio; Hibernate genera el esquema. Si aparece una diferencia, se documenta y no se toca el perfil `dev`. |
 | Dos `@RestControllerAdvice` compiten | Precedencia explícita en el advice de `animals` y sin `Exception` genérica. |
 | El seed pisa datos entre ensayos | H2 es en memoria: cada arranque es limpio. El seed corta si ya hay terneros. |
-| `createdBy` viene del cliente y no es confiable | Aceptado y documentado sólo para el demo; 007 lo reemplaza por `IdentityPort`. |
+| `createdBy` viene del cliente y no es confiable | Aceptado y documentado sólo para el demo; una feature futura de identidad lo reemplazará por `IdentityPort`. |
 | `./mvnw test` con H2 oculta incompatibilidades de Flyway | La validación de migraciones queda para 008; el demo no persiste. |
 | Reloj del servidor distinto al del navegador | El backend calcula las ventanas; el frontend sólo muestra. Zona fija por configuración. |
 
