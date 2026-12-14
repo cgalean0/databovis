@@ -12,6 +12,8 @@ public enum CalfEventType {
 
 	ADMITTED,
 
+	READY_MARKED,
+
 	DIED,
 
 	EXITED

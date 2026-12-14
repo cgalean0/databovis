@@ -35,7 +35,7 @@ import lombok.Setter;
  * append-only timeline.
  *
  * <p>Timestamps are assigned by the service from the injected {@code Clock}
- * instead of JPA auditing, so the 24 h and 56 day rules are reproducible with
+ * instead of JPA auditing, so the 12 h and 56 day rules are reproducible with
  * a fixed clock in tests.
  */
 @Entity
@@ -120,6 +120,21 @@ public class Calf {
 
 	@Column(name = "admission_weight_kg", precision = 5, scale = 1)
 	private BigDecimal admissionWeightKg;
+
+	/**
+	 * The partero can make a calf available for transfer before the 12 hour
+	 * window. It is a flag, not a status, so the state machine of 001 is not
+	 * affected; who and when are also written to the timeline as
+	 * {@code READY_MARKED}.
+	 */
+	@Column(name = "ready_by_partero", nullable = false)
+	private boolean readyByPartero;
+
+	@Column(name = "ready_by_partero_at")
+	private LocalDateTime readyByParteroAt;
+
+	@Column(name = "ready_by_partero_by", length = 255)
+	private String readyByParteroBy;
 
 	@Column(name = "exited_at")
 	private LocalDateTime exitedAt;

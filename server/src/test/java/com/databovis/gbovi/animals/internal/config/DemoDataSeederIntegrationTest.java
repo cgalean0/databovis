@@ -44,9 +44,10 @@ class DemoDataSeederIntegrationTest {
 		List<CalfSummary> preparto = service.list(CalfStatus.EN_PREPARTO, null);
 		assertEquals(4, preparto.size());
 		List<CalfSummary> ready = service.readyForTransfer();
-		assertEquals(2, ready.size());
-		assertEquals(List.of("AR001A0004", "AR001A0003"),
+		assertEquals(3, ready.size());
+		assertEquals(List.of("AR001A0004", "AR001A0003", "AR001A0002"),
 				ready.stream().map(CalfSummary::senasaId).toList());
+		assertTrue(ready.stream().noneMatch(CalfSummary::readyByPartero));
 
 		assertEquals(1, service.list(CalfStatus.MUERTO, null).size());
 

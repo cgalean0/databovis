@@ -2,13 +2,15 @@
 
 | Campo | Valor |
 |---|---|
-| Estado | `especificada` |
+| Estado | `en implementación` |
 | Depende de | 002 (cliente HTTP, tipos canónicos, adapter y proxy de Vite); 001 (contrato backend, implementado) |
 | Bloquea | 005 |
 | Requisitos | RF-04 (parcial, sin novedad del peón), RF-05; RNF-01, RNF-02 |
 | Rama sugerida | `feature/004-traslado-y-alta-en-guachera` |
 
 > Spec aprobado el 2026-12-07. Las decisiones D-001 a D-008 quedan cerradas. Contrato de 002 verificado el 2026-12-08 (PR #7); ver `Preguntas abiertas`.
+>
+> **Actualización 2026-12-13 (Feature A):** la regla de 24 h pasa a 12 h inclusivas y se agrega el marcado por partero persistido. Esta actualización **reemplaza** lo que el texto original diga sobre las 24 h, sobre el "backend congelado / sin cambios / sin migraciones" y sobre la expectativa de seed de AC-16. Ver `Actualización 2026-12-13 — Feature A` al final del documento.
 
 ## Contexto
 
@@ -227,6 +229,52 @@ No quedan preguntas bloqueantes.
 - **24 h en la admisión:** no se revalida en el backend durante el demo (D-003). Post-demo se evalúa junto con la idempotencia.
 - **Email del veterinario:** se usa el del mock (`veterinario@campo.com`); el seed se alinea en 007.
 - **Novedad del peón:** feature post-demo propia; 007 sólo identidad y roles.
+
+## Actualización 2026-12-13 — Feature A: 12 h o marcado por partero
+
+> Sección **aditiva**. No reescribe la historia: deja constancia de lo que cambia y de lo que queda superado por esta actualización.
+
+### Qué reemplaza
+
+- **La regla de 24 h pasa a 12 h inclusivas.** `TRANSFER_WINDOW_HOURS = 12` y `readyForTransfer = status == EN_PREPARTO && (readyByPartero || birthDateTime <= now - 12 h)`. El borde de 12 h es inclusivo, igual que antes el de 24 h.
+- **Se supera la restricción de "backend congelado / sin cambios / sin migraciones".** El backend de 001 se extiende de forma aditiva (columnas, DTOs, query, endpoint y evento). No se modifica ningún endpoint existente ni la máquina de estados: `readyByPartero` es un flag, no un nuevo `CalfStatus`.
+- **AC-16 (superado):** con el seed demo, `AR001A0002` (12 h) ahora **sí** aparece. La cola queda, en orden de nacimiento ascendente, `[AR001A0004 (50 h), AR001A0003 (30 h), AR001A0002 (12 h)]`. `AR001A0001` (5 h) sigue sin aparecer.
+
+### Cambios de modelo y esquema
+
+- Migración nueva `V3__calf_ready_by_partero.sql` (Flyway, no se edita `V2`):
+  - `calf.ready_by_partero BOOLEAN NOT NULL DEFAULT FALSE`
+  - `calf.ready_by_partero_at TIMESTAMP`
+  - `calf.ready_by_partero_by VARCHAR(255)`
+- Entidad `Calf`: `boolean readyByPartero`, `LocalDateTime readyByParteroAt`, `String readyByParteroBy`. Son campos del servidor: `CalfMapper.toEntity` los ignora.
+- `CalfSummary`: agrega `boolean readyByPartero` al final.
+- `CalfResponse`: agrega `boolean readyByPartero`, `LocalDateTime readyByParteroAt`, `String readyByParteroBy` junto a `readyForTransfer`.
+- Evento de auditoría `READY_MARKED` (12 caracteres, entra en `calf_event.type VARCHAR(16)`) con `at` y `performedBy`.
+
+### Endpoint nuevo
+
+`POST /api/v1/calves/{id}/ready` con body `{ "performedBy": "email" }` (`@NotBlank @Email`; se hace `trim` en el servicio).
+
+- Sólo `EN_PREPARTO`. `200` con el `CalfResponse` y `readyByPartero = true`.
+- **Idempotente:** si ya estaba marcado, devuelve `200` sin agregar un segundo evento `READY_MARKED` ni pisar `readyByParteroAt`/`readyByParteroBy`.
+- Errores: `400` body inválido o email inválido, `404` id inexistente, `409` estado distinto de `EN_PREPARTO` o terminal (mensaje: "Solo un ternero en Pre-parto puede marcarse listo.").
+
+### Cola de traslado (GET /ready-for-transfer)
+
+Devuelve `List<CalfSummary>`, siempre `EN_PREPARTO`, con la **unión**: `readyByPartero = true OR birthDateTime <= now - 12 h`, ordenada por `birthDateTime ASC, id ASC`. No cambia el contrato del endpoint (sólo se agrega `readyByPartero` a cada fila).
+
+### Criterios de aceptación nuevos
+
+| ID | Criterio | Verificación |
+|---|---|---|
+| AC-17 | Un ternero de 11 h sin marcar no aparece en la cola. | Test de servicio con `Clock` fijo |
+| AC-18 | Un ternero de 12 h exactas sí aparece (borde inclusivo). | Test de servicio/controller con `Clock` fijo |
+| AC-19 | Un ternero de 11 h marcado listo sí aparece en la cola y `readyForTransfer = true`. | Test de servicio (unión) |
+| AC-20 | El marcado persiste (`readyByParteroAt`, `readyByParteroBy`) y se lee desde la API. | Test de servicio + controller |
+| AC-21 | El marcado es idempotente y queda auditado: una sola `READY_MARKED` con `performedBy` y `at` del `Clock`. | Test de servicio + controller |
+| AC-22 | Un ternero terminal o ya admitido no se puede marcar listo (`409`); un body inválido o sin `performedBy` es `400`. | Test de controller |
+
+`EXIT_WINDOW_DAYS = 56` queda intacto. No se agregan dependencias.
 
 ## Referencias
 

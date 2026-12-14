@@ -32,7 +32,7 @@ import com.jayway.jsonpath.JsonPath;
  * error handler and the application Jackson and Clock beans.
  *
  * <p>Runs with the {@code dev} profile (security open, H2 from the test
- * {@code application.yml}) and a fixed clock, so the 24 h and 56 day windows are
+ * {@code application.yml}) and a fixed clock, so the 12 h and 56 day windows are
  * deterministic. Each test rolls back.
  */
 @SpringBootTest
@@ -144,14 +144,89 @@ class CalfControllerIntegrationTest {
 	}
 
 	@Test
-	void readyForTransfer_respectsThe24HourEdge() throws Exception {
-		register("AR001A0001", NOW.minusHours(24).plusMinutes(1));
-		register("AR001A0002", NOW.minusHours(24));
+	void readyForTransfer_respectsThe12HourEdge() throws Exception {
+		register("AR001A0001", NOW.minusHours(12).plusMinutes(1));
+		register("AR001A0002", NOW.minusHours(12));
 
 		mvc.perform(get("/api/v1/calves/ready-for-transfer"))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$", hasSize(1)))
-				.andExpect(jsonPath("$[0].senasaId").value("AR001A0002"));
+				.andExpect(jsonPath("$[0].senasaId").value("AR001A0002"))
+				.andExpect(jsonPath("$[0].readyByPartero").value(false));
+	}
+
+	@Test
+	void markReady_makesAnElevenHourCalfAvailableAndIsIdempotent() throws Exception {
+		String id = register("AR001A0001", NOW.minusHours(11));
+
+		mvc.perform(get("/api/v1/calves/ready-for-transfer"))
+				.andExpect(jsonPath("$", hasSize(0)));
+
+		clock.set(NOW.plusMinutes(1));
+
+		mvc.perform(post("/api/v1/calves/{id}/ready", id).contentType(APPLICATION_JSON)
+				.content("{\"performedBy\":\"partero@campo.com\"}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.readyByPartero").value(true))
+				.andExpect(jsonPath("$.readyByParteroAt").value("2026-12-14T09:41:00"))
+				.andExpect(jsonPath("$.readyByParteroBy").value("partero@campo.com"));
+
+		mvc.perform(get("/api/v1/calves/ready-for-transfer"))
+				.andExpect(jsonPath("$", hasSize(1)))
+				.andExpect(jsonPath("$[0].senasaId").value("AR001A0001"))
+				.andExpect(jsonPath("$[0].readyByPartero").value(true));
+
+		mvc.perform(post("/api/v1/calves/{id}/ready", id).contentType(APPLICATION_JSON)
+				.content("{\"performedBy\":\"partero@campo.com\"}"))
+				.andExpect(status().isOk());
+
+		mvc.perform(get("/api/v1/calves/{id}", id))
+				.andExpect(jsonPath("$.events", hasSize(2)))
+				.andExpect(jsonPath("$.events[1].type").value("READY_MARKED"));
+	}
+
+	@Test
+	void markReady_unknownIdReturns404() throws Exception {
+		mvc.perform(post("/api/v1/calves/{id}/ready", "00000000-0000-0000-0000-000000000000")
+				.contentType(APPLICATION_JSON)
+				.content("{\"performedBy\":\"partero@campo.com\"}"))
+				.andExpect(status().isNotFound())
+				.andExpect(jsonPath("$.status").value(404));
+	}
+
+	@Test
+	void markReady_wrongStateReturns409() throws Exception {
+		String id = register("AR001A0001", NOW.minusHours(5));
+		mvc.perform(post("/api/v1/calves/{id}/admission", id).contentType(APPLICATION_JSON)
+				.content("{\"senasaId\":\"AR001A0001\",\"performedBy\":\"vet@campo.com\"}"))
+				.andExpect(status().isOk());
+
+		mvc.perform(post("/api/v1/calves/{id}/ready", id).contentType(APPLICATION_JSON)
+				.content("{\"performedBy\":\"partero@campo.com\"}"))
+				.andExpect(status().isConflict())
+				.andExpect(jsonPath("$.status").value(409));
+	}
+
+	@Test
+	void markReady_missingPerformedByReturns400() throws Exception {
+		String id = register("AR001A0001", NOW.minusHours(5));
+
+		mvc.perform(post("/api/v1/calves/{id}/ready", id).contentType(APPLICATION_JSON)
+				.content("{}"))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.status").value(400))
+				.andExpect(jsonPath("$.message").value(containsString("performedBy")));
+	}
+
+	@Test
+	void markReady_invalidEmailReturns400() throws Exception {
+		String id = register("AR001A0001", NOW.minusHours(5));
+
+		mvc.perform(post("/api/v1/calves/{id}/ready", id).contentType(APPLICATION_JSON)
+				.content("{\"performedBy\":\"no-es-email\"}"))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.status").value(400))
+				.andExpect(jsonPath("$.message").value(containsString("performedBy")));
 	}
 
 	@Test

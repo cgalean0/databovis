@@ -23,10 +23,17 @@ public interface CalfRepository extends JpaRepository<Calf, UUID> {
 	boolean existsBySenasaIdAndStatusNotIn(String senasaId, Collection<CalfStatus> statuses);
 
 	/**
-	 * Calves that already crossed the 24 h window at {@code cutoff}, oldest
-	 * first. The cutoff is computed by the service from its {@code Clock}.
+	 * Union of the two readiness rules: calves that already crossed the 12 h
+	 * window at {@code cutoff} OR that the partero marked ready, oldest first.
+	 * The cutoff is computed by the service from its {@code Clock}.
 	 */
-	List<Calf> findByStatusAndBirthDateTimeLessThanEqualOrderByBirthDateTimeAsc(CalfStatus status, LocalDateTime cutoff);
+	@Query("""
+			SELECT c FROM Calf c
+			WHERE c.status = :status
+			  AND (c.readyByPartero = true OR c.birthDateTime <= :cutoff)
+			ORDER BY c.birthDateTime ASC, c.id ASC
+			""")
+	List<Calf> findReadyForTransfer(@Param("status") CalfStatus status, @Param("cutoff") LocalDateTime cutoff);
 
 	/**
 	 * List with both optional filters of the contract: {@code status} and a

@@ -8,6 +8,8 @@ Conectar el área de ingresos del veterinario al backend ya implementado en 001,
 
 ### Backend
 
+> **Superado el 2026-12-13 (Feature A):** el "sin cambios" de esta sección aplica al alcance original. La Feature A extiende el backend de forma aditiva; ver `Feature A — backend` más abajo.
+
 Sin cambios. Se consumen tres endpoints existentes:
 
 - `GET /api/v1/calves/ready-for-transfer`
@@ -15,6 +17,20 @@ Sin cambios. Se consumen tres endpoints existentes:
 - `POST /api/v1/calves/{id}/admission`
 
 Si aparece un defecto en 001, se documenta y se coordina; no se modifica en esta feature. `./mvnw test` debe seguir verde sin cambios.
+
+#### Feature A — backend (2026-12-13)
+
+Cambios aditivos sobre el backend de 001; no se reescriben endpoints ni la máquina de estados:
+
+- **Migración:** `V3__calf_ready_by_partero.sql` agrega `ready_by_partero BOOLEAN NOT NULL DEFAULT FALSE`, `ready_by_partero_at TIMESTAMP` y `ready_by_partero_by VARCHAR(255)` a `calf`. No se edita `V2`.
+- **Entidad:** `Calf` suma `readyByPartero`, `readyByParteroAt`, `readyByParteroBy`; `CalfMapper.toEntity` los ignora.
+- **DTOs:** `CalfSummary.readyByPartero`; `CalfResponse.readyByPartero/At/By`; nuevo `ReadyRequest` interno (`performedBy` con `@NotBlank @Email`).
+- **Regla:** `TRANSFER_WINDOW_HOURS = 12`. `readyForTransfer = EN_PREPARTO && (readyByPartero || birthDateTime <= now - 12 h)`.
+- **Repositorio:** `findReadyForTransfer(status, cutoff)` con JPQL de unión, `ORDER BY birthDateTime ASC, id ASC`.
+- **Servicio:** `markReady(id, request)` idempotente; sólo `EN_PREPARTO`; terminal o admitido → `InvalidTransitionException` (`409`); agrega evento `READY_MARKED` con `at` del `Clock` y `performedBy` del request.
+- **Controller:** `POST /api/v1/calves/{id}/ready` → `200` `CalfResponse`; `400/404/409` según corresponda.
+- **Evento:** `CalfEventType.READY_MARKED` (12 caracteres, dentro de `VARCHAR(16)`).
+- **Tests:** borde de 12 h inclusivo (11 h no, 12 h sí, 13 h sí), ternero de 11 h marcado en la cola, idempotencia con una sola `READY_MARKED`, `409` en terminal/admitido, `POST /{id}/ready` (`200/404/409/400`) y seed demo con `AR001A0002` a las 12 h. `./mvnw test` verde.
 
 ### Frontend
 
@@ -64,8 +80,10 @@ Detalles de implementación:
 
 ### Base de datos
 
-- Sin migraciones ni seeds nuevos.
-- Sin cambios de esquema. El demo usa H2 en memoria de 001.
+> **Superado el 2026-12-13 (Feature A):** se agrega la migración `V3__calf_ready_by_partero.sql`. El demo sigue usando H2 en memoria de 001.
+
+- ~~Sin migraciones ni seeds nuevos.~~
+- ~~Sin cambios de esquema.~~ La Feature A agrega tres columnas a `calf` (ver `Feature A — backend`).
 
 ## Archivos afectados
 

@@ -30,6 +30,7 @@ import com.databovis.gbovi.animals.internal.dtos.CalfRequest;
 import com.databovis.gbovi.animals.internal.dtos.CalfResponse;
 import com.databovis.gbovi.animals.internal.dtos.DeathRequest;
 import com.databovis.gbovi.animals.internal.dtos.ExitRequest;
+import com.databovis.gbovi.animals.internal.dtos.ReadyRequest;
 import com.databovis.gbovi.animals.internal.enums.BirthType;
 import com.databovis.gbovi.animals.internal.enums.GeneralState;
 import com.databovis.gbovi.animals.internal.enums.MucousColor;
@@ -104,14 +105,82 @@ class CalfServiceTest {
 	}
 
 	@Test
-	void readyForTransfer_respects24HourEdge() {
+	void readyForTransfer_elevenHoursNotReady() {
 		service.register(request("AR001A0001"));
 
-		clock.set(BIRTH.plusHours(24).minusMinutes(1));
+		clock.set(BIRTH.plusHours(11));
+
+		assertTrue(service.readyForTransfer().isEmpty());
+	}
+
+	@Test
+	void readyForTransfer_exactlyTwelveHoursReady() {
+		service.register(request("AR001A0001"));
+
+		clock.set(BIRTH.plusHours(12));
+
+		assertEquals(1, service.readyForTransfer().size());
+	}
+
+	@Test
+	void readyForTransfer_thirteenHoursReady() {
+		service.register(request("AR001A0001"));
+
+		clock.set(BIRTH.plusHours(13));
+
+		assertEquals(1, service.readyForTransfer().size());
+	}
+
+	@Test
+	void markReady_elevenHourCalfAppearsInQueueAndFlagsReady() {
+		CalfResponse created = service.register(request("AR001A0001"));
+		clock.set(BIRTH.plusHours(11));
 		assertTrue(service.readyForTransfer().isEmpty());
 
-		clock.set(BIRTH.plusHours(24));
+		CalfResponse marked = service.markReady(created.id(), new ReadyRequest("partero@campo.com"));
+
+		assertTrue(marked.readyByPartero());
 		assertEquals(1, service.readyForTransfer().size());
+		assertTrue(service.getById(created.id()).readyForTransfer());
+	}
+
+	@Test
+	void markReady_isIdempotentAndAuditsOnceWithClockAndAuthor() {
+		CalfResponse created = service.register(request("AR001A0001"));
+		LocalDateTime markedAt = BIRTH.plusHours(8);
+		clock.set(markedAt);
+
+		CalfResponse first = service.markReady(created.id(), new ReadyRequest(" partero@campo.com "));
+		assertTrue(first.readyByPartero());
+		assertEquals(markedAt, first.readyByParteroAt());
+		assertEquals("partero@campo.com", first.readyByParteroBy());
+		assertEquals(1, countReadyMarked(first));
+
+		clock.set(markedAt.plusHours(1));
+		CalfResponse second = service.markReady(created.id(), new ReadyRequest("otro@campo.com"));
+
+		assertEquals(markedAt, second.readyByParteroAt());
+		assertEquals("partero@campo.com", second.readyByParteroBy());
+		assertEquals(1, countReadyMarked(second));
+	}
+
+	@Test
+	void markReady_terminalCalf_throwsInvalidTransition() {
+		CalfResponse created = service.register(request("AR001A0001"));
+		clock.set(REGISTERED_AT.plusHours(1));
+		service.die(created.id(),
+				new DeathRequest(REGISTERED_AT.plusMinutes(30), "Neumonía", "partero@campo.com"));
+
+		assertThrows(InvalidTransitionException.class,
+				() -> service.markReady(created.id(), new ReadyRequest("partero@campo.com")));
+	}
+
+	@Test
+	void markReady_admittedCalf_throwsInvalidTransition() {
+		CalfResponse created = admitted("AR001A0001");
+
+		assertThrows(InvalidTransitionException.class,
+				() -> service.markReady(created.id(), new ReadyRequest("partero@campo.com")));
 	}
 
 	@Test
@@ -225,6 +294,12 @@ class CalfServiceTest {
 		assertEquals(2, service.list(null, null).size());
 		assertEquals(2, service.list(null, "ar001").size());
 		assertTrue(service.list(CalfStatus.EN_GUACHERA, null).isEmpty());
+	}
+
+	private long countReadyMarked(CalfResponse response) {
+		return response.events().stream()
+				.filter(event -> event.type() == CalfEventType.READY_MARKED)
+				.count();
 	}
 
 	private CalfResponse admitted(String senasaId) {

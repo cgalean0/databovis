@@ -6,7 +6,7 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 
 /**
- * Clock whose instant the tests move to exercise the 24 h and 56 day edges. It
+ * Clock whose instant the tests move to exercise the 12 h and 56 day edges. It
  * is replaced over the application bean with {@code @Primary}.
  */
 public final class MutableClock extends Clock {

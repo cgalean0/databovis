@@ -8,8 +8,9 @@ import java.util.UUID;
  * Minimal read projection of a calf for other features (D-006).
  *
  * <p>Only the fields another feature needs to relate to a calf: identity,
- * current state and the two instants that fix its lifecycle. No clinical
- * record, no timeline; that stays behind the feature boundary.
+ * current state, the two instants that fix its lifecycle and whether the
+ * partero already marked it ready for transfer. No clinical record, no
+ * timeline; that stays behind the feature boundary.
  */
 public record CalfSummary(
 
@@ -27,5 +28,7 @@ public record CalfSummary(
 
 		LocalDateTime birthDateTime,
 
-		LocalDateTime admittedAt) {
+		LocalDateTime admittedAt,
+
+		boolean readyByPartero) {
 }
