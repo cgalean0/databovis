@@ -12,11 +12,6 @@ import type {
   PesosGuachera,
 } from "../types";
 
-// Shared data
-import {
-  SEED,
-} from "../data/seed";
-
 // Shared hooks
 import { useAuth } from "../hooks/useAuth";
 import { useNavigation } from "../hooks/useNavigation";
@@ -68,8 +63,9 @@ export default function App() {
   } = useNavigation();
 
   // ── Remaining App-level state ─────────────────────────────────
-  // serverTerneros = synced data visible to everyone (vet sees only this)
-  const [serverTerneros, setServerTerneros] = useState<Ternero[]>(SEED);
+  // serverTerneros = synced data visible to everyone (vet sees only this).
+  // Starts empty: every calf comes from the backend API (no client seed).
+  const [serverTerneros, setServerTerneros] = useState<Ternero[]>([]);
   // pendingTerneros = saved locally while offline, not yet visible to vet
   const [pendingTerneros, setPendingTerneros] = useState<Ternero[]>([]);
   const [selected, setSelected] = useState<Ternero | null>(null);
@@ -130,9 +126,8 @@ export default function App() {
     }
   }
 
-  // Guachera is additive: the seed terneros stay because the backend has no
-  // admission step in the client yet, and they are the only ones that fill the
-  // stage columns. Only the rows this function brought last time are replaced.
+  // Guachera calves come entirely from the backend. Replace the rows this
+  // function brought last time so repeated refreshes do not duplicate them.
   async function refreshGuachera() {
     try {
       const calves = await listCalves("EN_GUACHERA");
@@ -276,28 +271,12 @@ export default function App() {
     exportSexFilter, setExportSexFilter,
     importedData, setImportedData,
     importError, setImportError,
-    showFaltantes, setShowFaltantes,
     litrosMananaTemp, setLitrosMananaTemp,
     litrosMananaHora, setLitrosMananaHora,
     litrosMananaBrix, setLitrosMananaBrix,
     litrosTardeTemp, setLitrosTardeTemp,
     litrosTardeHora, setLitrosTardeHora,
     litrosTardeBrix, setLitrosTardeBrix,
-    stock, setStock,
-    stockEditItem, setStockEditItem,
-    showNuevoStock, setShowNuevoStock,
-    deleteStockConfirm, setDeleteStockConfirm,
-    productos, setProductos,
-    movimientosFarmacia, setMovimientosFarmacia,
-    farmaciaView, setFarmaciaView,
-    selectedProducto, setSelectedProducto,
-    farmaciaSearch, setFarmaciaSearch,
-    farmaciaCategoriaFiltro, setFarmaciaCategoriaFiltro,
-    farmaciaEstadoFiltro, setFarmaciaEstadoFiltro,
-    showNuevoProducto, setShowNuevoProducto,
-    showMovimiento, setShowMovimiento,
-    showFaltantesFarmacia, setShowFaltantesFarmacia,
-    editarProducto, setEditarProducto,
     ingresados,
     jaulasOcupadas,
     corralesOcupados,

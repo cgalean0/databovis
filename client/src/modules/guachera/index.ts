@@ -11,5 +11,3 @@ export { default as AdmissionDialog } from "./components/AdmissionDialog";
 export { default as GuacheraEtapas } from "./views/GuacheraEtapas";
 export { default as GuacheraLitros } from "./views/GuacheraLitros";
 export { default as GuacheraReportes } from "./views/GuacheraReportes";
-export { default as GuacheraFarmacia } from "./views/GuacheraFarmacia";
-export { default as GuacheraStock } from "./views/GuacheraStock";

@@ -8,7 +8,7 @@ import { CONSUMO_HEMBRAS, CONSUMO_MACHOS } from "../../../utils/consumption";
 interface GuacheraLitrosProps {
   ingresados: Ternero[];
   corralesTernerosPorGrupo: number;
-  setGuacheraView: (v: "panel" | "gestion-etapas" | "litros" | "stock" | "exportar" | "farmacia") => void;
+  setGuacheraView: (v: "panel" | "gestion-etapas" | "litros" | "exportar") => void;
   atrasados: Record<string, number>;
   setAtrasados: React.Dispatch<React.SetStateAction<Record<string, number>>>;
   registrosLeche: RegistroLeche[];

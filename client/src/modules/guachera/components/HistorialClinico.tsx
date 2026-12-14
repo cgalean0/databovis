@@ -1,10 +1,9 @@
 // ── Historial Clínico — Componente principal ────────────────────
-// Self-contained: maneja su propio estado con datos mock.
-// Sin backend: toda la data vive en useState.
+// Animals come from the backend (props). The clinical detail starts empty for
+// each calf and grows as events are registered.
 
 import { useState, useMemo, useEffect } from "react";
 import type { Ternero } from "@/types";
-import { CLINICAL_TERNEROS, MOCK_CLINICAL_DATA } from "@/app/data/clinicalMockData";
 import type {
   ClinicalAnimalData,
   EventoTipo,
@@ -316,22 +315,26 @@ interface HistorialClinicoProps {
 
 export default function HistorialClinico({ userNombre, userEmail, ingresadosTerneros }: HistorialClinicoProps) {
   // ── State ────────────────────────────────────────────────────
-  const [clinica, setClinica] = useState<ClinicalAnimalData[]>(MOCK_CLINICAL_DATA);
-  const [selectedId, setSelectedId] = useState<string>(CLINICAL_TERNEROS[0]?.id ?? "");
+  const [clinica, setClinica] = useState<ClinicalAnimalData[]>([]);
+  const [selectedId, setSelectedId] = useState<string>("");
 
-  // Merge mock klinik animals + props (from App.tsx ingresados), dedup by ID
+  // Real calves from the backend (App.tsx ingresados), dedup by ID.
   const animales = useMemo(() => {
-    const all = [
-      ...CLINICAL_TERNEROS,
-      ...(ingresadosTerneros ?? []),
-    ];
     const seen = new Set<string>();
-    return all.filter((t) => {
+    return (ingresadosTerneros ?? []).filter((t) => {
       if (seen.has(t.id)) return false;
       seen.add(t.id);
       return true;
     });
   }, [ingresadosTerneros]);
+
+  // Keep a valid selection: pick the first calf once the list is available or
+  // when the current selection disappears after a refresh.
+  useEffect(() => {
+    if (animales.length > 0 && !animales.some((a) => a.id === selectedId)) {
+      setSelectedId(animales[0].id);
+    }
+  }, [animales, selectedId]);
   const [search, setSearch] = useState("");
 
   // Modal & dropdown state
