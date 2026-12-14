@@ -1,13 +1,14 @@
 # Flujo de trabajo — dos desarrolladores
 
-Regla base: `master` siempre arranca y pasa tests. Todo cambio de código entra por PR con una aprobación del otro. Nada de procesos que no se puedan cumplir un martes a la noche.
+Regla base: `dev` siempre arranca y pasa tests. Todo cambio de código entra por PR (con destino a `dev`) con una aprobación del otro. Nada de procesos que no se puedan cumplir un martes a la noche.
 
 ## Ramas
 
+- `dev`: integración. Las ramas salen de `dev` y los PR apuntan a `dev`. Nadie pushea directo.
 - `master`: demo-ready. Nadie pushea directo.
 - `feature/NNN-slug` para una feature del roadmap. `fix/slug`, `docs/slug`, `chore/slug` para el resto.
 - Vida corta: si una rama no cierra en ~3 días, se parte.
-- Antes de pedir review: `git fetch && git rebase origin/master`.
+- Antes de pedir review: `git fetch && git rebase origin/dev`.
 
 ## PR: cuándo sí y cuándo no
 
@@ -15,7 +16,7 @@ Regla base: `master` siempre arranca y pasa tests. Todo cambio de código entra 
 |---|---|---|
 | `server/` o `client/` (lógica, UI, configuración) | sí | 1, el otro |
 | `spec/` que cambia alcance o contrato | sí | 1 |
-| Docs o typos ≤ 20 líneas | directo a `master` | avisar en el chat |
+| Docs o typos ≤ 20 líneas | directo a `dev` | avisar en el chat |
 | Migraciones o dependencias nuevas | sí | 1 + justificación en el `plan.md` |
 
 Nadie aprueba su propio PR. El autor mergea después de la aprobación.
@@ -23,7 +24,7 @@ Nadie aprueba su propio PR. El autor mergea después de la aprobación.
 ## Tamaño
 
 - Objetivo: **≤ 400 líneas cambiadas** (agregadas + borradas), revisable en ≤ 60 minutos.
-- Si supera 400: partir por unidad de trabajo que deje `master` verde. Se mergea el PR 1 y el PR 2 sale de `master` actualizado. **No usamos cadenas de ramas**: con dos personas cuesta más de lo que ahorra.
+- Si supera 400: partir por unidad de trabajo que deje `dev` verde. Se mergea el PR 1 y el PR 2 sale de `dev` actualizado. **No usamos cadenas de ramas**: con dos personas cuesta más de lo que ahorra.
 - Excepción: `package-lock.json`, código generado y migraciones. Se marca `size:exception` en el PR y se revisa igual.
 - No se recorta código, tests ni docs para entrar en el número.
 
@@ -53,7 +54,7 @@ Nadie aprueba su propio PR. El autor mergea después de la aprobación.
 
 - Squash merge y borrar la rama.
 - Actualizar `roadmap.md` (estado de la feature) en el mismo PR o inmediatamente después.
-- Si `master` se movió: rebase. No mergear `master` dentro de la rama.
+- Si `dev` se movió: rebase. No mergear `dev` dentro de la rama.
 
 ## Comunicación
 
