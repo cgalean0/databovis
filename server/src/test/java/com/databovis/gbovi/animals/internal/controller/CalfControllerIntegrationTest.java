@@ -32,7 +32,7 @@ import com.jayway.jsonpath.JsonPath;
  * error handler and the application Jackson and Clock beans.
  *
  * <p>Runs with the {@code dev} profile (security open, H2 from the test
- * {@code application.yml}) and a fixed clock, so the 12 h and 56 day windows are
+ * {@code application.yml}) and a fixed clock, so the 56 day exit window is
  * deterministic. Each test rolls back.
  */
 @SpringBootTest
@@ -65,7 +65,7 @@ class CalfControllerIntegrationTest {
 				.andExpect(jsonPath("$.senasaId").value("AR001A0001"))
 				.andExpect(jsonPath("$.status").value("EN_PREPARTO"))
 				.andExpect(jsonPath("$.ageHours").value(30))
-				.andExpect(jsonPath("$.readyForTransfer").value(true))
+				.andExpect(jsonPath("$.readyForTransfer").value(false))
 				.andExpect(jsonPath("$.readyForExit").value(false))
 				.andExpect(jsonPath("$.createdAt").value("2026-12-14T09:40:00"))
 				.andExpect(jsonPath("$.admittedAt").doesNotExist())
@@ -144,15 +144,23 @@ class CalfControllerIntegrationTest {
 	}
 
 	@Test
-	void readyForTransfer_respectsThe12HourEdge() throws Exception {
-		register("AR001A0001", NOW.minusHours(12).plusMinutes(1));
-		register("AR001A0002", NOW.minusHours(12));
+	void readyForTransfer_onlyListsCalvesMarkedReadyByThePartero() throws Exception {
+		register("AR001A0001", NOW.minusHours(30));
+		String markedId = register("AR001A0002", NOW.minusHours(5));
+
+		mvc.perform(get("/api/v1/calves/ready-for-transfer"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$", hasSize(0)));
+
+		mvc.perform(post("/api/v1/calves/{id}/ready", markedId).contentType(APPLICATION_JSON)
+				.content("{\"performedBy\":\"partero@campo.com\"}"))
+				.andExpect(status().isOk());
 
 		mvc.perform(get("/api/v1/calves/ready-for-transfer"))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$", hasSize(1)))
 				.andExpect(jsonPath("$[0].senasaId").value("AR001A0002"))
-				.andExpect(jsonPath("$[0].readyByPartero").value(false));
+				.andExpect(jsonPath("$[0].readyByPartero").value(true));
 	}
 
 	@Test
@@ -308,15 +316,23 @@ class CalfControllerIntegrationTest {
 	}
 
 	@Test
-	void getById_returnsComputedAgeAndWindowFlags() throws Exception {
+	void getById_returnsComputedAgeAndReadinessFlags() throws Exception {
 		String id = register("AR001A0001", NOW.minusHours(24));
 
 		mvc.perform(get("/api/v1/calves/{id}", id))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.id").value(id))
 				.andExpect(jsonPath("$.ageHours").value(24))
-				.andExpect(jsonPath("$.readyForTransfer").value(true))
+				.andExpect(jsonPath("$.readyForTransfer").value(false))
 				.andExpect(jsonPath("$.readyForExit").value(false));
+
+		mvc.perform(post("/api/v1/calves/{id}/ready", id).contentType(APPLICATION_JSON)
+				.content("{\"performedBy\":\"partero@campo.com\"}"))
+				.andExpect(status().isOk());
+
+		mvc.perform(get("/api/v1/calves/{id}", id))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.readyForTransfer").value(true));
 	}
 
 	@Test

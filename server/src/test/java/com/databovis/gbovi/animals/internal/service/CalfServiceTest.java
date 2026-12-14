@@ -105,30 +105,24 @@ class CalfServiceTest {
 	}
 
 	@Test
-	void readyForTransfer_elevenHoursNotReady() {
+	void readyForTransfer_unmarkedCalfNeverAppearsEvenWhenOld() {
 		service.register(request("AR001A0001"));
 
-		clock.set(BIRTH.plusHours(11));
+		clock.set(BIRTH.plusHours(30));
 
 		assertTrue(service.readyForTransfer().isEmpty());
+		assertFalse(service.getById(registeredId("AR001A0001")).readyForTransfer());
 	}
 
 	@Test
-	void readyForTransfer_exactlyTwelveHoursReady() {
-		service.register(request("AR001A0001"));
+	void readyForTransfer_markedCalfAppearsRegardlessOfAge() {
+		CalfResponse created = service.register(request("AR001A0001"));
+		clock.set(BIRTH.plusHours(2));
 
-		clock.set(BIRTH.plusHours(12));
-
-		assertEquals(1, service.readyForTransfer().size());
-	}
-
-	@Test
-	void readyForTransfer_thirteenHoursReady() {
-		service.register(request("AR001A0001"));
-
-		clock.set(BIRTH.plusHours(13));
+		service.markReady(created.id(), new ReadyRequest("partero@campo.com"));
 
 		assertEquals(1, service.readyForTransfer().size());
+		assertTrue(service.getById(created.id()).readyForTransfer());
 	}
 
 	@Test

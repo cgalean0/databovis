@@ -27,11 +27,16 @@ import com.databovis.gbovi.animals.internal.repository.CalfRepository;
 /**
  * Demo fixtures for the 16/12 walkthrough.
  *
- * <p>Every case of the spec is present once: two calves in Pre-parto inside the
- * 24 h window, two past it, one dead, two in Guachera, one in Guachera with the
- * 56 days elapsed and one already in transition. The dates are relative to the
- * injected {@link Clock}, so the windows are still correct on the day of the
- * demo; the states and the identities are fixed.
+ * <p>Every case of the spec is present once: four calves in Pre-parto (two
+ * explicitly marked ready by the partero and two not marked), one dead, two in
+ * Guachera, one in Guachera with the 56 days elapsed and one already in
+ * transition. The dates are relative to the injected {@link Clock}, so the exit
+ * window is still correct on the day of the demo; the states and the identities
+ * are fixed.
+ *
+ * <p>The transfer queue contains only the calves the partero marked ready:
+ * {@code AR001A0003} and {@code AR001A0004}. Age alone never adds a calf, so
+ * {@code AR001A0001} (5 h) and {@code AR001A0002} (12 h) stay out.
  *
  * <p>It seeds only with the {@code demo} profile and {@code app.demo.seed=true},
  * and stops when the table already has calves: the in-memory H2 starts clean,
@@ -64,11 +69,17 @@ public class DemoDataSeeder implements ApplicationRunner {
 		Calf first = preparto("AR001A0001", "AR001M0147", now, 5, "M", BirthType.A1, "Parto distócico asistido.");
 		first.addTreatment(new CalfTreatment(Drug.NIKETAMIDA, "2 ml", LocalTime.of(6, 0)));
 		first.addTreatment(new CalfTreatment(Drug.DEXA, "1 ml", LocalTime.of(6, 15)));
+		Calf third = readyByPartero(
+				preparto("AR001A0003", "AR001M0158", now, 30, "M", BirthType.A1, "Listo para pasar a Guachera."),
+				now.minusHours(1));
+		Calf fourth = readyByPartero(
+				preparto("AR001A0004", "AR001M0163", now, 50, "H", BirthType.A0, "Esperando lugar en Guachera."),
+				now.minusHours(2));
 		repository.saveAll(List.of(
 				first,
 				preparto("AR001A0002", "AR001M0152", now, 12, "H", BirthType.A2, ""),
-				preparto("AR001A0003", "AR001M0158", now, 30, "M", BirthType.A1, "Listo para pasar a Guachera."),
-				preparto("AR001A0004", "AR001M0163", now, 50, "H", BirthType.A0, "Esperando lugar en Guachera."),
+				third,
+				fourth,
 				muerto("AR001A0005", "AR001M0171", now),
 				guachera("AR001A0006", "AR001M0177", now, 10, "M"),
 				guachera("AR001A0007", "AR001M0184", now, 30, "H"),
@@ -80,6 +91,19 @@ public class DemoDataSeeder implements ApplicationRunner {
 			BirthType birthType, String notes) {
 		Calf calf = registered(senasaId, motherCow, now.minusHours(birthHoursAgo), sex, birthType, notes);
 		calf.setStatus(CalfStatus.EN_PREPARTO);
+		return calf;
+	}
+
+	/**
+	 * Marks the calf as ready for transfer the same way the partero does through
+	 * the API: the flag plus an audited {@code READY_MARKED} event. The demo
+	 * queue is populated only by these explicit marks, never by age.
+	 */
+	private Calf readyByPartero(Calf calf, LocalDateTime at) {
+		calf.setReadyByPartero(true);
+		calf.setReadyByParteroAt(at);
+		calf.setReadyByParteroBy(PARTERO);
+		calf.addEvent(new CalfEvent(CalfEventType.READY_MARKED, at, PARTERO, "Marcado listo por partero"));
 		return calf;
 	}
 

@@ -1,5 +1,12 @@
 import {
-  Plus, Wifi, WifiOff, Calendar, Weight, Eye, CheckCircle, AlertTriangle,
+  Plus,
+  Wifi,
+  WifiOff,
+  Calendar,
+  Weight,
+  Eye,
+  CheckCircle,
+  AlertTriangle,
 } from "lucide-react";
 import type { Ternero, Usuario, Rol } from "../../../types";
 import { fmtShort } from "../../../utils/dates";
@@ -33,16 +40,22 @@ export default function ParteroDashboard({
   onRequestDeath,
 }: ParteroDashboardProps) {
   const todayStr = new Date().toISOString().slice(0, 10);
-  const todayCount = mine.filter((t) => t.fechaCreacion.startsWith(todayStr)).length;
-
+  const todayCount = mine.filter((t) =>
+    t.fechaCreacion.startsWith(todayStr),
+  ).length;
+  const formatCaravanaOrSenasaId = (value: string) => value.replace(/^0+(?=\d{4,})/, "");
   return (
     <div className="min-h-screen bg-background font-sans flex flex-col">
       <RoleSwitcher active="PARTERO" onChange={onSwitchRole} />
       <header className="bg-primary sticky top-0 z-10 shadow-sm">
         <div className="max-w-lg mx-auto px-4 py-4 flex items-center justify-between">
           <div>
-            <p className="font-mono text-xs tracking-[0.2em] text-primary-foreground/50 uppercase">Partero</p>
-            <h1 className="font-serif font-bold text-lg text-primary-foreground leading-tight">{currentUser?.nombre}</h1>
+            <p className="font-mono text-xs tracking-[0.2em] text-primary-foreground/50 uppercase">
+              Partero
+            </p>
+            <h1 className="font-serif font-bold text-lg text-primary-foreground leading-tight">
+              {currentUser?.nombre}
+            </h1>
           </div>
           <div className="flex items-center gap-2">
             <button
@@ -50,7 +63,13 @@ export default function ParteroDashboard({
               disabled={syncing}
               className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-mono font-semibold transition-all border disabled:opacity-70 ${offline ? "bg-amber-500/20 text-amber-300 border-amber-500/30" : syncing ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/30" : "bg-primary-foreground/8 text-primary-foreground/60 border-primary-foreground/15 hover:bg-primary-foreground/15"}`}
             >
-              {syncing ? <Wifi size={12} className="animate-pulse" /> : offline ? <WifiOff size={12} /> : <Wifi size={12} />}
+              {syncing ? (
+                <Wifi size={12} className="animate-pulse" />
+              ) : offline ? (
+                <WifiOff size={12} />
+              ) : (
+                <Wifi size={12} />
+              )}
               {syncing ? "SINCRONIZANDO..." : offline ? "OFFLINE" : "ONLINE"}
             </button>
           </div>
@@ -58,8 +77,12 @@ export default function ParteroDashboard({
       </header>
 
       {(offline || syncing) && (
-        <div className={`border-b px-4 py-2.5 transition-colors ${syncing ? "bg-emerald-50 border-emerald-200" : "bg-amber-50 border-amber-200"}`}>
-          <p className={`max-w-lg mx-auto text-sm font-medium text-center ${syncing ? "text-emerald-800" : "text-amber-800"}`}>
+        <div
+          className={`border-b px-4 py-2.5 transition-colors ${syncing ? "bg-emerald-50 border-emerald-200" : "bg-amber-50 border-amber-200"}`}
+        >
+          <p
+            className={`max-w-lg mx-auto text-sm font-medium text-center ${syncing ? "text-emerald-800" : "text-amber-800"}`}
+          >
             {syncing
               ? `Sincronizando ${pendingTerneros.length} registro${pendingTerneros.length !== 1 ? "s" : ""} con el servidor...`
               : `Modo sin conexión — ${pendingTerneros.length} registro${pendingTerneros.length !== 1 ? "s" : ""} pendiente${pendingTerneros.length !== 1 ? "s" : ""} de sincronizar`}
@@ -73,7 +96,9 @@ export default function ParteroDashboard({
           className="w-full bg-primary text-primary-foreground rounded-2xl p-6 flex items-center justify-between hover:bg-primary/90 active:scale-[0.99] transition-all shadow-md"
         >
           <div className="text-left">
-            <p className="font-mono text-xs tracking-[0.2em] uppercase text-primary-foreground/50 mb-1">Acción principal</p>
+            <p className="font-mono text-xs tracking-[0.2em] uppercase text-primary-foreground/50 mb-1">
+              Acción principal
+            </p>
             <p className="font-serif text-2xl font-bold">Nuevo Ternero</p>
           </div>
           <div className="w-14 h-14 bg-primary-foreground/10 rounded-xl flex items-center justify-center">
@@ -83,19 +108,33 @@ export default function ParteroDashboard({
 
         <div className="grid grid-cols-2 gap-3">
           <div className="bg-card border border-border rounded-xl p-4">
-            <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground mb-1">Hoy</p>
-            <p className="font-serif text-4xl font-bold text-foreground">{todayCount}</p>
-            <p className="text-xs text-muted-foreground mt-0.5">terneros registrados</p>
+            <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground mb-1">
+              Hoy
+            </p>
+            <p className="font-serif text-4xl font-bold text-foreground">
+              {todayCount}
+            </p>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              terneros registrados
+            </p>
           </div>
           <div className="bg-card border border-border rounded-xl p-4">
-            <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground mb-1">Total</p>
-            <p className="font-serif text-4xl font-bold text-foreground">{mine.length}</p>
-            <p className="text-xs text-muted-foreground mt-0.5">en el sistema</p>
+            <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground mb-1">
+              Total
+            </p>
+            <p className="font-serif text-4xl font-bold text-foreground">
+              {mine.length}
+            </p>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              en el sistema
+            </p>
           </div>
         </div>
 
         <div>
-          <h2 className="font-serif text-lg font-bold text-foreground mb-3">Mis Registros</h2>
+          <h2 className="font-serif text-lg font-bold text-foreground mb-3">
+            Mis Registros
+          </h2>
           <div className="space-y-2">
             {mine.map((t) => {
               const isPending = pendingTerneros.some((p) => p.id === t.id);
@@ -104,11 +143,20 @@ export default function ParteroDashboard({
                 !isPending &&
                 isBackendId(t.id);
               return (
-                <div key={t.id} className={`border rounded-xl p-4 transition-all ${isPending ? "bg-amber-50/60 border-amber-300 border-dashed" : "bg-card border-border hover:border-primary/30"}`}>
+                <div
+                  key={t.id}
+                  className={`border rounded-xl p-4 transition-all ${isPending ? "bg-amber-50/60 border-amber-300 border-dashed" : "bg-card border-border hover:border-primary/30"}`}
+                >
                   <div className="flex items-start justify-between mb-1">
                     <div>
-                      <p className="font-semibold text-foreground text-base">{t.senasaId || t.caravana || "—"}</p>
-                      {t.caravana && t.senasaId && <p className="font-mono text-sm text-muted-foreground">Caravana: {t.caravana}</p>}
+                      {t.caravana && t.senasaId && (
+                        <p className="font-semibold font-mono text-base text-foreground">
+                          Caravana: {formatCaravanaOrSenasaId(t.caravana)}
+                        </p>
+                      )}
+                      <p className="text-sm text-muted-foreground">
+                        Btn: {t.senasaId ? formatCaravanaOrSenasaId(t.senasaId) : "—"}
+                      </p>
                     </div>
                     <div className="flex items-center gap-2">
                       {isPending && (
@@ -120,19 +168,24 @@ export default function ParteroDashboard({
                     </div>
                   </div>
                   <div className="flex items-center gap-4 text-xs text-muted-foreground font-mono mb-3">
-                    <span className="flex items-center gap-1"><Calendar size={11} /> {fmtShort(t.fechaNacimiento)}</span>
-                    <span className="flex items-center gap-1"><Weight size={11} /> {t.peso} kg</span>
+                    <span className="flex items-center gap-1">
+                      <Calendar size={11} /> {fmtShort(t.fechaNacimiento)}
+                    </span>
+                    <span className="flex items-center gap-1">
+                      <Weight size={11} /> {t.peso} kg
+                    </span>
                     <span>{t.sexo === "M" ? "Macho" : "Hembra"}</span>
                   </div>
                   <div className="flex items-center gap-2 pt-2 border-t border-border">
-                    {t.estadoPreparto !== "LISTO" && t.estadoPreparto !== "INGRESADO" && (
-                      <button
-                        onClick={() => onMarkAsListo(t.id)}
-                        className="flex items-center gap-1 px-3 py-1.5 bg-emerald-100 text-emerald-700 rounded-lg text-xs font-medium hover:bg-emerald-200 transition-all"
-                      >
-                        <CheckCircle size={11} /> Marcar LISTO
-                      </button>
-                    )}
+                    {t.estadoPreparto !== "LISTO" &&
+                      t.estadoPreparto !== "INGRESADO" && (
+                        <button
+                          onClick={() => onMarkAsListo(t.id)}
+                          className="flex items-center gap-1 px-3 py-1.5 bg-emerald-100 text-emerald-700 rounded-lg text-xs font-medium hover:bg-emerald-200 transition-all"
+                        >
+                          <CheckCircle size={11} /> Marcar LISTO
+                        </button>
+                      )}
                     {canRegisterDeath && (
                       <button
                         onClick={() => onRequestDeath(t)}

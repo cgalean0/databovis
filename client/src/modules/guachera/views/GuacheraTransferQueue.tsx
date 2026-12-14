@@ -7,7 +7,7 @@ interface GuacheraTransferQueueProps {
   currentUser: { email: string; nombre: string } | null;
 }
 
-/** Age in hours/days for display only. The 12 h-or-ready-by-partero rule lives in the backend. */
+/** Age in hours/days for display only. Readiness is decided by the backend (partero mark). */
 function displayAge(birthDateTime: string): string {
   const birth = new Date(birthDateTime).getTime();
   if (Number.isNaN(birth)) return "—";
@@ -34,7 +34,7 @@ export default function GuacheraTransferQueue({ queue, currentUser }: GuacheraTr
         <div>
           <h2 className="font-serif text-xl text-foreground">Listos para trasladar</h2>
           <p className="text-sm text-muted-foreground mt-0.5">
-            Terneros de Pre-parto con 12 h o más, o marcados como listos por el partero. La ventana la valida el servidor.
+            Terneros de Pre-parto que el partero marcó como listos. La cola la decide el servidor.
           </p>
         </div>
         <button
@@ -70,7 +70,7 @@ export default function GuacheraTransferQueue({ queue, currentUser }: GuacheraTr
           </div>
           <p className="text-sm font-medium text-foreground mb-1">No hay terneros listos para trasladar</p>
           <p className="text-sm text-muted-foreground max-w-sm">
-            Cuando un ternero de Pre-parto cumpla 12 h o el partero lo marque como listo, aparecerá acá para darle el alta en Guachera.
+            Cuando el partero marque un ternero de Pre-parto como listo, aparecerá acá para darle el alta en Guachera.
           </p>
         </div>
       ) : (

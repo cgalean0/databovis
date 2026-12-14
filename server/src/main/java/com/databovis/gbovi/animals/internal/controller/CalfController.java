@@ -68,7 +68,7 @@ public class CalfController {
 	}
 
 	@Operation(summary = "Calves ready to move to Guachera",
-			description = "Calves in Pre-parto whose 12 hour window has elapsed or that the partero marked ready, oldest birth first.")
+			description = "Calves in Pre-parto that the partero marked ready, oldest birth first.")
 	@ApiResponses(@ApiResponse(responseCode = "200", description = "Calves ready for transfer"))
 	@GetMapping("/ready-for-transfer")
 	public List<CalfSummary> readyForTransfer() {
