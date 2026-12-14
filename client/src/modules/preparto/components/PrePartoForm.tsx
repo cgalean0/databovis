@@ -1,6 +1,7 @@
 import { useForm } from "react-hook-form";
 import { ArrowLeft } from "lucide-react";
 import type { CalfRequest } from "../../../api/calves";
+import { SENASA_PATTERN, padAnimalId } from "../../../utils/ids";
 
 type Sexo = "M" | "H";
 type EstadoGeneral = "ESTABLE" | "DEPRIMIDO" | "CRITICO";
@@ -54,14 +55,6 @@ interface FormValues {
   malformations: boolean;
   dystocicBirth: boolean;
 }
-
-const RE_SENASA = /^[0-9]{10}$/;
-
-const padCow = (v?: string) => {
-  if (!v) return v;
-  const digits = v.trim().replace(/\D/g, ""); //solo dígitos
-  return digits ? digits.padStart(10, "0").slice(-10) : v;
-};
 
 function normalizeTime(value: string): string {
   return value.length === 5 ? `${value}:00` : value;
@@ -300,9 +293,9 @@ export default function PrePartoForm({
                   type="text"
                   {...register("motherCow", {
                     required: "Requerido",
-                    setValueAs: (v) => padCow(v),
+                    setValueAs: (v) => padAnimalId(v),
                     validate: (v) =>
-                      RE_SENASA.test(v.trim().toUpperCase()) ||
+                      SENASA_PATTERN.test(v.trim().toUpperCase()) ||
                       "Formato caravana inválido",
                   })}
                   placeholder="ej. 3147"
@@ -332,9 +325,9 @@ export default function PrePartoForm({
                   type="text"
                   {...register("senasaId", {
                     required: "Requerido",
-                    setValueAs: (v) => padCow(v),
+                    setValueAs: (v) => padAnimalId(v),
                     validate: (v) =>
-                      RE_SENASA.test(v.trim().toUpperCase()) ||
+                      SENASA_PATTERN.test(v.trim().toUpperCase()) ||
                       "Formato botón inválido",
                   })}
                   placeholder="ej. 008580325"
@@ -345,7 +338,7 @@ export default function PrePartoForm({
                     {errors.senasaId.message}
                   </p>
                 )}
-                {!errors.senasaId && senasaVal && RE_SENASA.test(senasaVal) && (
+                {!errors.senasaId && senasaVal && SENASA_PATTERN.test(senasaVal) && (
                   <p className="text-xs text-emerald-600 mt-1 font-mono">
                     ✓ Formato válido
                   </p>
@@ -359,9 +352,9 @@ export default function PrePartoForm({
                   type="text"
                   {...register("caravana", {
                     maxLength: { value: 32, message: "Máximo 32 caracteres" },
-                    setValueAs: (v) => padCow(v),
+                    setValueAs: (v) => padAnimalId(v),
                     validate: (v) =>
-                      RE_SENASA.test(v.trim().toUpperCase()) ||
+                      SENASA_PATTERN.test(v.trim().toUpperCase()) ||
                       "Formato caravana inválido",
                   })}
                   placeholder="ej. 5667"

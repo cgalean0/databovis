@@ -13,6 +13,7 @@ import { fmtShort } from "../../../utils/dates";
 import { StatusPill } from "../../../components/ui/display";
 import RoleSwitcher from "../../../app/components/RoleSwitcher";
 import { isBackendId } from "../../../utils/ids";
+import { formatAnimalId } from "../../../utils/ids";
 
 interface ParteroDashboardProps {
   currentUser: Usuario | null;
@@ -43,7 +44,6 @@ export default function ParteroDashboard({
   const todayCount = mine.filter((t) =>
     t.fechaCreacion.startsWith(todayStr),
   ).length;
-  const formatCaravanaOrSenasaId = (value: string) => value.replace(/^0+(?=\d{4,})/, "");
   return (
     <div className="min-h-screen bg-background font-sans flex flex-col">
       <RoleSwitcher active="PARTERO" onChange={onSwitchRole} />
@@ -151,11 +151,11 @@ export default function ParteroDashboard({
                     <div>
                       {t.caravana && t.senasaId && (
                         <p className="font-semibold font-mono text-base text-foreground">
-                          Caravana: {formatCaravanaOrSenasaId(t.caravana)}
+                          Caravana: {formatAnimalId(t.caravana)}
                         </p>
                       )}
                       <p className="text-sm text-muted-foreground">
-                        Btn: {t.senasaId ? formatCaravanaOrSenasaId(t.senasaId) : "—"}
+                        Btn: {t.senasaId ? formatAnimalId(t.senasaId) : "—"}
                       </p>
                     </div>
                     <div className="flex items-center gap-2">

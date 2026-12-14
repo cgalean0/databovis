@@ -1,6 +1,7 @@
 import { Clock, RefreshCw, AlertTriangle, Loader2, ArrowRight, PackageOpen } from "lucide-react";
 import AdmissionDialog from "../components/AdmissionDialog";
 import type { UseTransferQueueReturn } from "../hooks/useTransferQueue";
+import { formatAnimalId } from "../../../utils/ids";
 
 interface GuacheraTransferQueueProps {
   queue: UseTransferQueueReturn;
@@ -34,7 +35,7 @@ export default function GuacheraTransferQueue({ queue, currentUser }: GuacheraTr
         <div>
           <h2 className="font-serif text-xl text-foreground">Listos para trasladar</h2>
           <p className="text-sm text-muted-foreground mt-0.5">
-            Terneros de Pre-parto que el partero marcó como listos. La cola la decide el servidor.
+            Terneros de Pre-parto que el partero marcó como listos.
           </p>
         </div>
         <button
@@ -85,7 +86,7 @@ export default function GuacheraTransferQueue({ queue, currentUser }: GuacheraTr
             <table className="w-full text-sm">
               <thead>
                 <tr className="bg-muted border-b border-border">
-                  {["SENASA", "Nacimiento", "Edad", "Acciones"].map((h) => (
+                  {["Caravana", "Nacimiento", "Edad", "Acciones"].map((h) => (
                     <th
                       key={h}
                       className="text-left px-4 py-3 font-mono text-xs font-semibold text-muted-foreground uppercase tracking-widest whitespace-nowrap"
@@ -99,18 +100,10 @@ export default function GuacheraTransferQueue({ queue, currentUser }: GuacheraTr
                 {calves.map((calf) => (
                   <tr key={calf.id} className="hover:bg-muted/50 transition-colors">
                     <td className="px-4 py-3">
-                      <p className="font-mono font-semibold text-foreground text-sm">{calf.senasaId}</p>
                       {calf.caravana && (
-                        <p className="font-mono text-xs text-muted-foreground">Caravana {calf.caravana}</p>
+                        <p className="font-mono font-semibold text-sm text-foreground">Caravana: {formatAnimalId(calf.caravana)}</p>
                       )}
-                      {calf.readyByPartero && (
-                        <span
-                          className="inline-flex items-center mt-1 font-mono text-[10px] font-semibold uppercase tracking-widest text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded"
-                          title="Marcado como listo por el partero"
-                        >
-                          Partero
-                        </span>
-                      )}
+                      <p className="font-mono text-muted-foreground text-xs">Btn: 03201-{calf.senasaId || "--"}</p>
                     </td>
                     <td className="px-4 py-3 text-muted-foreground text-xs whitespace-nowrap">
                       {formatLocalDateTime(calf.birthDateTime)}

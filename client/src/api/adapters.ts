@@ -79,7 +79,7 @@ export function toTernero(calf: CalfSummary | CalfResponse): Ternero {
     readyByPartero: calf.readyByPartero ?? false,
     fechaIngresoGuachera: enGuachera || egresado ? calf.admittedAt ?? undefined : undefined,
     fechaEgreso: egresado ? detail?.exitedAt ?? undefined : undefined,
-    etapaActual: enGuachera ? "RECIBIDOR" : undefined,
+    etapaActual: enGuachera ? (calf.sex === "H" ? "JAULAS" : "RECIBIDOR") : undefined,
     creadoPor: "",
     fechaCreacion: detail?.createdAt ?? calf.birthDateTime,
   };

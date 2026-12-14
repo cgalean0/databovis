@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { AlertTriangle, Loader2, X } from "lucide-react";
 import type { AdmissionRequest, CalfResponse, CalfSummary } from "../../../api/calves";
-
+import { formatAnimalId } from "../../../utils/ids";
 interface AdmissionDialogProps {
   summary: CalfSummary | null;
   detail: CalfResponse | null;
@@ -85,7 +85,7 @@ export default function AdmissionDialog({
 
     const normalized = senasa.trim().toUpperCase();
     if (!normalized) {
-      setLocalError("El SENASA es obligatorio.");
+      setLocalError("El Botón es obligatorio.");
       return;
     }
 
@@ -122,7 +122,7 @@ export default function AdmissionDialog({
           <div>
             <h3 className="font-serif font-bold text-lg text-foreground">Alta en Guachera</h3>
             <p className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground mt-0.5">
-              Validación de SENASA y peso de ingreso
+              Validación de información para el ingreso
             </p>
           </div>
           <button
@@ -153,11 +153,11 @@ export default function AdmissionDialog({
                   </div>
                 )}
                 <div className="rounded-xl border border-border bg-muted/30 px-3 py-1">
-                  <DetailRow label="SENASA" value={detail?.senasaId ?? summary?.senasaId ?? "—"} />
-                  <DetailRow label="Caravana" value={detail?.caravana ?? summary?.caravana ?? "—"} />
-                  <DetailRow label="Nacimiento" value={formatLocalDateTime(birthDateTime)} />
+                  <DetailRow label="Botón" value={formatAnimalId(detail?.senasaId) ?? formatAnimalId(summary?.senasaId) ?? "—"} />
+                  <DetailRow label="Caravana" value={formatAnimalId(detail?.caravana) ?? formatAnimalId(summary?.caravana) ?? "—"} />
+                  <DetailRow label="Fecha Nac." value={formatLocalDateTime(birthDateTime)} />
                   <DetailRow label="Sexo" value={sexo === "H" ? "Hembra" : sexo === "M" ? "Macho" : "—"} />
-                  <DetailRow label="Vaca madre" value={detail?.motherCow ?? "—"} />
+                  <DetailRow label="Nro. Madre" value={formatAnimalId(detail?.motherCow) ?? "—"} />
                   <DetailRow label="Peso nac." value={pesoNacimiento != null ? `${pesoNacimiento} kg` : "—"} />
                   <DetailRow label="Estado gral." value={label(GENERAL_STATE, detail?.generalState)} />
                   <DetailRow label="Mucosas" value={label(MUCOUS, detail?.mucousColor)} />
@@ -172,7 +172,7 @@ export default function AdmissionDialog({
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label className="block font-mono text-xs uppercase tracking-widest text-muted-foreground mb-1.5">
-                SENASA a confirmar
+                Botón a confirmar
               </label>
               <input
                 value={senasa}
@@ -183,7 +183,7 @@ export default function AdmissionDialog({
                 className="w-full px-3 py-2 bg-card border border-border rounded-lg text-foreground text-sm uppercase focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary/60 disabled:opacity-60"
               />
               <p className="text-xs text-muted-foreground mt-1">
-                Confirmá el SENASA físico. Debe coincidir con el del ternero.
+                Confirmá el número de botón físico. Debe coincidir con el del ternero.
               </p>
             </div>
 
