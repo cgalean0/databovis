@@ -14,7 +14,6 @@ import { usePrePartoState } from "../../modules/preparto/hooks/usePrePartoState"
 
 // Guachera module
 import {
-  GuacheraTransferQueue,
   GuacheraOverview,
   GuacheraEtapas,
   GuacheraLitros,
@@ -33,10 +32,6 @@ interface VetDashboardProps {
   setGuacheraView: (v: "panel" | "gestion-etapas" | "litros" | "exportar") => void;
   guacheraOverviewView: "etapa" | "semana";
   setGuacheraOverviewView: (v: "etapa" | "semana") => void;
-  overviewFilterEtapa: string;
-  setOverviewFilterEtapa: (v: string) => void;
-  overviewFilterSexo: string;
-  setOverviewFilterSexo: (v: string) => void;
   onRequestDeath: (t: Ternero) => void;
 
   // Pre-parto derived data
@@ -106,10 +101,6 @@ export default function VetDashboard({
   setGuacheraView,
   guacheraOverviewView,
   setGuacheraOverviewView,
-  overviewFilterEtapa,
-  setOverviewFilterEtapa,
-  overviewFilterSexo,
-  setOverviewFilterSexo,
   onRequestDeath,
   preParto,
   transferQueue,
@@ -163,7 +154,7 @@ export default function VetDashboard({
 }: VetDashboardProps) {
   const vetAreas = [
     { id: "guachera" as const, label: "Guachera", icon: Home, count: ingresados.length },
-    { id: "historial-clinico" as const, label: "Historial Clínico", icon: Heart, count: null },
+    { id: "historial-clinico" as const, label: "Animales", icon: Heart, count: null },
     { id: "alertas" as const, label: "Alertas Clínicas", icon: AlertTriangle, count: 0, coming: true },
     { id: "reportes" as const, label: "Reportes", icon: FileText, count: null, coming: true },
   ];
@@ -171,9 +162,9 @@ export default function VetDashboard({
   return (
     <div className="h-screen bg-background font-sans flex flex-col">
       <RoleSwitcher active="VETERINARIO" onChange={onSwitchRole} />
-      <div className="flex-1 min-h-0 flex">
+      <div className="flex-1 min-h-0 flex flex-col md:flex-row">
       {/* Sidebar */}
-      <aside className="w-56 flex-shrink-0 bg-[#1A3010] h-full sticky top-0 self-start flex flex-col min-h-0">
+      <aside className="hidden md:flex w-56 flex-shrink-0 bg-[#1A3010] h-full sticky top-0 self-start flex-col min-h-0">
         <div className="px-4 py-5 border-b border-white/10 flex-shrink-0">
           <p className="font-serif text-lg text-white/90 leading-none">CowControl</p>
           <p className="font-mono text-xs tracking-widest text-white/40 uppercase mt-1">Campo "La Mascota"</p>
@@ -229,18 +220,39 @@ export default function VetDashboard({
 
       {/* Main content */}
       <div className="flex-1 min-w-0 flex flex-col min-h-0">
+        {/* Mobile navigation */}
+        <nav className="md:hidden bg-[#1A3010] px-2 py-2 flex items-center gap-1 overflow-x-auto flex-shrink-0">
+          {vetAreas.map(({ id, label, icon: Icon, coming }) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => !coming && setVetArea(id)}
+              disabled={coming}
+              className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium whitespace-nowrap transition-colors ${
+                coming
+                  ? "text-white/30 cursor-not-allowed"
+                  : vetArea === id
+                    ? "bg-accent/20 text-accent-foreground"
+                    : "text-white/60 hover:text-white/90"
+              }`}
+            >
+              <Icon size={14} />
+              <span>{label}</span>
+            </button>
+          ))}
+        </nav>
         {/* Top bar */}
-        <header className="bg-card border-b border-border px-6 py-3 flex items-center justify-between sticky top-0 z-10">
+        <header className="bg-card border-b border-border px-4 sm:px-6 py-3 flex items-center justify-between gap-2 sticky top-0 z-10">
           <div>
             <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">
               {vetArea === "guachera" && (guacheraView === "gestion-etapas" ? "Gestión de Etapas" : guacheraView === "litros" ? "Sistema de Litros" : guacheraView === "exportar" ? "Exportar / Importar" : "Gestión de Guachera")}
-              {vetArea === "historial-clinico" && "Historial Clínico"}
+              {vetArea === "historial-clinico" && "Gestión de Animales"}
               {vetArea === "alertas" && "Alertas Clínicas"}
               {vetArea === "reportes" && "Reportes"}
             </p>
             <h1 className="font-serif text-xl text-foreground leading-tight">
               {vetArea === "guachera" && (guacheraView === "gestion-etapas" ? "Gestión de Etapas" : guacheraView === "litros" ? "Sistema de Litros" : guacheraView === "exportar" ? "Exportar / Importar" : "Módulo Guachera")}
-              {vetArea === "historial-clinico" && "Historial Clínico"}
+              {vetArea === "historial-clinico" && "Animales"}
               {vetArea === "alertas" && "Alertas Clínicas"}
               {vetArea === "reportes" && "Reportes"}
             </h1>
@@ -252,13 +264,25 @@ export default function VetDashboard({
           </div>
         </header>
 
-        {/* ── Full-height historial clinico (no padding, no extra scroll) ── */}
+        {/* ── Full-height Animales view ── */}
         {vetArea === "historial-clinico" ? (
           <div className="flex-1 min-h-0 flex flex-col">
-            <HistorialClinico userNombre={currentUser?.nombre ?? ""} userEmail={currentUser?.email ?? ""} ingresadosTerneros={guacheraHistorico} />
+            <HistorialClinico
+              userNombre={currentUser?.nombre ?? ""}
+              ingresadosTerneros={guacheraHistorico}
+              exitReadiness={exitReadiness}
+              exitReadinessLoading={exitReadinessLoading}
+              exitReadinessError={exitReadinessError}
+              exitingId={exitingId}
+              exitError={exitError}
+              onExit={onExit}
+              clearExitError={clearExitError}
+              onRequestDeath={onRequestDeath}
+              setServerTerneros={setServerTerneros}
+            />
           </div>
         ) : (
-        <main className="flex-1 overflow-y-auto px-6 py-6">
+        <main className="flex-1 overflow-y-auto px-4 sm:px-6 py-4 sm:py-6">
 
           {/* ═══ GUACHERA PANEL ═══ */}
           {vetArea === "guachera" && (
@@ -273,19 +297,7 @@ export default function VetDashboard({
                   corralesTernerosPorGrupo={corralesTernerosPorGrupo}
                   guacheraOverviewView={guacheraOverviewView}
                   setGuacheraOverviewView={setGuacheraOverviewView}
-                  overviewFilterEtapa={overviewFilterEtapa}
-                  setOverviewFilterEtapa={setOverviewFilterEtapa}
-                  overviewFilterSexo={overviewFilterSexo}
-                  setOverviewFilterSexo={setOverviewFilterSexo}
                   setGuacheraView={setGuacheraView}
-                  exitReadiness={exitReadiness}
-                  exitReadinessLoading={exitReadinessLoading}
-                  exitReadinessError={exitReadinessError}
-                  exitingId={exitingId}
-                  exitError={exitError}
-                  onExit={onExit}
-                  onClearExitError={clearExitError}
-                  onRequestDeath={onRequestDeath}
                   transferQueue={transferQueue}
                   currentUser={currentUser}
                 />

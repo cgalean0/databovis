@@ -52,10 +52,6 @@ export default function App() {
     setGuacheraView,
     guacheraOverviewView,
     setGuacheraOverviewView,
-    overviewFilterEtapa,
-    setOverviewFilterEtapa,
-    overviewFilterSexo,
-    setOverviewFilterSexo,
     adminChartPeriod,
     setAdminChartPeriod,
     adminGuacheraExport,
@@ -338,10 +334,6 @@ export default function App() {
         setGuacheraView={setGuacheraView}
         guacheraOverviewView={guacheraOverviewView}
         setGuacheraOverviewView={setGuacheraOverviewView}
-        overviewFilterEtapa={overviewFilterEtapa}
-        setOverviewFilterEtapa={setOverviewFilterEtapa}
-        overviewFilterSexo={overviewFilterSexo}
-        setOverviewFilterSexo={setOverviewFilterSexo}
         onRequestDeath={openDeathForm}
         preParto={preParto}
         serverTernerosCount={serverTerneros.length}

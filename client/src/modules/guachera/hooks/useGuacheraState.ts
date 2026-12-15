@@ -12,6 +12,8 @@ import {
   exitCalf as exitCalfRequest,
 } from "../../../api/calves";
 import { toTernero } from "../../../api/adapters";
+import { mergeAnimalEdits, readAnimalEdits } from "./useClinicalLocalStore";
+import type { AnimalLocalEdits } from "../../../app/data/clinicalTypes";
 
 export interface ExitReadiness {
   readyForExit: boolean;
@@ -86,14 +88,32 @@ export function useGuacheraState({
   const [litrosTardeBrix, setLitrosTardeBrix] = useState("");
 
   // ── Derived data ──────────────────────────────────────────────
+  // Local animal edits persisted in localStorage are applied to every view so
+  // all dashboards stay consistent after a reload.
+  const [animalEdits] = useState<Record<string, AnimalLocalEdits>>(() => readAnimalEdits());
+
+  const applyLocalEdits = useCallback(
+    (t: Ternero): Ternero => {
+      const edits = animalEdits[t.id];
+      return edits ? mergeAnimalEdits(t, edits) : t;
+    },
+    [animalEdits]
+  );
+
   const ingresados = useMemo(
-    () => serverTerneros.filter((t) => t.estadoPreparto === "INGRESADO"),
-    [serverTerneros]
+    () =>
+      serverTerneros
+        .filter((t) => t.estadoPreparto === "INGRESADO")
+        .map(applyLocalEdits),
+    [serverTerneros, applyLocalEdits]
   );
 
   const egresados = useMemo(
-    () => serverTerneros.filter((t) => t.estadoPreparto === "EGRESADO"),
-    [serverTerneros]
+    () =>
+      serverTerneros
+        .filter((t) => t.estadoPreparto === "EGRESADO")
+        .map(applyLocalEdits),
+    [serverTerneros, applyLocalEdits]
   );
 
   const guacheraHistorico = useMemo(

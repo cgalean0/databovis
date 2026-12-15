@@ -13,10 +13,6 @@ export function useNavigation() {
   const [guacheraOverviewView, setGuacheraOverviewView] = useState<
     "etapa" | "semana"
   >("etapa");
-  const [overviewFilterEtapa, setOverviewFilterEtapa] = useState<string>(
-    "todas"
-  );
-  const [overviewFilterSexo, setOverviewFilterSexo] = useState<string>("todos");
   const [adminChartPeriod, setAdminChartPeriod] = useState<
     "mensual" | "6-meses" | "anual"
   >("mensual");
@@ -31,10 +27,6 @@ export function useNavigation() {
     setGuacheraView,
     guacheraOverviewView,
     setGuacheraOverviewView,
-    overviewFilterEtapa,
-    setOverviewFilterEtapa,
-    overviewFilterSexo,
-    setOverviewFilterSexo,
     adminChartPeriod,
     setAdminChartPeriod,
     adminGuacheraExport,
