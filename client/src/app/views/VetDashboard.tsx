@@ -224,28 +224,6 @@ export default function VetDashboard({
     >
       {/* Main content */}
       <div className="flex-1 min-w-0 flex flex-col min-h-0">
-        {/* Mobile navigation */}
-        <nav className="md:hidden bg-[#1A3010] px-2 py-2 flex items-center gap-1 overflow-x-auto flex-shrink-0">
-          {vetAreas.map(({ id, label, icon: Icon, coming }) => (
-            <button
-              key={id}
-              type="button"
-              onClick={() => !coming && setVetArea(id)}
-              disabled={coming}
-              className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium whitespace-nowrap transition-colors ${
-                coming
-                  ? "text-white/30 cursor-not-allowed"
-                  : vetArea === id
-                    ? "bg-accent/20 text-accent-foreground"
-                    : "text-white/60 hover:text-white/90"
-              }`}
-            >
-              <Icon size={14} />
-              <span>{label}</span>
-            </button>
-          ))}
-        </nav>
-
         {/* ── Full-height Animales view ── */}
         {vetArea === "historial-clinico" ? (
           <div className="flex-1 min-h-0 flex flex-col">
