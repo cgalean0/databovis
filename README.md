@@ -22,7 +22,7 @@ La fuente de verdad funcional y técnica vive en [`spec/`](spec/README.md). Ante
 - **Frontend:** React 18 + Vite 6 + Tailwind CSS
 - **Backend:** Java 21 + Spring Boot 4.2
 - **Persistencia:** PostgreSQL 16 + Flyway
-- **Cache:** Redis 7
+- **Cache:** Redis 7 (perfil `redis`, opcional; no se usa en la v1)
 - **Documentación:** Swagger + OpenAPI
 - **Calidad:** JUnit 5
 
@@ -75,9 +75,15 @@ databovis/
 │   ├── src/test/java/com/databovis/gbovi/
 │   │   ├── GboviApplicationTests.java
 │   │   └── ArchitectureTest.java
-│   ├── docker-compose.yml          # PostgreSQL 16 + Redis 7
 │   ├── pom.xml
 │   └── mvnw / mvnw.cmd
+│
+├── infra/                          # Stack unificado (docker compose)
+│   ├── docker-compose.yml          # PostgreSQL 16 + backend + frontend (nginx)
+│   ├── backend.Dockerfile
+│   ├── frontend.Dockerfile
+│   ├── nginx.conf
+│   └── .env.example
 │
 ├── docs/
 ├── .gitignore

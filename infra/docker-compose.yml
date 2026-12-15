@@ -1,0 +1,77 @@
+# Unified local stack: Postgres + Spring Boot backend + Vite frontend (nginx).
+#
+# From the repo root:
+#   cp infra/.env.example infra/.env   # adjust ports/credentials if needed
+#   docker compose -f infra/docker-compose.yml up --build
+#
+# Frontend: http://localhost:5173  (nginx serves the built SPA and proxies /api)
+# Backend:  http://localhost:8080/v3/api-docs
+# Postgres: localhost:5433 (host-side; the backend reaches it as postgres:5432)
+
+name: databovis
+
+services:
+  postgres:
+    image: postgres:16-alpine@sha256:57c72fd2a128e416c7fcc499958864df5301e940bca0a56f58fddf30ffc07777
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-databovis}
+      POSTGRES_USER: ${DB_USER:-databovis}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-databovis}
+    ports:
+      # Host 5433 by default so it does not clash with a local Postgres on 5432.
+      - "${DB_HOST_PORT:-5433}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: ..
+      dockerfile: infra/backend.Dockerfile
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      # "dev" keeps the API open for this demo; "seed" loads 300+5 calves once.
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-dev,seed}
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_NAME: ${DB_NAME:-databovis}
+      DB_USER: ${DB_USER:-databovis}
+      DB_PASSWORD: ${DB_PASSWORD:-databovis}
+    ports:
+      - "${BACKEND_HOST_PORT:-8080}:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O - http://localhost:8080/v3/api-docs >/dev/null 2>&1 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 40s
+
+  frontend:
+    build:
+      context: ..
+      dockerfile: infra/frontend.Dockerfile
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "${FRONTEND_HOST_PORT:-5173}:8080"
+
+volumes:
+  pgdata:

@@ -1,0 +1,11 @@
+# Build context hygiene for the unified compose in ./infra.
+# Docker reads this from the build-context root (the repo root), so it lives here
+# even though all compose/Dockerfile/nginx files are under infra/.
+.git
+.gitignore
+**/node_modules
+**/target
+**/dist
+**/.env
+infra/.env
+*.log

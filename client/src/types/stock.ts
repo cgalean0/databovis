@@ -11,12 +11,3 @@ export interface PesosGuachera {
   fechaIngreso: string;
   fechaPreDesleche: string | null;
 }
-
-export interface StockItem {
-  id: string;
-  categoria: "Alimentación" | "Bienestar" | "Sanitización";
-  nombre: string;
-  cantidad: number;
-  unidad: "unidades" | "kg" | "litros";
-  nivelMinimo: number;
-}

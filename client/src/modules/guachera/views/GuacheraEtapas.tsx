@@ -11,7 +11,7 @@ interface GuacheraEtapasProps {
   filteredIngresados: Ternero[];
   guacheraSearch: string;
   setGuacheraSearch: (v: string) => void;
-  setGuacheraView: (v: "panel" | "gestion-etapas" | "litros" | "stock" | "exportar" | "farmacia") => void;
+  setGuacheraView: (v: "panel" | "gestion-etapas" | "litros" | "exportar") => void;
   setServerTerneros: React.Dispatch<React.SetStateAction<Ternero[]>>;
   currentUser: { email: string; nombre: string } | null;
   setSelected: (t: Ternero | null) => void;

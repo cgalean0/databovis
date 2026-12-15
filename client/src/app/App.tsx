@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
-import { listCalves, registerCalf, registerDeath, type CalfSummary } from "../api/calves";
+import { useCallback, useEffect, useState } from "react";
+import { listCalves, registerCalf, registerDeath, type CalfSummary, type CalfResponse } from "../api/calves";
 import { ApiRequestError } from "../api/calves";
+import { toTernero as toTerneroFromCalf } from "../api/adapters";
 import type { PrePartoFormData } from "../modules/preparto/components/PrePartoForm";
 import DeathFormModal from "../modules/preparto/components/DeathFormModal";
 import { isBackendId } from "../utils/ids";
@@ -10,11 +11,6 @@ import type {
   Ternero,
   PesosGuachera,
 } from "../types";
-
-// Shared data
-import {
-  SEED,
-} from "../data/seed";
 
 // Shared hooks
 import { useAuth } from "../hooks/useAuth";
@@ -34,6 +30,7 @@ import VetDashboard from "./views/VetDashboard";
 // Guachera module
 import {
   useGuacheraState,
+  useTransferQueue,
 } from "../modules/guachera";
 
 // Admin module
@@ -66,8 +63,9 @@ export default function App() {
   } = useNavigation();
 
   // ── Remaining App-level state ─────────────────────────────────
-  // serverTerneros = synced data visible to everyone (vet sees only this)
-  const [serverTerneros, setServerTerneros] = useState<Ternero[]>(SEED);
+  // serverTerneros = synced data visible to everyone (vet sees only this).
+  // Starts empty: every calf comes from the backend API (no client seed).
+  const [serverTerneros, setServerTerneros] = useState<Ternero[]>([]);
   // pendingTerneros = saved locally while offline, not yet visible to vet
   const [pendingTerneros, setPendingTerneros] = useState<Ternero[]>([]);
   const [selected, setSelected] = useState<Ternero | null>(null);
@@ -128,9 +126,8 @@ export default function App() {
     }
   }
 
-  // Guachera is additive: the seed terneros stay because the backend has no
-  // admission step in the client yet, and they are the only ones that fill the
-  // stage columns. Only the rows this function brought last time are replaced.
+  // Guachera calves come entirely from the backend. Replace the rows this
+  // function brought last time so repeated refreshes do not duplicate them.
   async function refreshGuachera() {
     try {
       const calves = await listCalves("EN_GUACHERA");
@@ -274,28 +271,12 @@ export default function App() {
     exportSexFilter, setExportSexFilter,
     importedData, setImportedData,
     importError, setImportError,
-    showFaltantes, setShowFaltantes,
     litrosMananaTemp, setLitrosMananaTemp,
     litrosMananaHora, setLitrosMananaHora,
     litrosMananaBrix, setLitrosMananaBrix,
     litrosTardeTemp, setLitrosTardeTemp,
     litrosTardeHora, setLitrosTardeHora,
     litrosTardeBrix, setLitrosTardeBrix,
-    stock, setStock,
-    stockEditItem, setStockEditItem,
-    showNuevoStock, setShowNuevoStock,
-    deleteStockConfirm, setDeleteStockConfirm,
-    productos, setProductos,
-    movimientosFarmacia, setMovimientosFarmacia,
-    farmaciaView, setFarmaciaView,
-    selectedProducto, setSelectedProducto,
-    farmaciaSearch, setFarmaciaSearch,
-    farmaciaCategoriaFiltro, setFarmaciaCategoriaFiltro,
-    farmaciaEstadoFiltro, setFarmaciaEstadoFiltro,
-    showNuevoProducto, setShowNuevoProducto,
-    showMovimiento, setShowMovimiento,
-    showFaltantesFarmacia, setShowFaltantesFarmacia,
-    editarProducto, setEditarProducto,
     ingresados,
     jaulasOcupadas,
     corralesOcupados,
@@ -304,6 +285,22 @@ export default function App() {
     exportarSeleccionados,
     handleImport,
   } = guachera;
+
+  // ── Traslado / alta en Guachera (feature 004) ─────────────────
+  // Upsert the admitted calf by its canonical id so the Guachera panel shows it
+  // without another GET. The adapter makes EN_GUACHERA look like INGRESADO.
+  const handleAdmitted = useCallback((calf: CalfResponse) => {
+    const ternero = toTerneroFromCalf(calf);
+    setServerTerneros((prev) => {
+      if (prev.some((t) => t.id === ternero.id)) {
+        return prev.map((t) => (t.id === ternero.id ? { ...t, ...ternero } : t));
+      }
+      return [ternero, ...prev];
+    });
+    setSelected((prev) => (prev && prev.id === ternero.id ? { ...prev, ...ternero } : prev));
+  }, []);
+
+  const transferQueue = useTransferQueue({ onAdmitted: handleAdmitted });
 
   // ── PARTERO DASHBOARD ─────────────────────────────────────────
   if (view === "partero-dashboard") {
@@ -358,20 +355,21 @@ export default function App() {
   if (view === "vet-dashboard") {
     return (
       <>
-        <VetDashboard
-          currentUser={currentUser}
-          onSwitchRole={switchRole}
-          vetArea={vetArea}
-          setVetArea={setVetArea}
-          guacheraView={guacheraView}
-          setGuacheraView={setGuacheraView}
-          guacheraOverviewView={guacheraOverviewView}
-          setGuacheraOverviewView={setGuacheraOverviewView}
-          overviewFilterEtapa={overviewFilterEtapa}
-          setOverviewFilterEtapa={setOverviewFilterEtapa}
-          overviewFilterSexo={overviewFilterSexo}
-          setOverviewFilterSexo={setOverviewFilterSexo}
-          onRequestDeath={openDeathForm}
+      <VetDashboard
+        currentUser={currentUser}
+        onSwitchRole={switchRole}
+        transferQueue={transferQueue}
+        vetArea={vetArea}
+        setVetArea={setVetArea}
+        guacheraView={guacheraView}
+        setGuacheraView={setGuacheraView}
+        guacheraOverviewView={guacheraOverviewView}
+        setGuacheraOverviewView={setGuacheraOverviewView}
+        overviewFilterEtapa={overviewFilterEtapa}
+        setOverviewFilterEtapa={setOverviewFilterEtapa}
+        overviewFilterSexo={overviewFilterSexo}
+        setOverviewFilterSexo={setOverviewFilterSexo}
+        onRequestDeath={openDeathForm}
         preParto={preParto}
         serverTernerosCount={serverTerneros.length}
         vetAction={vetAction}
@@ -414,38 +412,6 @@ export default function App() {
         setImportedData={setImportedData}
         importError={importError}
         setImportError={setImportError}
-        stock={stock}
-        setStock={setStock}
-        showNuevoStock={showNuevoStock}
-        setShowNuevoStock={setShowNuevoStock}
-        showFaltantes={showFaltantes}
-        setShowFaltantes={setShowFaltantes}
-        stockEditItem={stockEditItem}
-        setStockEditItem={setStockEditItem}
-        deleteStockConfirm={deleteStockConfirm}
-        setDeleteStockConfirm={setDeleteStockConfirm}
-        productos={productos}
-        setProductos={setProductos}
-        movimientosFarmacia={movimientosFarmacia}
-        setMovimientosFarmacia={setMovimientosFarmacia}
-        farmaciaView={farmaciaView}
-        setFarmaciaView={setFarmaciaView}
-        selectedProducto={selectedProducto}
-        setSelectedProducto={setSelectedProducto}
-        farmaciaSearch={farmaciaSearch}
-        setFarmaciaSearch={setFarmaciaSearch}
-        farmaciaCategoriaFiltro={farmaciaCategoriaFiltro}
-        setFarmaciaCategoriaFiltro={setFarmaciaCategoriaFiltro}
-        farmaciaEstadoFiltro={farmaciaEstadoFiltro}
-        setFarmaciaEstadoFiltro={setFarmaciaEstadoFiltro}
-        showNuevoProducto={showNuevoProducto}
-        setShowNuevoProducto={setShowNuevoProducto}
-        showMovimiento={showMovimiento}
-        setShowMovimiento={setShowMovimiento}
-        showFaltantesFarmacia={showFaltantesFarmacia}
-        setShowFaltantesFarmacia={setShowFaltantesFarmacia}
-        editarProducto={editarProducto}
-        setEditarProducto={setEditarProducto}
         />
         {deathTarget && (
           <DeathFormModal
