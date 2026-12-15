@@ -14,6 +14,7 @@ import { fmtShort, diasEnGuachera } from "../../../utils/dates";
 import { isDeslechado } from "../../../utils/stages";
 import { StatusPill, EstadoText, StageBadge } from "../../../components/ui/display";
 import { downloadImportTxt } from "../../../utils/export";
+import AdminHealthPanel from "../components/AdminHealthPanel";
 
 interface AdminDashboardProps {
   currentUser: { email: string; nombre: string } | null;
@@ -83,18 +84,6 @@ export default function AdminDashboard({
     { semana: "Sem 2", terneros: 12 },
     { semana: "Sem 3", terneros: 15 },
     { semana: "Sem 4", terneros: 10 },
-  ];
-
-  const recentIngresados = serverTerneros
-    .filter(t => t.estadoPreparto === "INGRESADO" && t.fechaIngresoGuachera)
-    .sort((a, b) => new Date(b.fechaIngresoGuachera!).getTime() - new Date(a.fechaIngresoGuachera!).getTime())
-    .slice(0, 4);
-
-  const fallbackIngresos = [
-    { id: "T-2026-045", vaca: "V-1234", fecha: "05/07/2026" },
-    { id: "T-2026-044", vaca: "V-1198", fecha: "04/07/2026" },
-    { id: "T-2026-043", vaca: "V-1087", fecha: "04/07/2026" },
-    { id: "T-2026-041", vaca: "V-0994", fecha: "03/07/2026" },
   ];
 
   const alerts = [
@@ -181,52 +170,15 @@ export default function AdminDashboard({
           </div>
         </header>
 
-        <main className="flex-1 overflow-y-auto px-6 py-6">
+        <main className="flex-1 overflow-y-auto px-4 md:px-6 py-6">
 
           {/* ═══ DASHBOARD GENERAL ═══ */}
           {adminArea === "dashboard" && (
             <div className="max-w-5xl mx-auto space-y-6">
-              <div className="grid grid-cols-3 gap-5">
-                {[
-                  { label: "Nacimientos del Mes", value: 45, sub: "↑ 12% vs mes anterior", Icon: TrendingUp, iconCls: "text-emerald-600", subCls: "text-emerald-700", border: "border-primary/25", accent: <Calendar size={18} className="text-primary" /> },
-                  { label: "En Guachera Actuales", value: ingresados.length || 89, sub: "7 corrales activos", Icon: null, iconCls: "", subCls: "text-blue-700", border: "border-blue-200", accent: <Home size={18} className="text-blue-600" /> },
-                  { label: "Egresados del Mes", value: 12, sub: "↓ 5% vs mes anterior", Icon: TrendingDown, iconCls: "text-red-500", subCls: "text-red-600", border: "border-border", accent: <CheckCircle size={18} className="text-muted-foreground" /> },
-                ].map(({ label, value, sub, Icon, iconCls, subCls, border, accent }) => (
-                  <div key={label} className={`bg-card border-2 ${border} rounded-xl p-5`}>
-                    <div className="flex items-center justify-between mb-4">
-                      <p className="text-sm font-medium text-muted-foreground leading-snug">{label}</p>
-                      {accent}
-                    </div>
-                    <p className="font-serif text-5xl text-foreground leading-none">{value}</p>
-                    <div className="flex items-center gap-1.5 mt-3">
-                      {Icon && <Icon size={13} className={iconCls} />}
-                      <p className={`text-xs font-medium ${subCls}`}>{sub}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              {/* Capacity cards */}
-              <div className="grid grid-cols-2 gap-4">
-                {([
-                  { label: "Jaulas", ocupados: jaulasOcupadas, capacidad: jaulasCapacidad },
-                  { label: "Corrales", ocupados: corralesOcupados, capacidad: corralesCapacidad },
-                ] as const).map(({ label, ocupados, capacidad }) => {
-                  const pct = capacidad > 0 ? ocupados / capacidad : 0;
-                  const bg = pct >= 1 ? "bg-red-50 border-red-300" : pct >= 0.8 ? "bg-amber-50 border-amber-300" : "bg-emerald-50 border-emerald-300";
-                  const txt = pct >= 1 ? "text-red-800" : pct >= 0.8 ? "text-amber-800" : "text-emerald-800";
-                  const libres = capacidad - ocupados;
-                  return (
-                    <div key={label} className={`${bg} ${txt} border-2 rounded-xl p-5`}>
-                      <p className="text-sm font-medium mb-3">{label}</p>
-                      <p className="font-serif text-4xl font-bold">{ocupados} / {capacidad}</p>
-                      <p className="font-mono text-xs mt-1 uppercase tracking-wider">
-                        {libres > 0 ? `${libres} libre${libres !== 1 ? "s" : ""}` : "Sin espacios libres"}
-                      </p>
-                    </div>
-                  );
-                })}
-              </div>
+              <AdminHealthPanel
+                periodo={adminChartPeriod}
+                setPeriodo={setAdminChartPeriod}
+              />
 
               {/* Alertas de Capacidad */}
               {(() => {
@@ -256,6 +208,8 @@ export default function AdminDashboard({
                 );
               })()}
 
+              {false && (
+              <>
               {/* ═══ LINE CHART: Guachera — Ingresos vs Muertes ═══ */}
               <div className="bg-card border border-border rounded-xl overflow-hidden">
                 <div className="px-5 py-4 border-b border-border flex items-center justify-between">
@@ -416,27 +370,8 @@ export default function AdminDashboard({
                 </div>
               </div>
 
-              <div className="bg-card border border-border rounded-xl overflow-hidden">
-                <div className="px-5 py-4 border-b border-border flex items-center gap-2">
-                  <Home size={15} className="text-blue-600" />
-                  <p className="font-serif text-base text-foreground">Últimos Ingresos a Guachera</p>
-                </div>
-                <div className="divide-y divide-border">
-                  {(recentIngresados.length > 0 ? recentIngresados.map(t => ({ id: t.id, vaca: t.vacaMadre, fecha: fmtShort(t.fechaIngresoGuachera!) })) : fallbackIngresos).map(row => (
-                    <div key={row.id} className="px-5 py-3.5 flex items-center justify-between">
-                      <div>
-                        <p className="font-mono text-xs font-semibold text-foreground">{row.id}</p>
-                        <p className="text-xs text-muted-foreground mt-0.5">Vaca: {row.vaca}</p>
-                      </div>
-                      <div className="text-right">
-                        <p className="font-mono text-xs uppercase tracking-wider text-muted-foreground">Ingresó</p>
-                        <p className="text-xs font-medium text-foreground">{row.fecha}</p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
+              </>
+              )}
             </div>
           )}
 
@@ -830,26 +765,6 @@ export default function AdminDashboard({
                     <div className="bg-red-400 h-full" style={{ width: "11%" }} />
                     <div className="bg-amber-400 h-full" style={{ width: "18%" }} />
                   </div>
-                </div>
-              </div>
-
-              <div className="bg-card border border-border rounded-xl overflow-hidden">
-                <div className="px-5 py-4 border-b border-border">
-                  <p className="font-serif text-base text-foreground">Últimos Ingresos a Guachera</p>
-                </div>
-                <div className="divide-y divide-border">
-                  {(recentIngresados.length > 0 ? recentIngresados.map(t => ({ id: t.id, vaca: t.vacaMadre, fecha: fmtShort(t.fechaIngresoGuachera!) })) : fallbackIngresos).map(row => (
-                    <div key={row.id} className="px-5 py-3.5 flex items-center justify-between">
-                      <div>
-                        <p className="font-mono text-xs font-semibold text-foreground">{row.id}</p>
-                        <p className="text-xs text-muted-foreground mt-0.5">Vaca: {row.vaca}</p>
-                      </div>
-                      <div className="text-right">
-                        <p className="font-mono text-xs uppercase tracking-wider text-muted-foreground">Ingresó</p>
-                        <p className="text-xs font-medium text-foreground">{row.fecha}</p>
-                      </div>
-                    </div>
-                  ))}
                 </div>
               </div>
             </div>
