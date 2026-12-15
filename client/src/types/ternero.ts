@@ -10,6 +10,30 @@ export type EtapaGuacheraHembra = "RECIBIDOR" | "JAULAS" | "TRANSICION" | "DESLE
 export type EtapaGuacheraMacho = "RECIBIDOR" | "CORRAL" | "DESLECHADO";
 export type EtapaGuachera = EtapaGuacheraHembra | EtapaGuacheraMacho;
 
+/**
+ * Categoría estructurada de causa de muerte (feature 007, D-003).
+ * Refleja exactamente el enum `DeathCategory` del backend.
+ */
+export type CausaMuerte =
+  | "MUERTE_NATURAL"
+  | "DIARREA"
+  | "NEUMONIA_RESPIRATORIA"
+  | "DEBILIDAD_AL_NACER"
+  | "ACCIDENTE_LESION"
+  | "OTRA";
+
+export const CAUSAS_MUERTE: ReadonlyArray<{
+  valor: CausaMuerte;
+  etiqueta: string;
+}> = [
+  { valor: "MUERTE_NATURAL", etiqueta: "Muerte natural" },
+  { valor: "DIARREA", etiqueta: "Diarrea" },
+  { valor: "NEUMONIA_RESPIRATORIA", etiqueta: "Neumonía / respiratoria" },
+  { valor: "DEBILIDAD_AL_NACER", etiqueta: "Debilidad al nacer" },
+  { valor: "ACCIDENTE_LESION", etiqueta: "Accidente / lesión" },
+  { valor: "OTRA", etiqueta: "Otra" },
+];
+
 export interface CambioEtapa {
   fecha: string;
   usuario: string;
@@ -56,6 +80,12 @@ export interface Ternero {
   historialEtapas?: CambioEtapa[];
   creadoPor: string;
   fechaCreacion: string;
+  /** Instante de muerte (`CalfResponse.deathAt`) si el ternero murió. */
+  fechaMuerte?: string;
+  /** Categoría estructurada (`CalfResponse.deathCategory`). */
+  causaMuerte?: CausaMuerte;
+  /** Texto explicativo opcional (obligatorio cuando `causaMuerte === "OTRA"`). */
+  detalleMuerte?: string;
 }
 
 export type View =

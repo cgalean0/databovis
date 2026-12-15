@@ -9,6 +9,7 @@ import java.util.UUID;
 
 import com.databovis.gbovi.animals.CalfStatus;
 import com.databovis.gbovi.animals.internal.enums.BirthType;
+import com.databovis.gbovi.animals.internal.enums.DeathCategory;
 import com.databovis.gbovi.animals.internal.enums.GeneralState;
 import com.databovis.gbovi.animals.internal.enums.MucousColor;
 import com.databovis.gbovi.animals.internal.enums.SuctionReflex;
@@ -142,8 +143,12 @@ public class Calf {
 	@Column(name = "death_at")
 	private LocalDateTime deathAt;
 
-	@Column(name = "death_cause", length = 200)
-	private String deathCause;
+	@Enumerated(EnumType.STRING)
+	@Column(name = "death_category", length = 32)
+	private DeathCategory deathCategory;
+
+	@Column(name = "death_detail", length = 200)
+	private String deathDetail;
 
 	/**
 	 * Registration instant, set once from the {@code Clock} in the service. It

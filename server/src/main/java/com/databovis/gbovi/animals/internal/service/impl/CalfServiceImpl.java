@@ -19,6 +19,7 @@ import com.databovis.gbovi.animals.internal.dtos.CalfResponse;
 import com.databovis.gbovi.animals.internal.dtos.DeathRequest;
 import com.databovis.gbovi.animals.internal.dtos.ExitRequest;
 import com.databovis.gbovi.animals.internal.dtos.ReadyRequest;
+import com.databovis.gbovi.animals.internal.enums.DeathCategory;
 import com.databovis.gbovi.animals.internal.exceptions.CalfNotFoundException;
 import com.databovis.gbovi.animals.internal.exceptions.DuplicateSenasaException;
 import com.databovis.gbovi.animals.internal.exceptions.InvalidDateException;
@@ -145,11 +146,32 @@ public class CalfServiceImpl implements CalfService {
 					"Sólo un ternero en Pre-parto o Guachera puede registrarse como muerto.");
 		}
 		validateDeathDate(calf, request.at(), LocalDateTime.now(clock));
+		String normalizedDetail = normalizeOptionalText(request.detail());
 		calf.setStatus(CalfStatus.MUERTO);
 		calf.setDeathAt(request.at());
-		calf.setDeathCause(request.cause());
-		calf.addEvent(new CalfEvent(CalfEventType.DIED, request.at(), request.performedBy(), request.cause()));
+		calf.setDeathCategory(request.category());
+		calf.setDeathDetail(normalizedDetail);
+		calf.addEvent(new CalfEvent(
+				CalfEventType.DIED,
+				request.at(),
+				request.performedBy().trim(),
+				formatDeathEventDetail(request.category(), normalizedDetail)));
 		return toResponse(repository.save(calf));
+	}
+
+	private static String normalizeOptionalText(String text) {
+		if (text == null || text.isBlank()) {
+			return null;
+		}
+		return text.trim();
+	}
+
+	private static String formatDeathEventDetail(DeathCategory category, String detail) {
+		if (detail == null) {
+			return category.label();
+		}
+		String combined = category.label() + " — " + detail;
+		return combined.length() > 255 ? combined.substring(0, 255) : combined;
 	}
 
 	@Override

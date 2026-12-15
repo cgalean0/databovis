@@ -2,6 +2,7 @@ package com.databovis.gbovi.animals.internal.controller;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.http.MediaType.APPLICATION_JSON;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -255,20 +256,42 @@ class CalfControllerIntegrationTest {
 	}
 
 	@Test
-	void death_registersCauseAndRejectsMissingOne() throws Exception {
+	void death_registersCategoryAndAllowsOptionalDetail() throws Exception {
 		String id = register("0000000001", NOW.minusHours(5));
 
 		mvc.perform(post("/api/v1/calves/{id}/death", id).contentType(APPLICATION_JSON)
 				.content("{\"performedBy\":\"partero@campo.com\"}"))
 				.andExpect(status().isBadRequest())
-				.andExpect(jsonPath("$.message").value(containsString("cause")));
+				.andExpect(jsonPath("$.message").value(containsString("category")));
 
 		mvc.perform(post("/api/v1/calves/{id}/death", id).contentType(APPLICATION_JSON)
-				.content("{\"at\":\"2026-12-14T09:00:00\",\"cause\":\"Neumonía\",\"performedBy\":\"partero@campo.com\"}"))
+				.content("{\"at\":\"2026-12-14T09:00:00\",\"category\":\"DIARREA\",\"performedBy\":\"partero@campo.com\"}"))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.status").value("MUERTO"))
-				.andExpect(jsonPath("$.deathCause").value("Neumonía"))
+				.andExpect(jsonPath("$.deathCategory").value("DIARREA"))
+				.andExpect(jsonPath("$.deathDetail").value(nullValue()))
 				.andExpect(jsonPath("$.deathAt").value("2026-12-14T09:00:00"));
+	}
+
+	@Test
+	void death_requiresDetailOnlyWhenCategoryIsOtraAndRejectsUnknownEnum() throws Exception {
+		String id = register("0000000001", NOW.minusHours(5));
+
+		mvc.perform(post("/api/v1/calves/{id}/death", id).contentType(APPLICATION_JSON)
+				.content("{\"at\":\"2026-12-14T09:00:00\",\"category\":\"OTRA\",\"detail\":\"   \",\"performedBy\":\"partero@campo.com\"}"))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.message").value(containsString("texto explicativo")));
+
+		mvc.perform(post("/api/v1/calves/{id}/death", id).contentType(APPLICATION_JSON)
+				.content("{\"at\":\"2026-12-14T09:00:00\",\"category\":\"INVENTADA\",\"performedBy\":\"partero@campo.com\"}"))
+				.andExpect(status().isBadRequest());
+
+		mvc.perform(post("/api/v1/calves/{id}/death", id).contentType(APPLICATION_JSON)
+				.content("{\"at\":\"2026-12-14T09:00:00\",\"category\":\"OTRA\",\"detail\":\"Timpanismo agudo\",\"performedBy\":\"partero@campo.com\"}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.status").value("MUERTO"))
+				.andExpect(jsonPath("$.deathCategory").value("OTRA"))
+				.andExpect(jsonPath("$.deathDetail").value("Timpanismo agudo"));
 	}
 
 	@Test
@@ -301,7 +324,7 @@ class CalfControllerIntegrationTest {
 				.andExpect(status().isOk());
 		clock.set(NOW.plusHours(2));
 		mvc.perform(post("/api/v1/calves/{id}/death", id).contentType(APPLICATION_JSON)
-				.content("{\"at\":\"2026-12-14T11:40:00\",\"cause\":\"Neumonía\",\"performedBy\":\"partero@campo.com\"}"))
+				.content("{\"at\":\"2026-12-14T11:40:00\",\"category\":\"NEUMONIA_RESPIRATORIA\",\"detail\":\"Cuadro agudo\",\"performedBy\":\"partero@campo.com\"}"))
 				.andExpect(status().isOk());
 
 		mvc.perform(get("/api/v1/calves/{id}/events", id))
@@ -339,7 +362,7 @@ class CalfControllerIntegrationTest {
 	void terminalCalf_rejectsFurtherTransitionsWith409() throws Exception {
 		String id = register("0000000001", NOW.minusHours(5));
 		mvc.perform(post("/api/v1/calves/{id}/death", id).contentType(APPLICATION_JSON)
-				.content("{\"at\":\"2026-12-14T09:00:00\",\"cause\":\"Neumonía\",\"performedBy\":\"partero@campo.com\"}"))
+				.content("{\"at\":\"2026-12-14T09:00:00\",\"category\":\"NEUMONIA_RESPIRATORIA\",\"performedBy\":\"partero@campo.com\"}"))
 				.andExpect(status().isOk());
 
 		mvc.perform(post("/api/v1/calves/{id}/admission", id).contentType(APPLICATION_JSON)

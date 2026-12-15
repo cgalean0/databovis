@@ -1,3 +1,5 @@
+import type { CausaMuerte } from "../types/ternero";
+
 export type CalfStatus = "EN_PREPARTO" | "EN_GUACHERA" | "EGRESADO_TRANSICION" | "MUERTO";
 
 export interface CalfSummary {
@@ -65,7 +67,8 @@ export interface CalfResponse extends CalfSummary {
   admissionWeightKg: number | null;
   exitedAt: string | null;
   deathAt: string | null;
-  deathCause: string | null;
+  deathCategory: CausaMuerte | null;
+  deathDetail: string | null;
   createdAt: string;
 }
 
@@ -164,7 +167,8 @@ export function exitCalf(id: string, body: ExitRequest): Promise<CalfResponse> {
 
 export interface DeathRequest {
   at: string;
-  cause: string;
+  category: CausaMuerte;
+  detail?: string;
   performedBy: string;
 }
 

@@ -14,6 +14,7 @@ import org.springframework.stereotype.Component;
 
 import com.databovis.gbovi.animals.CalfStatus;
 import com.databovis.gbovi.animals.internal.enums.BirthType;
+import com.databovis.gbovi.animals.internal.enums.DeathCategory;
 import com.databovis.gbovi.animals.internal.enums.Drug;
 import com.databovis.gbovi.animals.internal.enums.GeneralState;
 import com.databovis.gbovi.animals.internal.enums.MucousColor;
@@ -112,8 +113,10 @@ public class DemoDataSeeder implements ApplicationRunner {
 		LocalDateTime deathAt = now.minusHours(20);
 		calf.setStatus(CalfStatus.MUERTO);
 		calf.setDeathAt(deathAt);
-		calf.setDeathCause("Neumonía");
-		calf.addEvent(new CalfEvent(CalfEventType.DIED, deathAt, PARTERO, "Neumonía"));
+		calf.setDeathCategory(DeathCategory.NEUMONIA_RESPIRATORIA);
+		calf.setDeathDetail("Cuadro respiratorio agudo tras las primeras 24 horas.");
+		calf.addEvent(new CalfEvent(CalfEventType.DIED, deathAt, PARTERO,
+				"Neumonía / respiratoria — Cuadro respiratorio agudo tras las primeras 24 horas."));
 		return calf;
 	}
 
