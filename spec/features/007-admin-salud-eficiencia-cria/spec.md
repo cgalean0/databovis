@@ -73,7 +73,7 @@ No incluye:
 | AC-06 | La proyección de deslechado usa regla fija de edad y es coherente con las tarjetas “salen esta semana / próximos 30 días” para el mismo conjunto de datos. | Manual + test de cálculo (si hay helper puro) |
 | AC-07 | Curva de supervivencia muestra el eje de días definido (0,7,14,21,30,45,60) y el % vivo decreciente/monótono no creciente. | Manual |
 | AC-08 | Con cero datos, el bloque muestra estado vacío/0 sin romper la pantalla. | Manual |
-| AC-09 | No hay cambios en pantallas de Guachera ni Preparto; solo Administración. | Revisión de diff |
+| AC-09 | Los indicadores son exclusivos de Administración. Solo se comparte la navegación adaptable con el panel veterinario. | Revisión de diff |
 | AC-10 | Usable en viewport móvil (sin overflow horizontal que impida lectura). | Manual (RNF-01) |
 | AC-11 | `pnpm build` pasa. | Comando local |
 
@@ -94,7 +94,8 @@ No aplica en esta propuesta. Requiere datos de nacimiento, ingreso, muerte (fech
 
 - Auditoría (RNF-02): indicadores de solo lectura; no modifican eventos.
 - Idempotencia/offline (RNF-03): no aplica (consulta).
-- Responsive (RNF-01): tarjetas y gráficos legibles en móvil.
+- Responsive (RNF-01): tarjetas y gráficos legibles en móvil. El encabezado «Panel de control» se oculta por debajo de md y se conserva en escritorio.
+- En Administración y Veterinaria, la navegación lateral se abre mediante un botón de menú en móvil y tablet (menos de 1280 px). En escritorio se mantiene fija.
 
 ## Decisiones confirmadas (para la propuesta)
 

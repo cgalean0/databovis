@@ -9,7 +9,7 @@ import {
 } from "recharts";
 
 import type { Ternero, Rol } from "../../../types";
-import RoleSwitcher from "../../../app/components/RoleSwitcher";
+import DashboardLayout from "../../../app/components/DashboardLayout";
 import { fmtShort, diasEnGuachera } from "../../../utils/dates";
 import { isDeslechado } from "../../../utils/stages";
 import { StatusPill, EstadoText, StageBadge } from "../../../components/ui/display";
@@ -112,46 +112,53 @@ export default function AdminDashboard({
     { id: "tambo" as const, label: "Tambo / Leche", icon: Droplets },
   ];
 
-  return (
-    <div className="h-screen bg-background font-sans flex flex-col">
-      <RoleSwitcher active="ADMIN" onChange={onSwitchRole} />
-      <div className="flex-1 min-h-0 flex">
-      {/* Sidebar */}
-      <aside className="w-56 flex-shrink-0 bg-[#1A3010] h-full sticky top-0 self-start flex flex-col">
-        <div className="px-4 py-5 border-b border-white/10 flex-shrink-0">
-          <p className="font-serif text-lg text-white/90 leading-none">CowControl</p>
-          <p className="font-mono text-xs tracking-widest text-white/40 uppercase mt-1">Campo "La Mascota"</p>
-        </div>
-        <nav className="flex-1 p-3 space-y-0.5 overflow-y-auto">
-          {areas.map(({ id, label, icon: Icon }) => (
-            <button
-              key={id}
-              onClick={() => setAdminArea(id)}
-              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all ${
-                adminArea === id
-                  ? "bg-accent/20 text-accent-foreground shadow-sm"
-                  : "text-white/60 hover:text-white/90 hover:bg-white/5"
-              }`}
-            >
-              <Icon size={16} />
-              {label}
-            </button>
-          ))}
-        </nav>
-        <div className="px-4 py-3.5 border-t border-white/10 space-y-1">
+  const renderNavigation = (closeMenu: () => void) => (
+    <>
+      <nav className="flex-1 p-3 space-y-0.5 overflow-y-auto">
+        {areas.map(({ id, label, icon: Icon }) => (
           <button
-            onClick={() => setView("admin-report")}
-            className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium text-white/50 hover:text-white/80 hover:bg-white/5 transition-all"
+            key={id}
+            aria-current={adminArea === id ? "page" : undefined}
+            onClick={() => {
+              closeMenu();
+              setAdminArea(id);
+            }}
+            className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all ${
+              adminArea === id
+                ? "bg-accent/20 text-accent-foreground shadow-sm"
+                : "text-white/60 hover:text-white/90 hover:bg-white/5"
+            }`}
           >
-            <FileText size={14} /> Reporte de Traspaso
+            <Icon size={16} />
+            {label}
           </button>
-        </div>
-      </aside>
+        ))}
+      </nav>
+      <div className="px-4 py-3.5 border-t border-white/10 space-y-1">
+        <button
+          onClick={() => {
+            closeMenu();
+            setView("admin-report");
+          }}
+          className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium text-white/50 hover:text-white/80 hover:bg-white/5 transition-all"
+        >
+          <FileText size={14} /> Reporte de Traspaso
+        </button>
+      </div>
+    </>
+  );
 
+  return (
+    <DashboardLayout
+      role="ADMIN"
+      menuLabel="administración"
+      onSwitchRole={onSwitchRole}
+      renderNavigation={renderNavigation}
+    >
       {/* Main content */}
       <div className="flex-1 min-w-0 flex flex-col min-h-0">
         {/* Top bar */}
-        <header className="bg-card border-b border-border px-6 py-3 flex items-center justify-between sticky top-0 z-10">
+        <header className="bg-card border-b border-border px-4 md:px-6 py-3 hidden md:flex items-center justify-between sticky top-0 z-10">
           <div>
             <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">{adminArea === "dashboard" ? "Panel de control" : areas.find(a => a.id === adminArea)?.label}</p>
             <h1 className="font-serif text-xl text-foreground leading-tight">
@@ -875,7 +882,6 @@ export default function AdminDashboard({
 
         </main>
       </div>
-      </div>
-    </div>
+    </DashboardLayout>
   );
 }
