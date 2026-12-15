@@ -7,6 +7,7 @@ import {
   AlertTriangle,
   CheckCircle2,
   ChevronDown,
+  ChevronLeft,
   ChevronRight,
   ClipboardList,
   Search,
@@ -23,6 +24,36 @@ import { nextClinicalId, useClinicalLocalStore } from "../hooks/useClinicalLocal
 import ProtocolosModal from "./ProtocolosModal";
 import ClinicalEventModal, { type ClinicalEditTarget } from "./ClinicalEventModal";
 import AnimalExpandedDetail, { getHealthBadge, getLatestPeso } from "./AnimalExpandedDetail";
+
+const PAGE_SIZE = 20;
+
+type PageToken = number | "ellipsis";
+
+function getPageTokens(current: number, total: number): PageToken[] {
+  if (total <= 7) {
+    return Array.from({ length: total }, (_, index) => index + 1);
+  }
+  const pages = new Set<number>([1, total, current, current - 1, current + 1]);
+  if (current <= 3) {
+    pages.add(2);
+    pages.add(3);
+    pages.add(4);
+  }
+  if (current >= total - 2) {
+    pages.add(total - 3);
+    pages.add(total - 2);
+    pages.add(total - 1);
+  }
+  const sorted = [...pages]
+    .filter((value) => value >= 1 && value <= total)
+    .sort((a, b) => a - b);
+  const tokens: PageToken[] = [];
+  sorted.forEach((value, index) => {
+    if (index > 0 && value - sorted[index - 1] > 1) tokens.push("ellipsis");
+    tokens.push(value);
+  });
+  return tokens;
+}
 
 interface HistorialClinicoProps {
   userNombre: string;
@@ -59,6 +90,7 @@ export default function HistorialClinico({
   const [filterSexo, setFilterSexo] = useState("todos");
   const [filterEstado, setFilterEstado] = useState<"activos" | "egresados" | "todos">("activos");
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
 
   const [showProtocolos, setShowProtocolos] = useState(false);
   const [eventModalMode, setEventModalMode] = useState<EventoTipo | null>(null);
@@ -104,6 +136,34 @@ export default function HistorialClinico({
       );
     });
   }, [animales, search, filterEtapa, filterSexo, filterEstado]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredAnimales.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const paginatedAnimales = useMemo(
+    () =>
+      filteredAnimales.slice(
+        (safePage - 1) * PAGE_SIZE,
+        safePage * PAGE_SIZE
+      ),
+    [filteredAnimales, safePage]
+  );
+  const firstItem = filteredAnimales.length === 0 ? 0 : (safePage - 1) * PAGE_SIZE + 1;
+  const lastItem = Math.min(safePage * PAGE_SIZE, filteredAnimales.length);
+  const pageTokens = getPageTokens(safePage, totalPages);
+
+  useEffect(() => {
+    if (page !== safePage) setPage(safePage);
+  }, [page, safePage]);
+
+  function resetPagination() {
+    setPage(1);
+    setExpandedId(null);
+  }
+
+  function handlePageChange(nextPage: number) {
+    setPage(nextPage);
+    setExpandedId(null);
+  }
 
   function openExit(t: Ternero) {
     setExitSuccess(null);
@@ -186,7 +246,10 @@ export default function HistorialClinico({
             <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <input
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                resetPagination();
+              }}
               placeholder="Buscar por caravana, SENASA, botón RFID o vaca madre..."
               aria-label="Buscar animal"
               className="w-full pl-9 pr-3 py-2 text-sm rounded-xl border border-border bg-background focus:outline-none focus:ring-2 focus:ring-primary/25"
@@ -196,7 +259,10 @@ export default function HistorialClinico({
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             <select
               value={filterEstado}
-              onChange={(e) => setFilterEstado(e.target.value as "activos" | "egresados" | "todos")}
+              onChange={(e) => {
+                setFilterEstado(e.target.value as "activos" | "egresados" | "todos");
+                resetPagination();
+              }}
               aria-label="Filtrar por estado"
               className="px-3 py-2 bg-background border border-border rounded-xl text-xs font-medium text-foreground"
             >
@@ -207,7 +273,10 @@ export default function HistorialClinico({
 
             <select
               value={filterEtapa}
-              onChange={(e) => setFilterEtapa(e.target.value)}
+              onChange={(e) => {
+                setFilterEtapa(e.target.value);
+                resetPagination();
+              }}
               aria-label="Filtrar por etapa"
               className="px-3 py-2 bg-background border border-border rounded-xl text-xs font-medium text-foreground"
             >
@@ -222,7 +291,10 @@ export default function HistorialClinico({
 
             <select
               value={filterSexo}
-              onChange={(e) => setFilterSexo(e.target.value)}
+              onChange={(e) => {
+                setFilterSexo(e.target.value);
+                resetPagination();
+              }}
               aria-label="Filtrar por sexo"
               className="px-3 py-2 bg-background border border-border rounded-xl text-xs font-medium text-foreground"
             >
@@ -265,7 +337,7 @@ export default function HistorialClinico({
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
-                    {filteredAnimales.map((t) => {
+                    {paginatedAnimales.map((t) => {
                       const isExpanded = expandedId === t.id;
                       const clinica = store.getClinica(t.id);
                       const health = getHealthBadge(clinica.evaluaciones);
@@ -315,7 +387,7 @@ export default function HistorialClinico({
 
             /* ── Mobile Cards (360px friendly) ── */
             <div className="space-y-3">
-              {filteredAnimales.map((t) => {
+              {paginatedAnimales.map((t) => {
                 const isExpanded = expandedId === t.id;
                 const clinica = store.getClinica(t.id);
                 const health = getHealthBadge(clinica.evaluaciones);
@@ -335,7 +407,7 @@ export default function HistorialClinico({
                           <span className="font-semibold text-sm text-foreground">
                             {t.caravana ? formatAnimalId(t.caravana) : formatAnimalId(t.senasaId)}
                           </span>
-                          <StatusPill status={t.estadoPreparto} />
+                          <StatusPill estado={t.estadoPreparto} />
                         </div>
                         <p className="font-mono text-xs text-muted-foreground truncate">
                           SENASA: {t.senasaId || "—"} · {t.sexo === "M" ? "Macho" : "Hembra"}
@@ -386,6 +458,63 @@ export default function HistorialClinico({
               })}
             </div>
             )}
+
+            <nav
+              aria-label="Paginación de animales"
+              className="flex flex-col items-center justify-between gap-3 pt-1 sm:flex-row"
+            >
+              <p className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground">
+                Mostrando {firstItem}–{lastItem} de {filteredAnimales.length}
+              </p>
+              <div className="flex flex-wrap items-center justify-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => handlePageChange(safePage - 1)}
+                  disabled={safePage === 1}
+                  aria-label="Página anterior"
+                  className="inline-flex h-8 items-center justify-center gap-1 rounded-lg border border-border bg-card px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <ChevronLeft size={14} />
+                  <span className="hidden sm:inline">Anterior</span>
+                </button>
+                {pageTokens.map((token, index) =>
+                  token === "ellipsis" ? (
+                    <span
+                      key={`ellipsis-${index}`}
+                      aria-hidden="true"
+                      className="flex h-8 w-8 items-center justify-center text-xs text-muted-foreground"
+                    >
+                      …
+                    </span>
+                  ) : (
+                    <button
+                      key={token}
+                      type="button"
+                      onClick={() => handlePageChange(token)}
+                      aria-label={`Ir a la página ${token}`}
+                      aria-current={token === safePage ? "page" : undefined}
+                      className={`inline-flex h-8 min-w-8 items-center justify-center rounded-lg border px-2 text-xs font-semibold transition-colors ${
+                        token === safePage
+                          ? "border-primary bg-primary text-primary-foreground"
+                          : "border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground"
+                      }`}
+                    >
+                      {token}
+                    </button>
+                  )
+                )}
+                <button
+                  type="button"
+                  onClick={() => handlePageChange(safePage + 1)}
+                  disabled={safePage === totalPages}
+                  aria-label="Página siguiente"
+                  className="inline-flex h-8 items-center justify-center gap-1 rounded-lg border border-border bg-card px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <span className="hidden sm:inline">Siguiente</span>
+                  <ChevronRight size={14} />
+                </button>
+              </div>
+            </nav>
           </>
         )}
       </div>
@@ -526,7 +655,7 @@ function FragmentRow({
         </td>
         <td className="px-4 py-3">
           <div className="flex flex-col items-start gap-1">
-            <StatusPill status={ternero.estadoPreparto} />
+            <StatusPill estado={ternero.estadoPreparto} />
             {ternero.estadoPreparto === "INGRESADO" && (
               readiness ? (
                 <span

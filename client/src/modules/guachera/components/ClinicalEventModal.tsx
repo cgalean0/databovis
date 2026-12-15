@@ -52,26 +52,47 @@ interface ProtocolMedDraft {
   observaciones?: string;
 }
 
+function padDatePart(value: number): string {
+  return String(value).padStart(2, "0");
+}
+
+function formatLocalDateInput(d: Date): string {
+  return `${d.getFullYear()}-${padDatePart(d.getMonth() + 1)}-${padDatePart(d.getDate())}`;
+}
+
+function parseLocalDateInput(value: string): Date | null {
+  if (!value) return null;
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (match) {
+    const d = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+    return Number.isNaN(d.getTime()) ? null : d;
+  }
+  const d = new Date(value);
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
 function todayIsoDate(): string {
-  return new Date().toISOString().slice(0, 10);
+  return formatLocalDateInput(new Date());
 }
 
 function addDaysIsoDate(baseDate: string, days?: number): string {
   if (!days || days < 1) return "";
-  const d = new Date(baseDate);
-  if (Number.isNaN(d.getTime())) return "";
+  const d = parseLocalDateInput(baseDate);
+  if (!d) return "";
   d.setDate(d.getDate() + days);
-  return d.toISOString().slice(0, 10);
+  return formatLocalDateInput(d);
 }
 
 function toDateInput(iso?: string): string {
-  return iso ? iso.slice(0, 10) : "";
+  if (!iso) return "";
+  if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso;
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? "" : formatLocalDateInput(d);
 }
 
 function parseDateInput(value: string): string | null {
-  if (!value) return null;
-  const d = new Date(value);
-  return Number.isNaN(d.getTime()) ? null : d.toISOString();
+  const d = parseLocalDateInput(value);
+  return d ? d.toISOString() : null;
 }
 
 const FRECUENCIAS_TRATAMIENTO = ["c/24h", "c/12h", "c/8h", "c/48h", "dosis única"];
@@ -295,7 +316,7 @@ export default function ClinicalEventModal({
           via: m.via,
           frecuencia: m.frecuencia,
           fechaInicio: startIso,
-          fechaFin: endDate ? new Date(endDate).toISOString() : undefined,
+          fechaFin: endDate ? parseDateInput(endDate) ?? undefined : undefined,
           motivo: protocolMotivo.trim() || prot.patologia,
           responsable: userNombre,
           observaciones: [m.observaciones, protocolObs.trim()].filter(Boolean).join(" — ") || undefined,

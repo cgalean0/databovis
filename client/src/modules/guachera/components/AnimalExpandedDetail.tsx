@@ -293,7 +293,7 @@ export default function AnimalExpandedDetail({
             <h3 className="font-serif font-bold text-lg text-foreground">
               {ternero.caravana ? formatAnimalId(ternero.caravana) : formatAnimalId(ternero.senasaId)}
             </h3>
-            <StatusPill status={ternero.estadoPreparto} />
+            <StatusPill estado={ternero.estadoPreparto} />
             {ternero.etapaActual && <StageBadge etapa={ternero.etapaActual} />}
             <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-mono font-semibold border ${health.cls}`}>
               <span className={`w-1.5 h-1.5 rounded-full ${health.dot}`} />

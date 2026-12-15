@@ -91,15 +91,26 @@ export default function App() {
   // function brought last time so repeated refreshes do not duplicate them.
   async function refreshGuachera() {
     try {
-      const calves = await listCalves("EN_GUACHERA");
-      const ordered = [...calves].sort((a, b) =>
+      const [activeCalves, exitedCalves] = await Promise.all([
+        listCalves("EN_GUACHERA"),
+        listCalves("EGRESADO_TRANSICION"),
+      ]);
+      const orderedActive = [...activeCalves].sort((a, b) =>
+        (a.admittedAt ?? "").localeCompare(b.admittedAt ?? "")
+      );
+      const orderedExited = [...exitedCalves].sort((a, b) =>
         (a.admittedAt ?? "").localeCompare(b.admittedAt ?? "")
       );
       setServerTerneros((prev) => [
         ...prev.filter(
-          (t) => !(t.estadoPreparto === "INGRESADO" && isBackendId(t.id))
+          (t) =>
+            !(
+              (t.estadoPreparto === "INGRESADO" || t.estadoPreparto === "EGRESADO") &&
+              isBackendId(t.id)
+            )
         ),
-        ...ordered.map((c) => toTerneroFromCalf(c)),
+        ...orderedActive.map((c) => toTerneroFromCalf(c)),
+        ...orderedExited.map((c) => toTerneroFromCalf(c)),
       ]);
     } catch {
       // Keep current state if backend is unavailable.

@@ -46,8 +46,10 @@
   - Evidencia: alta/edición de los 4 tipos; validación de fechas vacías/inválidas y frecuencia libre editable.
 - [x] Conectar la edición de tratamientos/eventos y la actualización de resultado/fecha fin/observaciones en `AnimalExpandedDetail.tsx` y `HistorialClinico.tsx`.
   - Evidencia: edición de tratamientos, vacunas, pesajes y evaluaciones desde pestañas; cierre de modal limpia el target.
-- [ ] Reemplazar íconos emoji por `lucide-react` y verificar diseño responsive en 360 px y 1280 px.
-  - Evidencia parcial: sin emojis y responsive implementado en código (nav móvil y render exclusivo desktop/móvil); falta verificación visual manual 360/1280.
+- [x] Paginar en frontend la lista de **Animales** en páginas de 20, con controles de navegación y reinicio al cambiar búsqueda o filtros.
+  - Evidencia: `HistorialClinico.tsx` pagina `filteredAnimales` (20 por página), resetea página y detalle al cambiar búsqueda/filtros, acota la página si la lista se reduce y muestra controles accesibles en desktop y móvil. E2E Chromium/CDP 18/18: 20 filas por página sobre 301 activos, navegación a página 2/última (16), resumen `Mostrando X–Y de Z`, búsqueda/filtro resetean a página 1 y sin desborde en contenido a 360 px. `pnpm build` OK.
+- [x] Reemplazar íconos emoji por `lucide-react` y verificar diseño responsive en 360 px y 1280 px.
+  - Evidencia: sin emojis; prueba E2E en Chromium headless (53/53) sin overflow horizontal en 360 px (lista, detalle desplegado, modal de protocolos y modal de evento) ni en 1280 px.
 
 ## 5. Verificación y Cierre
 
@@ -55,5 +57,6 @@
   - Evidencia: `vite build` OK (2258 módulos, 4.79s; solo warning de chunk >500 kB).
 - [x] Ejecutar `cd server && ./mvnw test` y confirmar suite verde sin cambios en `server/`.
   - Evidencia: 56 tests, 0 failures, 0 errors (`./mvnw test`, reportes surefire actualizados 2026-12-15 17:36).
-- [ ] Probar flujo manual con `SPRING_PROFILES_ACTIVE=dev,demo`: limpieza de `GuacheraOverview`, menú **Animales**, despliegue por fila, **Egresar** (`200` y `409`), **Registrar muerte**, edición de animal en `localStorage`, protocolo de *Neumonía* y vista responsive 360 px.
-- [ ] Actualizar estado de `009` en `spec/constitution/roadmap.md` a `en revisión` / `hecha` al abrir y mergear PRs.
+- [x] Probar flujo manual con `SPRING_PROFILES_ACTIVE=dev,demo`: limpieza de `GuacheraOverview`, menú **Animales**, despliegue por fila, **Egresar** (`200` y `409`), **Registrar muerte**, edición de animal en `localStorage`, protocolo de *Neumonía* y vista responsive 360 px.
+  - Evidencia: E2E con Chromium/CDP 53/53 (2026-12-15): GuacheraOverview conserva capacidad/cola/Por Etapa-Por Semana sin Lista de Animales; filtros y búsqueda; detalle desplegado; edición local persistente; CRUD de protocolos; aplicación de Neumonía (3 tratamientos) con fechas sin corrimiento; vacuna/pesaje/evaluación/quick-eval; egreso 409 y 200; muerte en backend; responsive 360/1280 sin desborde. Correcciones aplicadas: prop `estado` de `StatusPill`, fechas locales en `ClinicalEventModal` y carga de `EGRESADO_TRANSICION` en `refreshGuachera`.
+- [ ] Actualizar estado de `009` en `spec/constitution/roadmap.md` a `en revisión` / `hecha` al abrir y mergear PRs. (Pendiente: sin PR abierto; push bloqueado por autenticación SSH y ausencia de `gh`.)

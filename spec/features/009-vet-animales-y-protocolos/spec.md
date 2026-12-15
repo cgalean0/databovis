@@ -28,6 +28,7 @@ Incluye:
   - Conservar sin cambios funcionales las tarjetas de capacidad (**Jaulas** y **Corrales**), alertas de capacidad, `GuacheraTransferQueue`, selector de vista (`Por Etapa` / `Por Semana`) y tablas de consumo por semana.
 - **Vista **Animales** (evolución de `HistorialClinico.tsx`):**
   - Reemplazar la barra lateral fija de animales por una **lista/tabla filtrable principal** que absorba los filtros de `GuacheraOverview` (etapa, sexo) más filtro de estado (activos en Guachera vs. histórico con egresados) y búsqueda por `caravana`, `botonIdentificatorio`, `senasaId` y `vacaMadre`.
+  - **Paginación en frontend:** mostrar los animales filtrados en páginas de 20 elementos, con controles de navegación (anterior, siguiente y número de página), indicador `Mostrando X–Y de Z` y reinicio a la página 1 al cambiar búsqueda o filtros; los datos se siguen obteniendo del `GET /api/v1/calves` existente.
   - **Despliegue por clic en fila:** al seleccionar/hacer clic en una fila de la tabla, desplegar la ficha del animal con:
     - Resumen conciso con lo más relevante: números de identificación (`caravana`, `botonIdentificatorio`, `senasaId`), `vacaMadre`, `sexo`, `fechaIngresoGuachera` (y días en Guachera), `etapaActual`, `peso` y estado de egreso (`readyForExit`).
     - **Acciones conectadas al backend** (visibles y operativas para animales activos en Guachera):
@@ -117,6 +118,7 @@ En ausencia de datos previos en `localStorage`, el sistema precarga un protocolo
 | AC-10 | Al registrar un tratamiento eligiendo una patología con protocolo definido, todos los medicamentos del conjunto quedan contemplados y se registran en el historial del animal bajo esa patología. | Prueba manual |
 | AC-11 | La vista **Animales** y su detalle desplegable son usables sin desborde horizontal en viewport móvil de 360 px y en desktop. | Prueba manual responsive (360 px y 1280 px) |
 | AC-12 | `pnpm build` pasa sin errores y no se introducen cambios en `server/`. | Ejecución local de `pnpm build` |
+| AC-13 | La lista **Animales** se pagina en frontend con 20 animales por página, muestra navegación entre páginas y resumen `Mostrando X–Y de Z`, y vuelve a la página 1 al cambiar búsqueda o filtros. | Prueba manual/E2E con más de 20 animales |
 
 ## Contrato de API
 
