@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -32,6 +33,7 @@ import com.databovis.gbovi.animals.internal.dtos.DeathRequest;
 import com.databovis.gbovi.animals.internal.dtos.ExitRequest;
 import com.databovis.gbovi.animals.internal.dtos.ReadyRequest;
 import com.databovis.gbovi.animals.internal.enums.BirthType;
+import com.databovis.gbovi.animals.internal.enums.DeathCategory;
 import com.databovis.gbovi.animals.internal.enums.GeneralState;
 import com.databovis.gbovi.animals.internal.enums.MucousColor;
 import com.databovis.gbovi.animals.internal.enums.SuctionReflex;
@@ -96,7 +98,7 @@ class CalfServiceTest {
 		CalfResponse dead = service.register(request("AR001A0001"));
 		clock.set(REGISTERED_AT.plusHours(1));
 		service.die(dead.id(),
-				new DeathRequest(REGISTERED_AT.plusMinutes(30), "Neumonía", "partero@campo.com"));
+				new DeathRequest(REGISTERED_AT.plusMinutes(30), DeathCategory.NEUMONIA_RESPIRATORIA, "Cuadro agudo", "partero@campo.com"));
 
 		CalfResponse again = service.register(request("AR001A0001"));
 
@@ -163,7 +165,7 @@ class CalfServiceTest {
 		CalfResponse created = service.register(request("AR001A0001"));
 		clock.set(REGISTERED_AT.plusHours(1));
 		service.die(created.id(),
-				new DeathRequest(REGISTERED_AT.plusMinutes(30), "Neumonía", "partero@campo.com"));
+				new DeathRequest(REGISTERED_AT.plusMinutes(30), DeathCategory.NEUMONIA_RESPIRATORIA, "Cuadro agudo", "partero@campo.com"));
 
 		assertThrows(InvalidTransitionException.class,
 				() -> service.markReady(created.id(), new ReadyRequest("partero@campo.com")));
@@ -216,12 +218,28 @@ class CalfServiceTest {
 		clock.set(REGISTERED_AT.plusHours(1));
 
 		CalfResponse response = service.die(created.id(),
-				new DeathRequest(REGISTERED_AT.plusMinutes(30), "Neumonía", "partero@campo.com"));
+				new DeathRequest(REGISTERED_AT.plusMinutes(30), DeathCategory.NEUMONIA_RESPIRATORIA, "Cuadro agudo", "partero@campo.com"));
 
 		assertEquals(CalfStatus.MUERTO, response.status());
-		assertEquals("Neumonía", response.deathCause());
+		assertEquals(DeathCategory.NEUMONIA_RESPIRATORIA, response.deathCategory());
+		assertEquals("Cuadro agudo", response.deathDetail());
 		assertEquals(REGISTERED_AT.plusMinutes(30), response.deathAt());
 		assertEquals(CalfEventType.DIED, response.events().get(1).type());
+		assertEquals("Neumonía / respiratoria — Cuadro agudo", response.events().get(1).detail());
+	}
+
+	@Test
+	void die_concreteCategoryAllowsEmptyDetailAndNormalizesBlankToNull() {
+		CalfResponse created = service.register(request("AR001A0001"));
+		clock.set(REGISTERED_AT.plusHours(1));
+
+		CalfResponse response = service.die(created.id(),
+				new DeathRequest(REGISTERED_AT.plusMinutes(30), DeathCategory.MUERTE_NATURAL, "   ", "partero@campo.com"));
+
+		assertEquals(CalfStatus.MUERTO, response.status());
+		assertEquals(DeathCategory.MUERTE_NATURAL, response.deathCategory());
+		assertNull(response.deathDetail());
+		assertEquals("Muerte natural", response.events().get(1).detail());
 	}
 
 	@Test
@@ -230,7 +248,7 @@ class CalfServiceTest {
 
 		assertThrows(InvalidDateException.class,
 				() -> service.die(created.id(),
-						new DeathRequest(REGISTERED_AT.plusDays(1), "Neumonía", "partero@campo.com")));
+						new DeathRequest(REGISTERED_AT.plusDays(1), DeathCategory.NEUMONIA_RESPIRATORIA, null, "partero@campo.com")));
 	}
 
 	@Test
@@ -239,7 +257,7 @@ class CalfServiceTest {
 
 		assertThrows(InvalidDateException.class,
 				() -> service.die(created.id(),
-						new DeathRequest(BIRTH.minusHours(1), "Neumonía", "partero@campo.com")));
+						new DeathRequest(BIRTH.minusHours(1), DeathCategory.NEUMONIA_RESPIRATORIA, null, "partero@campo.com")));
 	}
 
 	@Test
@@ -268,7 +286,7 @@ class CalfServiceTest {
 		CalfResponse created = admitted("AR001A0001");
 		clock.set(REGISTERED_AT.plusDays(1));
 		service.die(created.id(),
-				new DeathRequest(REGISTERED_AT.plusHours(3), "Neumonía", "partero@campo.com"));
+				new DeathRequest(REGISTERED_AT.plusHours(3), DeathCategory.NEUMONIA_RESPIRATORIA, null, "partero@campo.com"));
 
 		assertThrows(InvalidTransitionException.class,
 				() -> service.exit(created.id(), new ExitRequest(null, "vet@campo.com")));

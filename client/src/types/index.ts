@@ -8,11 +8,13 @@ export type {
   EtapaGuacheraHembra,
   EtapaGuacheraMacho,
   EtapaGuachera,
+  CausaMuerte,
   CambioEtapa,
   Usuario,
   Ternero,
   View,
 } from "./ternero";
+export { CAUSAS_MUERTE } from "./ternero";
 
 export type {
   RegistroLeche,

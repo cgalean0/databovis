@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { CAUSAS_MUERTE, type CausaMuerte } from "../../../types/ternero";
 
 interface DeathTernero {
   id: string;
@@ -10,7 +11,7 @@ interface DeathFormModalProps {
   ternero: DeathTernero;
   saving: boolean;
   error: string | null;
-  onConfirm: (at: string, cause: string) => void;
+  onConfirm: (at: string, category: CausaMuerte, detail?: string) => void;
   onCancel: () => void;
 }
 
@@ -30,7 +31,7 @@ export default function DeathFormModal({
   onConfirm,
   onCancel,
 }: DeathFormModalProps) {
-  // One snapshot: date and hour must describe the same instant.
+  // Mismo instante inicial para fecha y hora.
   const [inicial] = useState(() => {
     const now = new Date();
     return {
@@ -41,22 +42,29 @@ export default function DeathFormModal({
 
   const [fecha, setFecha] = useState(inicial.fecha);
   const [hora, setHora] = useState(inicial.hora);
-  const [causa, setCausa] = useState("");
+  const [categoria, setCategoria] = useState<CausaMuerte | "">("");
+  const [detalle, setDetalle] = useState("");
   const [localError, setLocalError] = useState<string | null>(null);
+
+  const detalleObligatorio = categoria === "OTRA";
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const at = `${fecha}T${hora}:00`;
 
-    // The backend owns every time rule; the form only rejects what the browser
-    // cannot: a cause made of blanks passes `required`.
-    if (!causa.trim()) {
-      setLocalError("La causa es obligatoria.");
+    if (!categoria) {
+      setLocalError("Seleccioná una causa de muerte.");
+      return;
+    }
+
+    const detalleLimpio = detalle.trim();
+    if (detalleObligatorio && !detalleLimpio) {
+      setLocalError("El texto explicativo es obligatorio cuando la categoría es Otra.");
       return;
     }
 
     setLocalError(null);
-    onConfirm(at, causa.trim());
+    onConfirm(at, categoria, detalleLimpio || undefined);
   }
 
   return (
@@ -109,18 +117,38 @@ export default function DeathFormModal({
 
         <label className="block">
           <span className="font-mono text-xs uppercase tracking-widest text-muted-foreground">
-            Causa
+            Causa de muerte
           </span>
-          <textarea
-            value={causa}
-            onChange={(e) => setCausa(e.target.value)}
-            maxLength={200}
-            rows={3}
+          <select
+            value={categoria}
+            onChange={(e) => setCategoria(e.target.value as CausaMuerte | "")}
             className="mt-1 w-full border border-border rounded-lg px-3 py-2 text-sm bg-background"
             required
+          >
+            <option value="">Seleccioná una causa...</option>
+            {CAUSAS_MUERTE.map((c) => (
+              <option key={c.valor} value={c.valor}>
+                {c.etiqueta}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <label className="block">
+          <span className="font-mono text-xs uppercase tracking-widest text-muted-foreground">
+            Detalle explicativo ({detalleObligatorio ? "obligatorio" : "opcional"})
+          </span>
+          <textarea
+            value={detalle}
+            onChange={(e) => setDetalle(e.target.value)}
+            maxLength={200}
+            rows={3}
+            placeholder="Ej.: Cuadro respiratorio que derivó en falla cardíaca..."
+            className="mt-1 w-full border border-border rounded-lg px-3 py-2 text-sm bg-background"
+            required={detalleObligatorio}
           />
           <span className="block text-right text-xs text-muted-foreground">
-            {causa.length}/200
+            {detalle.length}/200
           </span>
         </label>
 

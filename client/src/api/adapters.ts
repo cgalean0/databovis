@@ -77,10 +77,15 @@ export function toTernero(calf: CalfSummary | CalfResponse): Ternero {
     dificultadesPararse: "",
     estadoPreparto,
     readyByPartero: calf.readyByPartero ?? false,
-    fechaIngresoGuachera: enGuachera || egresado ? calf.admittedAt ?? undefined : undefined,
+    // Conserva la fecha de ingreso aunque el ternero haya muerto después,
+    // para poder distinguir si murió en Pre-parto o en Guachera.
+    fechaIngresoGuachera: calf.admittedAt ?? undefined,
     fechaEgreso: egresado ? detail?.exitedAt ?? undefined : undefined,
     etapaActual: enGuachera ? (calf.sex === "H" ? "JAULAS" : "RECIBIDOR") : undefined,
     creadoPor: "",
     fechaCreacion: detail?.createdAt ?? calf.birthDateTime,
+    fechaMuerte: detail?.deathAt ?? undefined,
+    causaMuerte: detail?.deathCategory ?? undefined,
+    detalleMuerte: detail?.deathDetail ?? undefined,
   };
 }

@@ -11,7 +11,7 @@ import type {
   Rol,
   RegistroLeche,
 } from "../../types";
-import RoleSwitcher from "../components/RoleSwitcher";
+import DashboardLayout from "../components/DashboardLayout";
 import { usePrePartoState } from "../../modules/preparto/hooks/usePrePartoState";
 
 // Guachera module
@@ -162,53 +162,66 @@ export default function VetDashboard({
     { id: "reportes" as const, label: "Reportes", icon: FileText, count: null, coming: true },
   ];
 
-  return (
-    <div className="h-screen bg-background font-sans flex flex-col">
-      <RoleSwitcher active="VETERINARIO" onChange={onSwitchRole} />
-      <div className="flex-1 min-h-0 flex flex-col md:flex-row">
-      {/* Sidebar */}
-      <aside className="hidden md:flex w-56 flex-shrink-0 bg-[#1A3010] h-full sticky top-0 self-start flex-col min-h-0">
-        <div className="px-4 py-5 border-b border-white/10 flex-shrink-0">
-            <p className="font-serif text-lg text-white/90 leading-none">Databovis</p>
-          <p className="font-mono text-xs tracking-widest text-white/40 uppercase mt-1">Campo "La Mascota"</p>
-        </div>
-
-        {/* Navigation */}
-        <nav className="flex-1 overflow-y-auto min-h-0 p-3 space-y-0.5">
-          {vetAreas.map(({ id, label, icon: Icon, count, coming }) => (
-            <button
-              key={id}
-              onClick={() => !coming && setVetArea(id)}
-              disabled={coming}
-              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all ${
-                coming
-                  ? "text-white/30 cursor-not-allowed"
-                  : vetArea === id
-                    ? "bg-accent/20 text-accent-foreground shadow-sm"
-                    : "text-white/60 hover:text-white/90 hover:bg-white/5"
-              }`}
-            >
-              <Icon size={16} />
-              <span className="flex-1 text-left">{label}</span>
-              {count !== null && (
-                <span className={`text-xs font-mono font-bold ${coming ? "text-white/20" : "text-white/50"}`}>{count}</span>
-              )}
-              {coming && (
-                <span className="text-[10px] font-mono tracking-widest text-amber-600/60 uppercase">Pronto</span>
-              )}
-            </button>
-          ))}
-        </nav>
-
-        {/* Logout — fixed at very bottom */}
-        <div className="px-4 py-3.5 border-t border-white/10 flex-shrink-0">
-          <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-white/5">
-            <ShieldCheck size={13} className="text-white/50" />
-            <span className="text-xs text-white/70">{currentUser?.nombre}</span>
+  const renderNavigation = (closeMenu: () => void) => (
+    <>
+      {/* Navigation */}
+      <nav className="flex-1 overflow-y-auto min-h-0 p-3 space-y-0.5">
+        <p className="font-mono text-[11px] tracking-widest text-white/30 uppercase mb-1.5 px-3">Panel Veterinario</p>
+        {vetAreas.map(({ id, label, icon: Icon, count, coming }) => (
+          <button
+            key={id}
+            aria-current={vetArea === id ? "page" : undefined}
+            onClick={() => {
+              closeMenu();
+              setVetArea(id);
+            }}
+            disabled={coming}
+            className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all ${
+              coming
+                ? "text-white/30 cursor-not-allowed"
+                : vetArea === id
+                  ? "bg-accent/20 text-accent-foreground shadow-sm"
+                  : "text-white/60 hover:text-white/90 hover:bg-white/5"
+            }`}
+          >
+            <Icon size={16} />
+            <span className="flex-1 text-left">{label}</span>
+            {count !== null && (
+              <span className={`text-xs font-mono font-bold ${coming ? "text-white/20" : "text-white/50"}`}>{count}</span>
+            )}
+            {coming && (
+              <span className="text-[10px] font-mono tracking-widest text-amber-600/60 uppercase">Pronto</span>
+            )}
+          </button>
+        ))}
+      </nav>
+      {/* Quick info — fixed */}
+      <div className="px-4 py-3 border-t border-white/10 flex-shrink-0">
+        <p className="font-mono text-[11px] tracking-widest text-white/30 uppercase mb-2 px-1">Próximos Ingresos</p>
+        <div className="space-y-1.5 px-1">
+          <div className="flex items-center justify-between">
+            <span className="text-xs text-white/50">Ya en guachera</span>
+            <span className="text-sm font-bold text-blue-400 font-mono">{ingresados.length}</span>
           </div>
         </div>
-      </aside>
+      </div>
+      {/* Logout — fixed at very bottom */}
+      <div className="px-4 py-3.5 border-t border-white/10 flex-shrink-0">
+        <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-white/5">
+          <ShieldCheck size={13} className="text-white/50" />
+          <span className="text-xs text-white/70">{currentUser?.nombre}</span>
+        </div>
+      </div>
+    </>
+  );
 
+  return (
+    <DashboardLayout
+      role="VETERINARIO"
+      menuLabel="veterinaria"
+      onSwitchRole={onSwitchRole}
+      renderNavigation={renderNavigation}
+    >
       {/* Main content */}
       <div className="flex-1 min-w-0 flex flex-col min-h-0">
         {/* Mobile navigation */}
@@ -364,7 +377,6 @@ export default function VetDashboard({
         </main>
         )}
       </div>
-      </div>
-    </div>
+    </DashboardLayout>
   );
 }

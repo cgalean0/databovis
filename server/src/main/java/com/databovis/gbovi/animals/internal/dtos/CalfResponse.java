@@ -8,6 +8,7 @@ import java.util.UUID;
 
 import com.databovis.gbovi.animals.CalfStatus;
 import com.databovis.gbovi.animals.internal.enums.BirthType;
+import com.databovis.gbovi.animals.internal.enums.DeathCategory;
 import com.databovis.gbovi.animals.internal.enums.GeneralState;
 import com.databovis.gbovi.animals.internal.enums.MucousColor;
 import com.databovis.gbovi.animals.internal.enums.SuctionReflex;
@@ -85,7 +86,9 @@ public record CalfResponse(
 
 		LocalDateTime deathAt,
 
-		String deathCause,
+		DeathCategory deathCategory,
+
+		String deathDetail,
 
 		LocalDateTime createdAt,
 

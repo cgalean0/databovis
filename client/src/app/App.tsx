@@ -8,6 +8,7 @@ import { isBackendId } from "../utils/ids";
 
 // Shared types
 import type {
+  CausaMuerte,
   Ternero,
   PesosGuachera,
 } from "../types";
@@ -157,14 +158,16 @@ export default function App() {
   async function handleRegisterDeath(
     id: string,
     at: string,
-    cause: string
+    category: CausaMuerte,
+    detail?: string
   ): Promise<boolean> {
     setSavingDeath(true);
     setDeathError(null);
     try {
       await registerDeath(id, {
         at,
-        cause,
+        category,
+        ...(detail ? { detail } : {}),
         performedBy: currentUser?.email ?? "",
       });
       await Promise.all([refreshPreparto(), refreshGuachera()]);
@@ -187,9 +190,9 @@ export default function App() {
     setDeathTarget(t);
   }
 
-  async function confirmDeath(at: string, cause: string) {
+  async function confirmDeath(at: string, category: CausaMuerte, detail?: string) {
     if (!deathTarget) return;
-    const saved = await handleRegisterDeath(deathTarget.id, at, cause);
+    const saved = await handleRegisterDeath(deathTarget.id, at, category, detail);
     if (saved) setDeathTarget(null);
   }
 
