@@ -25,7 +25,7 @@ import ProtocolosModal from "./ProtocolosModal";
 import ClinicalEventModal, { type ClinicalEditTarget } from "./ClinicalEventModal";
 import AnimalExpandedDetail, { getHealthBadge, getLatestPeso } from "./AnimalExpandedDetail";
 
-const PAGE_SIZE = 20;
+const PAGE_SIZE = 10;
 
 type PageToken = number | "ellipsis";
 
@@ -212,9 +212,6 @@ export default function HistorialClinico({
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
             <h2 className="font-serif text-xl text-foreground">Animales en Guachera</h2>
-            <p className="text-xs text-muted-foreground mt-0.5 font-mono">
-              {activosCount} activos · {animales.length} en total · clic en una fila para desplegar detalle
-            </p>
           </div>
           <button
             type="button"
@@ -250,7 +247,7 @@ export default function HistorialClinico({
                 setSearch(e.target.value);
                 resetPagination();
               }}
-              placeholder="Buscar por caravana, SENASA, botón RFID o vaca madre..."
+              placeholder="Buscar por caravana, botón RFID o Número de vaca madre..."
               aria-label="Buscar animal"
               className="w-full pl-9 pr-3 py-2 text-sm rounded-xl border border-border bg-background focus:outline-none focus:ring-2 focus:ring-primary/25"
             />
@@ -410,7 +407,7 @@ export default function HistorialClinico({
                           <StatusPill estado={t.estadoPreparto} />
                         </div>
                         <p className="font-mono text-xs text-muted-foreground truncate">
-                          SENASA: {t.senasaId || "—"} · {t.sexo === "M" ? "Macho" : "Hembra"}
+                          Botón: {t.senasaId || "—"} · {t.sexo === "M" ? "Macho" : "Hembra"}
                           {peso ? ` · ${peso} kg` : ""}
                         </p>
                         <div className="flex flex-wrap items-center gap-2 pt-0.5">
@@ -624,10 +621,10 @@ function FragmentRow({
             <span className={`w-2.5 h-2.5 rounded-full flex-shrink-0 ${healthDot}`} />
             <div>
               <p className="font-semibold text-foreground text-sm">
-                {ternero.caravana ? formatAnimalId(ternero.caravana) : formatAnimalId(ternero.senasaId)}
+                Car: {ternero.caravana ? formatAnimalId(ternero.caravana) : formatAnimalId(ternero.senasaId)}
               </p>
               <p className="font-mono text-xs text-muted-foreground">
-                SENASA: {ternero.senasaId || "—"} · Madre: {ternero.vacaMadre ? formatAnimalId(ternero.vacaMadre) : "—"}
+                Btn: 03201-{ternero.senasaId || "—"}
               </p>
             </div>
           </div>

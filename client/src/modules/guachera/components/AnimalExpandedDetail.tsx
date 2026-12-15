@@ -302,35 +302,21 @@ export default function AnimalExpandedDetail({
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
-            <SummaryField label="SENASA (solo lectura)" value={ternero.senasaId || "—"} mono />
-            <SummaryField label="Caravana" value={ternero.caravana ? formatAnimalId(ternero.caravana) : "—"} mono />
-            <SummaryField label="Botón RFID" value={ternero.botonIdentificatorio || "—"} mono />
-            <SummaryField label="Vaca Madre" value={ternero.vacaMadre ? formatAnimalId(ternero.vacaMadre) : "—"} mono />
+            <SummaryField label="Nro. Madre" value={ternero.vacaMadre ? formatAnimalId(ternero.vacaMadre) : "—"} mono />
             <SummaryField label="Sexo" value={ternero.sexo === "M" ? "Macho" : "Hembra"} />
             <SummaryField
               label="Ingreso Guachera"
               value={
                 ternero.fechaIngresoGuachera
-                  ? `${fmtDate(ternero.fechaIngresoGuachera)} (${diasEnGuachera(ternero.fechaIngresoGuachera)}d · S${getSemanaActual(ternero.fechaIngresoGuachera)})`
+                  ? `${fmtDate(ternero.fechaIngresoGuachera)}`
                   : "—"
               }
             />
             <SummaryField
-              label="Peso / GDP"
-              value={`${latestPeso ? `${latestPeso} kg` : "—"} · ${calcGdp(data.pesajes)}`}
+              label="Peso"
+              value={`${latestPeso ? `${latestPeso} kg` : "—"}`}
             />
-            <SummaryField
-              label="Egreso"
-              value={
-                ternero.estadoPreparto === "EGRESADO"
-                  ? `Egresado ${ternero.fechaEgreso ? fmtDate(ternero.fechaEgreso) : ""}`.trim()
-                  : readiness
-                    ? `${readiness.readyForExit ? "Listo para egreso" : "En espera"} (${readiness.days}d)`
-                    : readinessLoading
-                      ? "Consultando..."
-                      : "—"
-              }
-            />
+
           </div>
         </div>
 
