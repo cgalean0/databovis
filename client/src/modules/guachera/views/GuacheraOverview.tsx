@@ -26,7 +26,7 @@ interface GuacheraOverviewProps {
   setOverviewFilterEtapa: (v: string) => void;
   overviewFilterSexo: string;
   setOverviewFilterSexo: (v: string) => void;
-  setGuacheraView: (v: "panel" | "gestion-etapas" | "litros" | "stock" | "exportar" | "farmacia") => void;
+  setGuacheraView: (v: "panel" | "gestion-etapas" | "litros" | "exportar") => void;
   // Egreso de Guachera (feature 005) — optional so other callers keep working.
   exitReadiness?: Record<string, ExitReadiness>;
   exitReadinessLoading?: boolean;
