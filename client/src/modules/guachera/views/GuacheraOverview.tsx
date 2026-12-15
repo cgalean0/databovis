@@ -1,11 +1,14 @@
+import { useState } from "react";
 import {
-  RefreshCw, Droplets, BarChart2, Download, Activity, AlertTriangle,
+  RefreshCw, Droplets, BarChart2, Download, Activity, CheckCircle2, AlertTriangle, LogOut,
 } from "lucide-react";
 import type { Ternero } from "../../../types";
 import { diasEnGuachera } from "../../../utils/dates";
 import { STAGE_META, getSemanaActual } from "../../../utils/stages";
 import { CONSUMO_HEMBRAS, CONSUMO_MACHOS } from "../../../utils/consumption";
 import { StageBadge } from "../../../components/ui/display";
+import ExitDialog from "../components/ExitDialog";
+import type { ExitReadiness } from "../hooks/useGuacheraState";
 import { isBackendId } from "../../../utils/ids";
 import GuacheraTransferQueue from "./GuacheraTransferQueue";
 import { UseTransferQueueReturn } from "../hooks/useTransferQueue";
@@ -23,6 +26,15 @@ interface GuacheraOverviewProps {
   setOverviewFilterEtapa: (v: string) => void;
   overviewFilterSexo: string;
   setOverviewFilterSexo: (v: string) => void;
+  setGuacheraView: (v: "panel" | "gestion-etapas" | "litros" | "stock" | "exportar" | "farmacia") => void;
+  // Egreso de Guachera (feature 005) — optional so other callers keep working.
+  exitReadiness?: Record<string, ExitReadiness>;
+  exitReadinessLoading?: boolean;
+  exitReadinessError?: string | null;
+  exitingId?: string | null;
+  exitError?: string | null;
+  onExit?: (id: string) => Promise<boolean>;
+  onClearExitError?: () => void;
   setGuacheraView: (v: "panel" | "gestion-etapas" | "litros" | "exportar") => void;
   onRequestDeath: (t: Ternero) => void;
   transferQueue: UseTransferQueueReturn;
@@ -43,10 +55,36 @@ export default function GuacheraOverview({
   overviewFilterSexo,
   setOverviewFilterSexo,
   setGuacheraView,
+  exitReadiness = {},
+  exitReadinessLoading = false,
+  exitReadinessError = null,
+  exitingId = null,
+  exitError = null,
+  onExit = async () => false,
+  onClearExitError = () => { },
   onRequestDeath,
   transferQueue,
   currentUser
 }: GuacheraOverviewProps) {
+  // ── Egreso de Guachera (feature 005) ──────────────────────────
+  const [exitTarget, setExitTarget] = useState<Ternero | null>(null);
+  const [exitSuccess, setExitSuccess] = useState<string | null>(null);
+
+  function openExit(t: Ternero) {
+    setExitSuccess(null);
+    onClearExitError();
+    setExitTarget(t);
+  }
+
+  async function handleExit(id: string): Promise<boolean> {
+    const ok = await onExit(id);
+    if (ok) {
+      const label = exitTarget?.caravana || exitTarget?.senasaId || id;
+      setExitSuccess(`Ternero egresado: ${label}.`);
+    }
+    return ok;
+  }
+
   return (
     <div className="max-w-5xl mx-auto">
       {/* Header */}
@@ -241,6 +279,20 @@ export default function GuacheraOverview({
             );
           })()}
 
+          {/* Egreso feedback (inline, no global toasts) */}
+          {exitSuccess && (
+            <div className="mb-4 flex items-start gap-2 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 px-3 py-2 text-sm">
+              <CheckCircle2 size={15} className="mt-0.5 flex-shrink-0" />
+              <span>{exitSuccess}</span>
+            </div>
+          )}
+          {exitReadinessError && (
+            <div className="mb-4 flex items-start gap-2 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 px-3 py-2 text-sm">
+              <AlertTriangle size={15} className="mt-0.5 flex-shrink-0" />
+              <span>{exitReadinessError} El egreso sigue disponible.</span>
+            </div>
+          )}
+
           {/* Filterable animal list */}
           <div className="bg-card border border-border rounded-xl overflow-hidden">
             <div className="px-5 py-4 border-b border-border">
@@ -275,7 +327,7 @@ export default function GuacheraOverview({
               <table className="w-full text-sm">
                 <thead>
                   <tr className="bg-muted border-b border-border">
-                    {["Identificación", "Etapa", "Sexo", "Semana", "Días en Guachera", "Acciones"].map(h => (
+                    {["Identificación", "Etapa", "Sexo", "Semana", "Días en Guachera", "Egreso"].map(h => (
                       <th key={h} className="text-left px-4 py-3 font-mono text-xs font-semibold text-muted-foreground uppercase tracking-widest whitespace-nowrap">{h}</th>
                     ))}
                   </tr>
@@ -300,6 +352,39 @@ export default function GuacheraOverview({
                         <td className="px-4 py-3 font-mono text-xs text-muted-foreground">{t.fechaIngresoGuachera ? getSemanaActual(t.fechaIngresoGuachera) : "—"}</td>
                         <td className="px-4 py-3 font-mono text-xs text-muted-foreground">{t.fechaIngresoGuachera ? `${diasEnGuachera(t.fechaIngresoGuachera)}d` : "—"}</td>
                         <td className="px-4 py-3">
+                          <div className="flex flex-col gap-1.5 items-start">
+                            {(() => {
+                              const readiness = exitReadiness[t.id];
+                              if (readiness) {
+                                return (
+                                  <>
+                                    <span
+                                      className={`inline-block font-mono text-[11px] font-semibold tracking-widest px-2 py-0.5 rounded border ${
+                                        readiness.readyForExit
+                                          ? "bg-emerald-100 text-emerald-800 border-emerald-300"
+                                          : "bg-slate-100 text-slate-600 border-slate-300"
+                                      }`}
+                                    >
+                                      {readiness.readyForExit ? "Listo para egreso" : "En espera"}
+                                    </span>
+                                    <span className="font-mono text-[10px] text-muted-foreground">{readiness.days}d en Guachera</span>
+                                  </>
+                                );
+                              }
+                              if (exitReadinessLoading) {
+                                return <span className="text-xs text-muted-foreground italic">Consultando…</span>;
+                              }
+                              return <span className="text-xs text-muted-foreground italic">—</span>;
+                            })()}
+                            <button
+                              type="button"
+                              onClick={() => openExit(t)}
+                              disabled={exitingId !== null}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 bg-primary text-primary-foreground rounded-lg text-xs font-semibold hover:bg-primary/90 active:scale-[0.99] transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                            >
+                              <LogOut size={12} /> {exitingId === t.id ? "Egresando…" : "Egresar"}
+                            </button>
+                          </div>
                           {/* Only a backend calf can be given a death: a seed id would answer 404. */}
                           {isBackendId(t.id) ? (
                             <button
@@ -512,6 +597,18 @@ export default function GuacheraOverview({
             })()}
           </div>
         </>
+      )}
+
+      {exitTarget && (
+        <ExitDialog
+          ternero={exitTarget}
+          readiness={exitReadiness[exitTarget.id] ?? null}
+          submitting={exitingId !== null}
+          error={exitError}
+          onClose={() => setExitTarget(null)}
+          onConfirm={handleExit}
+          onClearError={onClearExitError}
+        />
       )}
     </div>
   );

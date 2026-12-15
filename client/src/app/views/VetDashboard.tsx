@@ -20,7 +20,7 @@ import {
   GuacheraLitros,
   GuacheraReportes,
 } from "../../modules/guachera";
-import type { UseTransferQueueReturn } from "../../modules/guachera";
+import type { UseTransferQueueReturn, ExitReadiness } from "../../modules/guachera";
 
 interface VetDashboardProps {
   currentUser: { email: string; nombre: string } | null;
@@ -85,6 +85,48 @@ interface VetDashboardProps {
   setImportedData: (v: Ternero[] | null) => void;
   importError: string | null;
   setImportError: (v: string | null) => void;
+  stock: StockItem[];
+  setStock: (v: StockItem[]) => void;
+  showNuevoStock: boolean;
+  setShowNuevoStock: (v: boolean) => void;
+  showFaltantes: boolean;
+  setShowFaltantes: (v: boolean) => void;
+  stockEditItem: StockItem | null;
+  setStockEditItem: (v: StockItem | null) => void;
+  deleteStockConfirm: string | null;
+  setDeleteStockConfirm: (v: string | null) => void;
+  productos: ProductoFarmacia[];
+  setProductos: (v: ProductoFarmacia[]) => void;
+  movimientosFarmacia: MovimientoFarmacia[];
+  setMovimientosFarmacia: (v: MovimientoFarmacia[]) => void;
+  farmaciaView: "dashboard" | "lista" | "producto";
+  setFarmaciaView: (v: "dashboard" | "lista" | "producto") => void;
+  selectedProducto: ProductoFarmacia | null;
+  setSelectedProducto: (v: ProductoFarmacia | null) => void;
+  farmaciaSearch: string;
+  setFarmaciaSearch: (v: string) => void;
+  farmaciaCategoriaFiltro: string;
+  setFarmaciaCategoriaFiltro: (v: string) => void;
+  farmaciaEstadoFiltro: string;
+  setFarmaciaEstadoFiltro: (v: string) => void;
+  showNuevoProducto: boolean;
+  setShowNuevoProducto: (v: boolean) => void;
+  showMovimiento: boolean;
+  setShowMovimiento: (v: boolean) => void;
+  showFaltantesFarmacia: boolean;
+  setShowFaltantesFarmacia: (v: boolean) => void;
+  editarProducto: ProductoFarmacia | null;
+  setEditarProducto: (v: ProductoFarmacia | null) => void;
+
+  // Egreso de Guachera (feature 005)
+  exitReadiness: Record<string, ExitReadiness>;
+  exitReadinessLoading: boolean;
+  exitReadinessError: string | null;
+  exitingId: string | null;
+  exitError: string | null;
+  onExit: (id: string) => Promise<boolean>;
+  clearExitError: () => void;
+  guacheraHistorico: Ternero[];
 }
 
 export default function VetDashboard({
@@ -142,6 +184,46 @@ export default function VetDashboard({
   setImportedData,
   importError,
   setImportError,
+  stock,
+  setStock,
+  showNuevoStock,
+  setShowNuevoStock,
+  showFaltantes,
+  setShowFaltantes,
+  stockEditItem,
+  setStockEditItem,
+  deleteStockConfirm,
+  setDeleteStockConfirm,
+  productos,
+  setProductos,
+  movimientosFarmacia,
+  setMovimientosFarmacia,
+  farmaciaView,
+  setFarmaciaView,
+  selectedProducto,
+  setSelectedProducto,
+  farmaciaSearch,
+  setFarmaciaSearch,
+  farmaciaCategoriaFiltro,
+  setFarmaciaCategoriaFiltro,
+  farmaciaEstadoFiltro,
+  setFarmaciaEstadoFiltro,
+  showNuevoProducto,
+  setShowNuevoProducto,
+  showMovimiento,
+  setShowMovimiento,
+  showFaltantesFarmacia,
+  setShowFaltantesFarmacia,
+  editarProducto,
+  setEditarProducto,
+  exitReadiness,
+  exitReadinessLoading,
+  exitReadinessError,
+  exitingId,
+  exitError,
+  onExit,
+  clearExitError,
+  guacheraHistorico,
 }: VetDashboardProps) {
   const vetAreas = [
     { id: "guachera" as const, label: "Guachera", icon: Home, count: ingresados.length },
@@ -237,7 +319,7 @@ export default function VetDashboard({
         {/* ── Full-height historial clinico (no padding, no extra scroll) ── */}
         {vetArea === "historial-clinico" ? (
           <div className="flex-1 min-h-0 flex flex-col">
-            <HistorialClinico userNombre={currentUser?.nombre ?? ""} userEmail={currentUser?.email ?? ""} ingresadosTerneros={ingresados} />
+            <HistorialClinico userNombre={currentUser?.nombre ?? ""} userEmail={currentUser?.email ?? ""} ingresadosTerneros={guacheraHistorico} />
           </div>
         ) : (
         <main className="flex-1 overflow-y-auto px-6 py-6">
@@ -260,6 +342,13 @@ export default function VetDashboard({
                   overviewFilterSexo={overviewFilterSexo}
                   setOverviewFilterSexo={setOverviewFilterSexo}
                   setGuacheraView={setGuacheraView}
+                  exitReadiness={exitReadiness}
+                  exitReadinessLoading={exitReadinessLoading}
+                  exitReadinessError={exitReadinessError}
+                  exitingId={exitingId}
+                  exitError={exitError}
+                  onExit={onExit}
+                  onClearExitError={clearExitError}
                   onRequestDeath={onRequestDeath}
                   transferQueue={transferQueue}
                   currentUser={currentUser}

@@ -42,7 +42,12 @@ const REFLEX: Record<string, ReflejoSuccion> = {
 export function toTernero(calf: CalfSummary | CalfResponse): Ternero {
   const detail = isCalfResponse(calf) ? calf : null;
   const enGuachera = calf.status === "EN_GUACHERA";
-  const estadoPreparto: EstadoPreparto = enGuachera ? "INGRESADO" : "EN_PREPARTO";
+  const egresado = calf.status === "EGRESADO_TRANSICION";
+  const estadoPreparto: EstadoPreparto = egresado
+    ? "EGRESADO"
+    : enGuachera
+      ? "INGRESADO"
+      : "EN_PREPARTO";
 
   return {
     id: calf.id,
@@ -69,7 +74,8 @@ export function toTernero(calf: CalfSummary | CalfResponse): Ternero {
     seParaNormal: detail?.stands ?? true,
     dificultadesPararse: "",
     estadoPreparto,
-    fechaIngresoGuachera: enGuachera ? calf.admittedAt ?? undefined : undefined,
+    fechaIngresoGuachera: enGuachera || egresado ? calf.admittedAt ?? undefined : undefined,
+    fechaEgreso: egresado ? detail?.exitedAt ?? undefined : undefined,
     etapaActual: enGuachera ? "RECIBIDOR" : undefined,
     creadoPor: "",
     fechaCreacion: detail?.createdAt ?? calf.birthDateTime,

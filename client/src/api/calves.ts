@@ -72,6 +72,11 @@ export interface AdmissionRequest {
   performedBy: string;
 }
 
+export interface ExitRequest {
+  at?: string;
+  performedBy: string;
+}
+
 export interface ApiError {
   message: string;
   status: number;
@@ -140,6 +145,11 @@ export function admitCalf(id: string, body: AdmissionRequest): Promise<CalfRespo
   });
 }
 
+export function exitCalf(id: string, body: ExitRequest): Promise<CalfResponse> {
+  return request<CalfResponse>(`/api/v1/calves/${encodeURIComponent(id)}/exit`, {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
 export interface DeathRequest {
   at: string;
   cause: string;

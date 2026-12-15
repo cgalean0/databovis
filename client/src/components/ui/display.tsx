@@ -23,6 +23,10 @@ export function StatusPill({ estado }: { estado: EstadoPreparto }) {
       label: "INGRESADO",
       cls: "bg-blue-100 text-blue-800 border-blue-300",
     },
+    EGRESADO: {
+      label: "EGRESADO",
+      cls: "bg-slate-100 text-slate-700 border-slate-300",
+    },
   };
   const { label, cls } = map[estado];
   return (
