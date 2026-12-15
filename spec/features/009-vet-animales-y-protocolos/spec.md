@@ -23,6 +23,7 @@ Incluye:
 
 - **Navegación en `VetDashboard.tsx`:**
   - Renombrar el ítem del menú lateral izquierdo de **Historial Clínico** a **Animales**, actualizando el encabezado superior (subtítulo y título `h1`) cuando esa área está activa.
+  - Agregar el área exclusiva **Clínica** en el menú lateral y en la navegación móvil, con su encabezado superior (`Clínica` / `Gestión de Clínica`) y una vista dedicada que por el momento contiene la gestión de protocolos terapéuticos.
 - **Limpieza de `GuacheraOverview.tsx`:**
   - Eliminar el bloque de tabla filtrable **Lista de Animales** (filtros por etapa/sexo, tabla, acciones de egreso/muerte asociadas y sus banners/diálogo si dejan de pertenecer al overview).
   - Conservar sin cambios funcionales las tarjetas de capacidad (**Jaulas** y **Corrales**), alertas de capacidad, `GuacheraTransferQueue`, selector de vista (`Por Etapa` / `Por Semana`) y tablas de consumo por semana.
@@ -42,7 +43,7 @@ Incluye:
     - Registrar nuevos eventos clínicos (`Tratamiento`, `Vacuna`, `Pesaje`, `Evaluación` y acción rápida `Evaluación sin novedades`).
     - Editar registros clínicos existentes en estado local (por ejemplo, actualizar resultado, fecha de fin, dosis u observaciones de un tratamiento).
   - **Protocolos / conjuntos de medicamentos por enfermedad (UI + estado local, alineado con RF-07):**
-    - Gestionar plantillas de protocolos asociadas a una patología (crear, editar y eliminar en estado local), definiendo nombre de enfermedad/patología (por ejemplo, `Neumonía`), prioridad clínica por defecto (`ALTA`, `MEDIA`, `BAJA`) y conjunto de medicamentos (fármaco, dosis, vía, frecuencia y duración en días).
+    - Gestionar las plantillas de protocolos desde el área exclusiva **Clínica** (no desde un botón/modal en **Animales**), pudiendo crear, editar y eliminar protocolos asociados a una patología en estado local, definiendo nombre de enfermedad/patología (por ejemplo, `Neumonía`), prioridad clínica por defecto (`ALTA`, `MEDIA`, `BAJA`) y conjunto de medicamentos (fármaco, dosis, vía, frecuencia y duración en días).
     - Al registrar un tratamiento para un animal, permitir seleccionar una patología/protocolo para precargar y contemplar automáticamente todos los medicamentos del conjunto asociado a esa enfermedad, manteniendo también la opción de carga manual de un tratamiento individual.
 - **Consistencia visual y accesibilidad:**
   - Reemplazar íconos basados en emojis en `HistorialClinico` por íconos SVG (`lucide-react`) consistentes con el resto de `VetDashboard` y `GuacheraOverview`.
@@ -114,11 +115,12 @@ En ausencia de datos previos en `localStorage`, el sistema precarga un protocolo
 | AC-06 | En el detalle desplegado de un animal activo con `isBackendId(id)`, el botón **Registrar muerte** abre `DeathFormModal` y ejecuta `POST /api/v1/calves/{id}/death`; para IDs sin respaldo de backend muestra el aviso correspondiente. | Prueba manual con backend `dev,demo` |
 | AC-07 | Desde el detalle desplegado, el usuario puede editar `caravana`, `botonIdentificatorio`, `vacaMadre`, `peso` y `etapaActual` del animal y ver reflejado el cambio en la fila y el resumen en estado local. | Prueba manual |
 | AC-08 | Desde el detalle desplegado, el usuario puede cargar nuevos eventos clínicos (tratamiento, vacuna, pesaje, evaluación, evaluación rápida) y editar tratamientos/registros existentes (por ejemplo resultado, fecha fin u observaciones). | Prueba manual |
-| AC-09 | El usuario puede crear, editar y eliminar protocolos/conjuntos de medicamentos asociados a una patología (por ejemplo `Neumonía` con múltiples fármacos). | Prueba manual |
+| AC-09 | El usuario puede crear, editar y eliminar protocolos/conjuntos de medicamentos asociados a una patología (por ejemplo `Neumonía` con múltiples fármacos) desde el área **Clínica**. | Prueba manual/E2E |
 | AC-10 | Al registrar un tratamiento eligiendo una patología con protocolo definido, todos los medicamentos del conjunto quedan contemplados y se registran en el historial del animal bajo esa patología. | Prueba manual |
 | AC-11 | La vista **Animales** y su detalle desplegable son usables sin desborde horizontal en viewport móvil de 360 px y en desktop. | Prueba manual responsive (360 px y 1280 px) |
 | AC-12 | `pnpm build` pasa sin errores y no se introducen cambios en `server/`. | Ejecución local de `pnpm build` |
 | AC-13 | La lista **Animales** se pagina en frontend con 20 animales por página, muestra navegación entre páginas y resumen `Mostrando X–Y de Z`, y vuelve a la página 1 al cambiar búsqueda o filtros. | Prueba manual/E2E con más de 20 animales |
+| AC-14 | El sidebar muestra **Clínica** y al seleccionarlo se muestra la gestión de protocolos; **Animales** ya no muestra el botón **Protocolos**, y el modal clínico sigue leyendo los protocolos guardados desde Clínica. | Prueba manual/E2E |
 
 ## Contrato de API
 

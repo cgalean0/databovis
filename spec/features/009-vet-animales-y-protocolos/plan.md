@@ -35,7 +35,12 @@ client/src/
         ├── HistorialClinico.tsx                   # Vista principal "Animales": filtros, tabla, fila desplegable, ExitDialog, acceso a Protocolos
         ├── AnimalExpandedDetail.tsx               # Nuevo: ficha resumida, acciones backend (Egresar/Muerte), edición de animal, últimos eventos y tabs clínicos
         ├── ClinicalEventModal.tsx                 # Nuevo: alta/edición de eventos clínicos + selector de protocolo por patología
-        └── ProtocolosModal.tsx                    # Nuevo: CRUD de protocolos terapéuticos por enfermedad
+        └── ...
+└── modules/clinica/
+    ├── views/
+    │   └── ClinicaView.tsx                        # Nuevo: área exclusiva Clínica con gestión de protocolos
+    └── components/
+        └── ProtocolosManager.tsx                  # Nuevo: CRUD de protocolos terapéuticos por enfermedad
 ```
 
 #### Flujo de datos y estado
@@ -52,9 +57,9 @@ client/src/
    - Permite editar inline `caravana`, `botonIdentificatorio`, `vacaMadre`, `peso` y `etapaActual` (usando `STAGE_ORDER[ternero.sexo]` de `client/src/utils/stages.ts` para restringir etapas válidas por sexo), guardando en `animalEdits` (`localStorage`) y sincronizando `setServerTerneros`.
    - Muestra los **Últimos eventos** (máximo 4–5 eventos más recientes de `buildTimeline`) y pestañas/secciones para el detalle completo de `Tratamientos`, `Vacunas`, `Pesajes` y `Línea de Tiempo`, con botón de edición sobre cada registro clínico existente.
 
-3. **Protocolos terapéuticos por patología (`ProtocolosModal.tsx` + `ClinicalEventModal.tsx`):**
+3. **Protocolos terapéuticos por patología (`ClinicaView.tsx` + `ProtocolosManager.tsx` + `ClinicalEventModal.tsx`):**
    - `useClinicalLocalStore` inicializa `databovis.guachera.protocolos.v1` con un protocolo precargado de **Neumonía** (`prioridadDefault: "ALTA"`, con fármacos de ejemplo como Florfenicol, Flunixin meglumina y Bromhexina) si no hay datos previos en `localStorage`.
-   - Desde el botón **Protocolos** en la cabecera de **Animales**, el veterinario puede crear, editar o eliminar protocolos definiendo patología, prioridad por defecto y N medicamentos (`medicamento`, `dosis`, `via`, `frecuencia`, `duracionDias`, `observaciones`).
+   - Desde el área exclusiva **Clínica** del sidebar, el veterinario puede crear, editar o eliminar protocolos definiendo patología, prioridad por defecto y N medicamentos (`medicamento`, `dosis`, `via`, `frecuencia`, `duracionDias`, `observaciones`). El botón **Protocolos** y su modal se eliminan de **Animales**.
    - Al abrir **Agregar evento → Tratamiento**, el formulario ofrece dos modos:
      - **Por protocolo / patología:** al elegir una enfermedad (ej. `Neumonía`), precarga automáticamente la lista completa de medicamentos del protocolo (permitiendo ajustar dosis/observaciones o quitar alguno antes de confirmar) y guarda un `TratamientoRecord` por cada fármaco con `patologia`, `protocoloId` y `prioridad` compartidos.
      - **Tratamiento individual:** carga manual de un único medicamento como hasta ahora.
@@ -78,7 +83,8 @@ Sin cambios. No se agregan tablas ni migraciones Flyway. La persistencia clínic
 |---|---|
 | `client/src/app/data/clinicalTypes.ts` | Modificar: agregar `PrioridadClinica`, `ProtocoloMedicamento`, `ProtocoloSanitario`, `AnimalLocalEdits` y campos de protocolo en `TratamientoRecord` |
 | `client/src/modules/guachera/hooks/useClinicalLocalStore.ts` | Crear: persistencia en `localStorage`, overlay de ediciones y seed de protocolo Neumonía |
-| `client/src/modules/guachera/components/ProtocolosModal.tsx` | Crear: gestión CRUD de protocolos por patología |
+| `client/src/modules/clinica/views/ClinicaView.tsx` | Crear: área exclusiva **Clínica** con gestión de protocolos |
+| `client/src/modules/clinica/components/ProtocolosManager.tsx` | Crear: gestión CRUD inline de protocolos por patología |
 | `client/src/modules/guachera/components/ClinicalEventModal.tsx` | Crear: alta/edición de eventos clínicos y aplicación automática de protocolos |
 | `client/src/modules/guachera/components/AnimalExpandedDetail.tsx` | Crear: panel desplegable con resumen, acciones backend, edición de animal y registros clínicos |
 | `client/src/modules/guachera/components/HistorialClinico.tsx` | Modificar: tabla filtrable **Animales**, despliegue por fila, `ExitDialog` e integración de modales |
@@ -123,7 +129,7 @@ Verificación prevista:
    - Limpiar `GuacheraOverview.tsx` y actualizar `VetDashboard.tsx` (`Animales` + rewireo de props).
    - Implementar la tabla filtrable con fila desplegable, resumen relevante, acciones backend (`Egresar` / `Registrar muerte`) y edición de datos del animal (`AnimalExpandedDetail.tsx` + `HistorialClinico.tsx`).
 2. **Unidad 2 (Protocolos terapéuticos y gestión clínica completa):**
-   - Crear `ProtocolosModal.tsx` (CRUD de conjuntos de medicamentos por enfermedad).
+   - Crear `ClinicaView.tsx` + `ProtocolosManager.tsx` (área **Clínica** y CRUD de conjuntos de medicamentos por enfermedad).
    - Crear `ClinicalEventModal.tsx` con soporte para aplicar protocolos por patología (contemplando automáticamente todos sus medicamentos), alta individual y edición de registros clínicos existentes.
    - Integrar últimos eventos, pestañas clínicas con edición y pasada completa de íconos SVG + responsive 360 px.
 

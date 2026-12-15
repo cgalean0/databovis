@@ -12,7 +12,7 @@
 ## Review Workload Forecast
 
 - **PR / Unidad 1 (limpieza de `GuacheraOverview`, menú `Animales`, store `localStorage`, tabla filtrable, fila desplegable, edición animal y `Egresar`/`Registrar muerte`):** ~320–380 líneas netas entre archivos tocados.
-- **PR / Unidad 2 (`ProtocolosModal`, `ClinicalEventModal` con aplicación por patología y edición de eventos clínicos, pasada SVG y responsive 360 px):** ~300–380 líneas.
+- **PR / Unidad 2 (`ClinicaView`/`ProtocolosManager`, `ClinicalEventModal` con aplicación por patología y edición de eventos clínicos, pasada SVG y responsive 360 px):** ~300–380 líneas.
 - Ambas unidades dejan `pnpm build` verde y respetan el límite de ~400 líneas de `spec/WORKFLOW.md`.
 
 ## 1. Base de datos
@@ -40,8 +40,8 @@
 
 ## 4. Frontend — Unidad 2 (Protocolos terapéuticos y carga/edición clínica)
 
-- [x] Crear `client/src/modules/guachera/components/ProtocolosModal.tsx` para listar, crear, editar y eliminar protocolos asociados a una patología y sus medicamentos.
-  - Evidencia: CRUD de protocolos; estado del formulario se resetea al cerrar/reabrir.
+- [x] Crear la gestión de protocolos (listar, crear, editar y eliminar protocolos asociados a una patología y sus medicamentos) y moverla al área exclusiva **Clínica** del sidebar, quitando el botón **Protocolos** de **Animales**.
+  - Evidencia: `client/src/modules/clinica/views/ClinicaView.tsx` + `components/ProtocolosManager.tsx`; `VetDashboard.tsx` agrega el área `clinica` en sidebar/mobile/header; botón y modal eliminados de `HistorialClinico.tsx`; `ClinicalEventModal` indica crear protocolos desde Clínica. E2E Chromium/CDP 15/15: CRUD y persistencia de protocolos, Neumonía sigue disponible en el modal clínico, Animales sin botón Protocolos y contenido de Clínica sin overflow a 360 px. `pnpm build` OK.
 - [x] Crear `client/src/modules/guachera/components/ClinicalEventModal.tsx` con alta de tratamiento individual o por protocolo (precargando todos los medicamentos de la enfermedad elegida), vacuna, pesaje y evaluación, más modo de edición de registros clínicos existentes.
   - Evidencia: alta/edición de los 4 tipos; validación de fechas vacías/inválidas y frecuencia libre editable.
 - [x] Conectar la edición de tratamientos/eventos y la actualización de resultado/fecha fin/observaciones en `AnimalExpandedDetail.tsx` y `HistorialClinico.tsx`.
