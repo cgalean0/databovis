@@ -1,18 +1,16 @@
 import { useCallback, useEffect, useState } from "react";
-import { ApiRequestError, listCalves, registerCalf, type CalfResponse } from "../api/calves";
-import { toTernero } from "../api/adapters";
+import { listCalves, registerCalf, registerDeath, type CalfSummary, type CalfResponse } from "../api/calves";
+import { ApiRequestError } from "../api/calves";
+import { toTernero as toTerneroFromCalf } from "../api/adapters";
 import type { PrePartoFormData } from "../modules/preparto/components/PrePartoForm";
+import DeathFormModal from "../modules/preparto/components/DeathFormModal";
+import { isBackendId } from "../utils/ids";
 
 // Shared types
 import type {
   Ternero,
   PesosGuachera,
 } from "../types";
-
-// Shared data
-import {
-  SEED,
-} from "../data/seed";
 
 // Shared hooks
 import { useAuth } from "../hooks/useAuth";
@@ -65,14 +63,55 @@ export default function App() {
   } = useNavigation();
 
   // ── Remaining App-level state ─────────────────────────────────
-  // serverTerneros = synced data visible to everyone (vet sees only this)
-  const [serverTerneros, setServerTerneros] = useState<Ternero[]>(SEED);
+  // serverTerneros = synced data visible to everyone (vet sees only this).
+  // Starts empty: every calf comes from the backend API (no client seed).
+  const [serverTerneros, setServerTerneros] = useState<Ternero[]>([]);
   // pendingTerneros = saved locally while offline, not yet visible to vet
   const [pendingTerneros, setPendingTerneros] = useState<Ternero[]>([]);
   const [selected, setSelected] = useState<Ternero | null>(null);
   const [pesosGuachera, setPesosGuachera] = useState<PesosGuachera[]>([]);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [savingDeath, setSavingDeath] = useState(false);
+  const [deathError, setDeathError] = useState<string | null>(null);
+  const [deathTarget, setDeathTarget] = useState<Ternero | null>(null);
+
+  // One translator for every backend calf. The status decides which screen the
+  // ternero belongs to, so it cannot be hard-coded here.
+  function toTernero(
+    calf: CalfSummary,
+    estado: "EN_PREPARTO" | "INGRESADO"
+  ): Ternero {
+    return {
+      id: calf.id,
+      senasaId: calf.senasaId,
+      botonIdentificatorio: "",
+      caravana: calf.caravana ?? "",
+      fechaNacimiento: calf.birthDateTime,
+      horaParto: calf.birthDateTime.slice(11, 16),
+      tipoParto: "",
+      vacaMadre: "",
+      peso: calf.weightKg ?? 0,
+      sexo: calf.sex === "H" ? "H" : "M",
+      estadoGeneral: "Estable",
+      colorMucosas: "Rosado",
+      reflejoSuccion: "Normal",
+      dificultadRespiratoria: false,
+      debilidad: false,
+      malformaciones: false,
+      partoDistocico: false,
+      calostrado: false,
+      calidadCalostro: "",
+      horaCalostrado: "",
+      tratamientosPreparto: [],
+      seParaNormal: true,
+      dificultadesPararse: "",
+      estadoPreparto: estado,
+      fechaIngresoGuachera: calf.admittedAt ?? undefined,
+      creadoPor: "",
+      fechaCreacion: calf.birthDateTime,
+    };
+  }
 
   async function refreshPreparto() {
     try {
@@ -80,8 +119,27 @@ export default function App() {
       const ordered = [...calves].sort((a, b) => a.birthDateTime.localeCompare(b.birthDateTime));
       setServerTerneros((prev) => {
         const others = prev.filter((t) => t.estadoPreparto !== "EN_PREPARTO");
-        return [...ordered.map(toTernero), ...others];
+        return [...ordered.map((c) => toTernero(c, "EN_PREPARTO")), ...others];
       });
+    } catch {
+      // Keep current state if backend is unavailable.
+    }
+  }
+
+  // Guachera calves come entirely from the backend. Replace the rows this
+  // function brought last time so repeated refreshes do not duplicate them.
+  async function refreshGuachera() {
+    try {
+      const calves = await listCalves("EN_GUACHERA");
+      const ordered = [...calves].sort((a, b) =>
+        (a.admittedAt ?? "").localeCompare(b.admittedAt ?? "")
+      );
+      setServerTerneros((prev) => [
+        ...prev.filter(
+          (t) => !(t.estadoPreparto === "INGRESADO" && isBackendId(t.id))
+        ),
+        ...ordered.map((c) => toTernero(c, "INGRESADO")),
+      ]);
     } catch {
       // Keep current state if backend is unavailable.
     }
@@ -89,6 +147,7 @@ export default function App() {
 
   useEffect(() => {
     void refreshPreparto();
+    void refreshGuachera();
   }, []);
 
   // ── Pre-parto module hook ─────────────────────────────────────
@@ -121,6 +180,45 @@ export default function App() {
     } finally {
       setSaving(false);
     }
+  }
+
+  async function handleRegisterDeath(
+    id: string,
+    at: string,
+    cause: string
+  ): Promise<boolean> {
+    setSavingDeath(true);
+    setDeathError(null);
+    try {
+      await registerDeath(id, {
+        at,
+        cause,
+        performedBy: currentUser?.email ?? "",
+      });
+      await Promise.all([refreshPreparto(), refreshGuachera()]);
+      setSelected((prev) => (prev && prev.id === id ? null : prev));
+      return true;
+    } catch (error) {
+      if (error instanceof ApiRequestError) {
+        setDeathError(error.message);
+      } else {
+        setDeathError("No se pudo conectar con el servidor.");
+      }
+      return false;
+    } finally {
+      setSavingDeath(false);
+    }
+  }
+
+  function openDeathForm(t: Ternero) {
+    setDeathError(null);
+    setDeathTarget(t);
+  }
+
+  async function confirmDeath(at: string, cause: string) {
+    if (!deathTarget) return;
+    const saved = await handleRegisterDeath(deathTarget.id, at, cause);
+    if (saved) setDeathTarget(null);
   }
 
   function vetAction(id: string, action: "LISTO" | "NO_LISTO" | "INGRESADO", pesoIngreso?: number) {
@@ -173,28 +271,12 @@ export default function App() {
     exportSexFilter, setExportSexFilter,
     importedData, setImportedData,
     importError, setImportError,
-    showFaltantes, setShowFaltantes,
     litrosMananaTemp, setLitrosMananaTemp,
     litrosMananaHora, setLitrosMananaHora,
     litrosMananaBrix, setLitrosMananaBrix,
     litrosTardeTemp, setLitrosTardeTemp,
     litrosTardeHora, setLitrosTardeHora,
     litrosTardeBrix, setLitrosTardeBrix,
-    stock, setStock,
-    stockEditItem, setStockEditItem,
-    showNuevoStock, setShowNuevoStock,
-    deleteStockConfirm, setDeleteStockConfirm,
-    productos, setProductos,
-    movimientosFarmacia, setMovimientosFarmacia,
-    farmaciaView, setFarmaciaView,
-    selectedProducto, setSelectedProducto,
-    farmaciaSearch, setFarmaciaSearch,
-    farmaciaCategoriaFiltro, setFarmaciaCategoriaFiltro,
-    farmaciaEstadoFiltro, setFarmaciaEstadoFiltro,
-    showNuevoProducto, setShowNuevoProducto,
-    showMovimiento, setShowMovimiento,
-    showFaltantesFarmacia, setShowFaltantesFarmacia,
-    editarProducto, setEditarProducto,
     ingresados,
     jaulasOcupadas,
     corralesOcupados,
@@ -216,7 +298,7 @@ export default function App() {
   // Upsert the admitted calf by its canonical id so the Guachera panel shows it
   // without another GET. The adapter makes EN_GUACHERA look like INGRESADO.
   const handleAdmitted = useCallback((calf: CalfResponse) => {
-    const ternero = toTernero(calf);
+    const ternero = toTerneroFromCalf(calf);
     setServerTerneros((prev) => {
       if (prev.some((t) => t.id === ternero.id)) {
         return prev.map((t) => (t.id === ternero.id ? { ...t, ...ternero } : t));
@@ -231,17 +313,32 @@ export default function App() {
   // ── PARTERO DASHBOARD ─────────────────────────────────────────
   if (view === "partero-dashboard") {
     return (
-      <ParteroDashboard
-        currentUser={currentUser}
-        mine={preParto.mine}
-        pendingTerneros={pendingTerneros}
-        offline={preParto.offline}
-        syncing={preParto.syncing}
-        onToggleOffline={preParto.toggleOffline}
-        onSwitchRole={switchRole}
-        onMarkAsListo={preParto.parteroMarkAsListo}
-        onNewTernero={() => setView("partero-form")}
-      />
+      <>
+        <ParteroDashboard
+          currentUser={currentUser}
+          mine={preParto.mine}
+          pendingTerneros={pendingTerneros}
+          offline={preParto.offline}
+          syncing={preParto.syncing}
+          onToggleOffline={preParto.toggleOffline}
+          onSwitchRole={switchRole}
+          onMarkAsListo={preParto.parteroMarkAsListo}
+          onNewTernero={() => setView("partero-form")}
+          onRequestDeath={openDeathForm}
+        />
+        {deathTarget && (
+          <DeathFormModal
+            ternero={deathTarget}
+            saving={savingDeath}
+            error={deathError}
+            onConfirm={confirmDeath}
+            onCancel={() => {
+              setDeathTarget(null);
+              setDeathError(null);
+            }}
+          />
+        )}
+      </>
     );
   }
 
@@ -265,6 +362,7 @@ export default function App() {
   // ── VET DASHBOARD ─────────────────────────────────────────────
   if (view === "vet-dashboard") {
     return (
+      <>
       <VetDashboard
         currentUser={currentUser}
         onSwitchRole={switchRole}
@@ -279,6 +377,7 @@ export default function App() {
         setOverviewFilterEtapa={setOverviewFilterEtapa}
         overviewFilterSexo={overviewFilterSexo}
         setOverviewFilterSexo={setOverviewFilterSexo}
+        onRequestDeath={openDeathForm}
         preParto={preParto}
         serverTernerosCount={serverTerneros.length}
         vetAction={vetAction}
@@ -362,6 +461,20 @@ export default function App() {
         clearExitError={clearExitError}
         guacheraHistorico={guacheraHistorico}
       />
+        />
+        {deathTarget && (
+          <DeathFormModal
+            ternero={deathTarget}
+            saving={savingDeath}
+            error={deathError}
+            onConfirm={confirmDeath}
+            onCancel={() => {
+              setDeathTarget(null);
+              setDeathError(null);
+            }}
+          />
+        )}
+      </>
     );
   }
 

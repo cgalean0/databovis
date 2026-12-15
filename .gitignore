@@ -2,6 +2,7 @@
 # Agents and Tools
 .atl
 .zed
+.codegraph/
 
 # dependencies
 /node_modules

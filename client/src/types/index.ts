@@ -17,13 +17,4 @@ export type {
 export type {
   RegistroLeche,
   PesosGuachera,
-  StockItem,
 } from "./stock";
-
-export type {
-  CategoriaFarmacia,
-  UnidadMedida,
-  TipoMovimiento,
-  ProductoFarmacia,
-  MovimientoFarmacia,
-} from "./farmacia";

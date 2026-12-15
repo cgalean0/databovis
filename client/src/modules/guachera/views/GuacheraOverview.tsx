@@ -9,6 +9,9 @@ import { CONSUMO_HEMBRAS, CONSUMO_MACHOS } from "../../../utils/consumption";
 import { StageBadge } from "../../../components/ui/display";
 import ExitDialog from "../components/ExitDialog";
 import type { ExitReadiness } from "../hooks/useGuacheraState";
+import { isBackendId } from "../../../utils/ids";
+import GuacheraTransferQueue from "./GuacheraTransferQueue";
+import { UseTransferQueueReturn } from "../hooks/useTransferQueue";
 
 interface GuacheraOverviewProps {
   ingresados: Ternero[];
@@ -32,6 +35,10 @@ interface GuacheraOverviewProps {
   exitError?: string | null;
   onExit?: (id: string) => Promise<boolean>;
   onClearExitError?: () => void;
+  setGuacheraView: (v: "panel" | "gestion-etapas" | "litros" | "exportar") => void;
+  onRequestDeath: (t: Ternero) => void;
+  transferQueue: UseTransferQueueReturn;
+  currentUser: { email: string; nombre: string; } | null;
 }
 
 export default function GuacheraOverview({
@@ -55,6 +62,9 @@ export default function GuacheraOverview({
   exitError = null,
   onExit = async () => false,
   onClearExitError = () => { },
+  onRequestDeath,
+  transferQueue,
+  currentUser
 }: GuacheraOverviewProps) {
   // ── Egreso de Guachera (feature 005) ──────────────────────────
   const [exitTarget, setExitTarget] = useState<Ternero | null>(null);
@@ -95,18 +105,6 @@ export default function GuacheraOverview({
             className="flex items-center gap-2 px-4 py-2.5 bg-primary text-primary-foreground rounded-xl text-sm font-semibold hover:bg-primary/90 active:scale-[0.99] transition-all"
           >
             <RefreshCw size={14} /> Gestionar Etapas
-          </button>
-          <button
-            onClick={() => setGuacheraView("stock")}
-            className="flex items-center gap-2 px-4 py-2.5 bg-primary text-primary-foreground rounded-xl text-sm font-semibold hover:bg-primary/90 active:scale-[0.99] transition-all"
-          >
-            <BarChart2 size={14} /> Stock
-          </button>
-          <button
-            onClick={() => setGuacheraView("farmacia")}
-            className="flex items-center gap-2 px-4 py-2.5 bg-primary text-primary-foreground rounded-xl text-sm font-semibold hover:bg-primary/90 active:scale-[0.99] transition-all"
-          >
-            <Activity size={14} /> Farmacia
           </button>
           <button
             onClick={() => setGuacheraView("exportar")}
@@ -162,6 +160,11 @@ export default function GuacheraOverview({
           </div>
         );
       })()}
+
+      { /* INGRESOS PROXIMOS */}
+      <div className="w-full mb-6 space-y-2">
+        <GuacheraTransferQueue queue={transferQueue} currentUser={currentUser}/>
+      </div>
 
       {/* ── VIEW SELECTOR ── */}
       <div className="flex items-center gap-3 mb-6">
@@ -382,6 +385,17 @@ export default function GuacheraOverview({
                               <LogOut size={12} /> {exitingId === t.id ? "Egresando…" : "Egresar"}
                             </button>
                           </div>
+                          {/* Only a backend calf can be given a death: a seed id would answer 404. */}
+                          {isBackendId(t.id) ? (
+                            <button
+                              onClick={() => onRequestDeath(t)}
+                              className="flex items-center gap-1 px-3 py-1.5 bg-red-50 text-red-700 border border-red-200 rounded-lg text-xs font-medium hover:bg-red-100 transition-all"
+                            >
+                              <AlertTriangle size={11} /> Registrar muerte
+                            </button>
+                          ) : (
+                            <span className="text-xs text-muted-foreground italic">Sin conexión con la base</span>
+                          )}
                         </td>
                       </tr>
                     ));

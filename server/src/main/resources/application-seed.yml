@@ -1,0 +1,10 @@
+# Reproducible v1 dataset: 300 calves in Guachera + 5 in Pre-parto, persisted in
+# PostgreSQL. Activate it together with the Postgres profile so Flyway creates
+# the schema first:
+#
+#   SPRING_PROFILES_ACTIVE=dev,seed ./mvnw spring-boot:run
+#
+# The dataset contract is documented in the feature spec (added in a follow-up).
+app:
+  dataset:
+    seed: true

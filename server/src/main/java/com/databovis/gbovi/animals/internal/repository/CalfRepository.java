@@ -35,7 +35,7 @@ public interface CalfRepository extends JpaRepository<Calf, UUID> {
 	@Query("""
 			SELECT c FROM Calf c
 			WHERE (:status IS NULL OR c.status = :status)
-			  AND (:q IS NULL OR LOWER(c.senasaId) LIKE LOWER(CONCAT('%', :q, '%')))
+			  AND (:q IS NULL OR LOWER(c.senasaId) LIKE CONCAT('%', LOWER(CAST(:q AS string)), '%'))
 			ORDER BY c.birthDateTime ASC, c.id ASC
 			""")
 	List<Calf> search(@Param("status") CalfStatus status, @Param("q") String q);

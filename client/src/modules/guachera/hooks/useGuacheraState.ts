@@ -4,14 +4,7 @@ import type {
   EtapaGuachera,
   RegistroLeche,
   PesosGuachera,
-  StockItem,
-  CategoriaFarmacia,
-  UnidadMedida,
-  TipoMovimiento,
-  ProductoFarmacia,
-  MovimientoFarmacia,
 } from "../../../types";
-import { STOCK_INICIAL, PRODUCTOS_FARMACIA_INICIALES, MOVIMIENTOS_INICIALES } from "../../../data/seed";
 import { makeExportAnimal, downloadJSON } from "../../../utils/export";
 import {
   ApiRequestError,
@@ -76,7 +69,6 @@ export function useGuacheraState({
   const [exportSexFilter, setExportSexFilter] = useState<"todos" | "M" | "H">("todos");
   const [importedData, setImportedData] = useState<any>(null);
   const [importError, setImportError] = useState<string | null>(null);
-  const [showFaltantes, setShowFaltantes] = useState(false);
 
   // ── Egreso de Guachera state (feature 005) ────────────────────
   const [exitReadiness, setExitReadiness] = useState<Record<string, ExitReadiness>>({});
@@ -92,26 +84,6 @@ export function useGuacheraState({
   const [litrosTardeTemp, setLitrosTardeTemp] = useState("");
   const [litrosTardeHora, setLitrosTardeHora] = useState("");
   const [litrosTardeBrix, setLitrosTardeBrix] = useState("");
-
-  // ── Stock state ───────────────────────────────────────────────
-  const [stock, setStock] = useState<StockItem[]>(STOCK_INICIAL);
-  const [stockEditItem, setStockEditItem] = useState<StockItem | null>(null);
-  const [showNuevoStock, setShowNuevoStock] = useState(false);
-  const [editStockCompleto, setEditStockCompleto] = useState<StockItem | null>(null);
-  const [deleteStockConfirm, setDeleteStockConfirm] = useState<string | null>(null);
-
-  // ── Farmacia state ────────────────────────────────────────────
-  const [productos, setProductos] = useState<ProductoFarmacia[]>(PRODUCTOS_FARMACIA_INICIALES);
-  const [movimientosFarmacia, setMovimientosFarmacia] = useState<MovimientoFarmacia[]>(MOVIMIENTOS_INICIALES);
-  const [farmaciaView, setFarmaciaView] = useState<"dashboard" | "lista" | "producto">("dashboard");
-  const [selectedProducto, setSelectedProducto] = useState<ProductoFarmacia | null>(null);
-  const [farmaciaSearch, setFarmaciaSearch] = useState("");
-  const [farmaciaCategoriaFiltro, setFarmaciaCategoriaFiltro] = useState<CategoriaFarmacia | "todas">("todas");
-  const [farmaciaEstadoFiltro, setFarmaciaEstadoFiltro] = useState<"todos" | "ok" | "bajo" | "critico" | "vencido">("todos");
-  const [showNuevoProducto, setShowNuevoProducto] = useState(false);
-  const [showMovimiento, setShowMovimiento] = useState<{ producto: ProductoFarmacia; tipo: TipoMovimiento } | null>(null);
-  const [showFaltantesFarmacia, setShowFaltantesFarmacia] = useState(false);
-  const [editarProducto, setEditarProducto] = useState<ProductoFarmacia | null>(null);
 
   // ── Derived data ──────────────────────────────────────────────
   const ingresados = useMemo(
@@ -340,8 +312,6 @@ export function useGuacheraState({
     setImportedData,
     importError,
     setImportError,
-    showFaltantes,
-    setShowFaltantes,
     litrosMananaTemp,
     setLitrosMananaTemp,
     litrosMananaHora,

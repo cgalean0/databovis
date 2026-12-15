@@ -150,4 +150,21 @@ export function exitCalf(id: string, body: ExitRequest): Promise<CalfResponse> {
     method: "POST",
     body: JSON.stringify(body),
   });
+export interface DeathRequest {
+  at: string;
+  cause: string;
+  performedBy: string;
+}
+
+export function registerDeath(
+  id: string,
+  payload: DeathRequest
+): Promise<CalfResponse> {
+  return request<CalfResponse>(
+    `/api/v1/calves/${encodeURIComponent(id)}/death`,
+    {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }
+  );
 }

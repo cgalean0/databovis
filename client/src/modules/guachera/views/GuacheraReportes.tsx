@@ -30,7 +30,7 @@ interface ImportedData {
 
 interface GuacheraReportesProps {
   ingresados: Ternero[];
-  setGuacheraView: (v: "panel" | "gestion-etapas" | "litros" | "stock" | "exportar" | "farmacia") => void;
+  setGuacheraView: (v: "panel" | "gestion-etapas" | "litros" | "exportar") => void;
   exportSexFilter: "todos" | "M" | "H";
   setExportSexFilter: (v: "todos" | "M" | "H") => void;
   exportSeleccion: Set<number>;

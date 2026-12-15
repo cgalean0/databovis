@@ -2,7 +2,7 @@
 
 **Decisión:** el orden lo define el demo del miércoles 16/12. La feature 001 está `en implementación` y es la siguiente; 002 y 004 arrancan en paralelo cuando cierre. Todo lo que no esté en el recorrido de alta/baja de Pre-parto y entrada/salida de Guachera queda para después, aunque esté en la propuesta v1.0. Este roadmap reemplaza al anterior.
 
-**Qué cambió:** identidad y roles pasa de `001` a `007`. El demo no necesita autenticación real: el login mock alcanza para mostrar los roles. La feature `001` ahora es el modelo del ternero y sus transiciones.
+**Qué cambió:** la feature `001` es el modelo del ternero y sus transiciones (login queda fuera de alcance; el mock alcanza). 006 migra el front al backend H2 sin persistencia (sin SEED). 007/008 son la propuesta de control/registro para administración (solo visual, para presentar).
 
 ## Recorrido del demo
 
@@ -14,6 +14,8 @@
 | 4 | Veterinario | Egresar un ternero que cumplió 8 semanas | Queda `EGRESADO_TRANSICION` |
 | 5 | Cualquiera | Intenta una transición inválida (egresar sin 8 semanas, dar de baja dos veces) | El backend responde `409` con un mensaje claro |
 
+El recorrido se prueba completo junto (sin feature de “ensayo” separada).
+
 El punto 5 es el que demuestra que hay lógica de negocio y no un CRUD.
 
 ## Features
@@ -22,43 +24,45 @@ El punto 5 es el que demuestra que hay lógica de negocio y no un CRUD.
 |---|---|---|---|---|---|
 | 001 | Modelo de ternero y transiciones | RF-01, RF-03, RF-04, RF-05, RF-11 | — | `en revisión` | Backend completo de las cuatro transiciones, reglas, estados y datos de demo en memoria. |
 | 002 | Pre-parto: alta | RF-01 | 001 | `propuesta` | Formulario actual conectado a `POST /api/v1/calves`, con SENASA, tipo de parto y calostro reconciliados. |
-| 003 | Pre-parto: baja | RF-03 | 002 | `propuesta` | Registro de muerte y listas actualizadas. |
-| 004 | Traslado y alta en Guachera | RF-04, RF-05 | 002 | `especificada` | Lista de ≥ 24 h y alta del veterinario con validación de SENASA. |
-| 005 | Egreso de Guachera | RF-11 | 004 | `en implementación` | Alerta de 8 semanas y egreso a transición. |
-| 006 | Ensayo del demo | — | 003, 005 | `propuesta` | Guion, datos de demo y prueba en la máquina de presentación. |
+| 003 | Pre-parto: baja | RF-03 | 002 | `en revisión` | Registro de muerte y listas actualizadas. |
+| 004 | Traslado y alta en Guachera | RF-04, RF-05 | 002 | `propuesta` | Lista de ≥ 24 h y alta del veterinario con validación de SENASA. |
+| 005 | Egreso de Guachera | RF-11 | 004 | `propuesta` | Alerta de 8 semanas y egreso a transición. |
+| 006 | Migración frontend → backend (H2, sin persistencia) | RF-01..RF-11 (flujo) | 005 | `propuesta` | Front sin SEED/datos precargados: toda lectura/escritura pasa por la API; backend H2 en memoria (sin Flyway/Postgres). |
 
-**Reparto:** 001 concentra todo el backend porque las cuatro transiciones son una sola máquina de estados; separarlas genera conflictos sin beneficio. 002–005 son frontend e integración. Con el contrato de 001 aprobado, un desarrollador puede tomar 002+003 (Pre-parto) y el otro 004+005 (Guachera).
+**Reparto:** 001 concentra todo el backend porque las cuatro transiciones son una sola máquina de estados; separarlas genera conflictos sin beneficio. 002–005 son frontend e integración. Con el contrato de 001 aprobado, un desarrollador puede tomar 002+003 (Pre-parto) y el otro 004+005 (Guachera). 006 la hace quien cierre 005, para dejar el front sin datos mock.
 
 ## Fuera del demo
 
 | Tema | Por qué | Dónde queda |
 |---|---|---|
-| Persistencia, Flyway, PostgreSQL | El demo corre con datos en memoria | 008 |
-| Login y autorización reales | El mock del frontend alcanza para mostrar roles | 007 |
-| Inventario y descuento de stock | No forma parte del recorrido | 013 |
-| Tratamientos con stock, agenda y protocolos | Requieren persistencia y más alcance | 009, 010 |
-| Ración láctea automática | Fuera del recorrido | 011 |
-| Parámetros diarios y movimientos internos | Fuera del recorrido | 012 |
-| KPIs y reportes | Fuera del recorrido | 014 |
+| Persistencia, Flyway, PostgreSQL | El demo corre con datos en memoria | 010 |
+| Login y autorización reales | El mock del frontend alcanza para mostrar roles | Post-demo (fuera de alcance) |
+| Inventario y descuento de stock | No forma parte del recorrido | 015 |
+| Tratamientos con stock, agenda y protocolos | Requieren persistencia y más alcance | 011, 012 |
+| Ración láctea automática | Fuera del recorrido | 013 |
+| Parámetros diarios y movimientos internos | Fuera del recorrido | 014 |
+| KPIs y reportes | Fuera del recorrido | 016 |
+| Vista y contador de terneros muertos | La baja los saca de las listas activas pero ninguna pantalla los muestra | 016 |
 | Offline e idempotencia | El demo es una sesión guiada, no campo real | Post-demo |
 
 ## Backlog post-demo
 
 | ID | Feature | Depende de | Estado |
 |---|---|---|---|
-| 007 | Identidad y roles | — | `backlog` |
-| 008 | Persistencia del dominio | 001, 007 | `propuesta` |
-| 009 | Historial clínico | 008 | `propuesta` |
-| 010 | Tratamientos, protocolos y agenda | 009 | `propuesta` |
-| 011 | Ración láctea | 008 | `propuesta` |
-| 012 | Parámetros diarios y movimientos | 008 | `propuesta` |
-| 013 | Integración de inventario | 010, 012 | `propuesta` |
-| 014 | Reportes y KPIs | 011, 013 | `propuesta` |
+| 007 | Admin: salud y eficiencia de cría | 006; 010 para datos reales | `propuesta` |
+| 008 | Admin: costo de producción por ternero | 007; fuente/valores de referencia (investigación) | `propuesta` |
+| 010 | Persistencia del dominio | 001 | `propuesta` |
+| 011 | Historial clínico | 010 | `propuesta` |
+| 012 | Tratamientos, protocolos y agenda | 011 | `propuesta` |
+| 013 | Ración láctea | 010 | `propuesta` |
+| 014 | Parámetros diarios y movimientos | 010 | `propuesta` |
+| 015 | Integración de inventario | 012, 014 | `propuesta` |
+| 016 | Reportes y KPIs | 013, 015 | `propuesta` |
 
 ## Estado actual del código
 
 - El repo Git real es `databovis/`.
-- El frontend es un prototipo con estado en memoria (`SEED`, hooks locales): no hay cliente HTTP.
+- El frontend es un prototipo con estado en memoria (`SEED`, hooks locales): no hay cliente HTTP (se migra en 006).
 - El backend sólo tiene `inventory` (`/api/products`) y `shared`.
 - No existen `animals`, `users` ni `sanity`.
 - El perfil `dev` permite todo y desactiva CSRF: el demo no necesita cambios de seguridad.

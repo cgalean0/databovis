@@ -8,9 +8,6 @@ import type {
   Ternero,
   Rol,
   RegistroLeche,
-  StockItem,
-  ProductoFarmacia,
-  MovimientoFarmacia,
 } from "../../types";
 import RoleSwitcher from "../components/RoleSwitcher";
 import { usePrePartoState } from "../../modules/preparto/hooks/usePrePartoState";
@@ -22,8 +19,6 @@ import {
   GuacheraEtapas,
   GuacheraLitros,
   GuacheraReportes,
-  GuacheraFarmacia,
-  GuacheraStock,
 } from "../../modules/guachera";
 import type { UseTransferQueueReturn, ExitReadiness } from "../../modules/guachera";
 
@@ -32,16 +27,17 @@ interface VetDashboardProps {
   onSwitchRole: (rol: Rol) => void;
 
   // Navigation
-  vetArea: "ingresos" | "guachera" | "historial-clinico" | "alertas" | "reportes";
-  setVetArea: (v: "ingresos" | "guachera" | "historial-clinico" | "alertas" | "reportes") => void;
-  guacheraView: "panel" | "gestion-etapas" | "litros" | "stock" | "exportar" | "farmacia";
-  setGuacheraView: (v: "panel" | "gestion-etapas" | "litros" | "stock" | "exportar" | "farmacia") => void;
+  vetArea: "guachera" | "historial-clinico" | "alertas" | "reportes";
+  setVetArea: (v: "guachera" | "historial-clinico" | "alertas" | "reportes") => void;
+  guacheraView: "panel" | "gestion-etapas" | "litros" | "exportar";
+  setGuacheraView: (v: "panel" | "gestion-etapas" | "litros" | "exportar") => void;
   guacheraOverviewView: "etapa" | "semana";
   setGuacheraOverviewView: (v: "etapa" | "semana") => void;
   overviewFilterEtapa: string;
   setOverviewFilterEtapa: (v: string) => void;
   overviewFilterSexo: string;
   setOverviewFilterSexo: (v: string) => void;
+  onRequestDeath: (t: Ternero) => void;
 
   // Pre-parto derived data
   preParto: ReturnType<typeof usePrePartoState>;
@@ -146,6 +142,7 @@ export default function VetDashboard({
   setOverviewFilterEtapa,
   overviewFilterSexo,
   setOverviewFilterSexo,
+  onRequestDeath,
   preParto,
   transferQueue,
   ingresados,
@@ -229,7 +226,6 @@ export default function VetDashboard({
   guacheraHistorico,
 }: VetDashboardProps) {
   const vetAreas = [
-    { id: "ingresos" as const, label: "Ingresos Futuros", icon: CheckCircle, count: transferQueue.calves.length },
     { id: "guachera" as const, label: "Guachera", icon: Home, count: ingresados.length },
     { id: "historial-clinico" as const, label: "Historial Clínico", icon: Heart, count: null },
     { id: "alertas" as const, label: "Alertas Clínicas", icon: AlertTriangle, count: 0, coming: true },
@@ -280,14 +276,6 @@ export default function VetDashboard({
           <p className="font-mono text-[11px] tracking-widest text-white/30 uppercase mb-2 px-1">Próximos Ingresos</p>
           <div className="space-y-1.5 px-1">
             <div className="flex items-center justify-between">
-              <span className="text-xs text-white/50">Listos para ingresar</span>
-              <span className="text-sm font-bold text-emerald-400 font-mono">{transferQueue.calves.length}</span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-xs text-white/50">Esperando revisión</span>
-              <span className="text-sm font-bold text-amber-400 font-mono">{preParto.enRevision.length}</span>
-            </div>
-            <div className="flex items-center justify-between">
               <span className="text-xs text-white/50">Ya en guachera</span>
               <span className="text-sm font-bold text-blue-400 font-mono">{ingresados.length}</span>
             </div>
@@ -309,15 +297,13 @@ export default function VetDashboard({
         <header className="bg-card border-b border-border px-6 py-3 flex items-center justify-between sticky top-0 z-10">
           <div>
             <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">
-              {vetArea === "ingresos" && "Ingresos Futuros"}
-              {vetArea === "guachera" && (guacheraView === "gestion-etapas" ? "Gestión de Etapas" : guacheraView === "litros" ? "Sistema de Litros" : guacheraView === "stock" ? "Stock" : guacheraView === "exportar" ? "Exportar / Importar" : guacheraView === "farmacia" ? "Farmacia" : "Gestión de Guachera")}
+              {vetArea === "guachera" && (guacheraView === "gestion-etapas" ? "Gestión de Etapas" : guacheraView === "litros" ? "Sistema de Litros" : guacheraView === "exportar" ? "Exportar / Importar" : "Gestión de Guachera")}
               {vetArea === "historial-clinico" && "Historial Clínico"}
               {vetArea === "alertas" && "Alertas Clínicas"}
               {vetArea === "reportes" && "Reportes"}
             </p>
             <h1 className="font-serif text-xl text-foreground leading-tight">
-              {vetArea === "ingresos" && `${currentUser?.nombre}`}
-              {vetArea === "guachera" && (guacheraView === "gestion-etapas" ? "Gestión de Etapas" : guacheraView === "litros" ? "Sistema de Litros" : guacheraView === "stock" ? "Stock" : guacheraView === "exportar" ? "Exportar / Importar" : guacheraView === "farmacia" ? "Farmacia" : "Módulo Guachera")}
+              {vetArea === "guachera" && (guacheraView === "gestion-etapas" ? "Gestión de Etapas" : guacheraView === "litros" ? "Sistema de Litros" : guacheraView === "exportar" ? "Exportar / Importar" : "Módulo Guachera")}
               {vetArea === "historial-clinico" && "Historial Clínico"}
               {vetArea === "alertas" && "Alertas Clínicas"}
               {vetArea === "reportes" && "Reportes"}
@@ -337,11 +323,6 @@ export default function VetDashboard({
           </div>
         ) : (
         <main className="flex-1 overflow-y-auto px-6 py-6">
-
-          {/* ═══ INGRESOS FUTUROS ═══ */}
-          {vetArea === "ingresos" && (
-            <GuacheraTransferQueue queue={transferQueue} currentUser={currentUser} />
-          )}
 
           {/* ═══ GUACHERA PANEL ═══ */}
           {vetArea === "guachera" && (
@@ -368,6 +349,9 @@ export default function VetDashboard({
                   exitError={exitError}
                   onExit={onExit}
                   onClearExitError={clearExitError}
+                  onRequestDeath={onRequestDeath}
+                  transferQueue={transferQueue}
+                  currentUser={currentUser}
                 />
               )}
               {guacheraView === "gestion-etapas" && (
@@ -419,48 +403,6 @@ export default function VetDashboard({
                   setImportedData={setImportedData}
                   importError={importError}
                   setImportError={setImportError}
-                />
-              )}
-              {guacheraView === "farmacia" && (
-                <GuacheraFarmacia
-                  productos={productos}
-                  setProductos={setProductos}
-                  movimientosFarmacia={movimientosFarmacia}
-                  setMovimientosFarmacia={setMovimientosFarmacia}
-                  setGuacheraView={setGuacheraView}
-                  farmaciaView={farmaciaView}
-                  setFarmaciaView={setFarmaciaView}
-                  farmaciaSearch={farmaciaSearch}
-                  setFarmaciaSearch={setFarmaciaSearch}
-                  farmaciaCategoriaFiltro={farmaciaCategoriaFiltro}
-                  setFarmaciaCategoriaFiltro={setFarmaciaCategoriaFiltro}
-                  farmaciaEstadoFiltro={farmaciaEstadoFiltro}
-                  setFarmaciaEstadoFiltro={setFarmaciaEstadoFiltro}
-                  showNuevoProducto={showNuevoProducto}
-                  setShowNuevoProducto={setShowNuevoProducto}
-                  showMovimiento={showMovimiento}
-                  setShowMovimiento={setShowMovimiento}
-                  showFaltantesFarmacia={showFaltantesFarmacia}
-                  setShowFaltantesFarmacia={setShowFaltantesFarmacia}
-                  editarProducto={editarProducto}
-                  setEditarProducto={setEditarProducto}
-                  selectedProducto={selectedProducto}
-                  setSelectedProducto={setSelectedProducto}
-                />
-              )}
-              {guacheraView === "stock" && (
-                <GuacheraStock
-                  stock={stock}
-                  setStock={setStock}
-                  setGuacheraView={setGuacheraView}
-                  showNuevoStock={showNuevoStock}
-                  setShowNuevoStock={setShowNuevoStock}
-                  showFaltantes={showFaltantes}
-                  setShowFaltantes={setShowFaltantes}
-                  stockEditItem={stockEditItem}
-                  setStockEditItem={setStockEditItem}
-                  deleteStockConfirm={deleteStockConfirm}
-                  setDeleteStockConfirm={setDeleteStockConfirm}
                 />
               )}
             </>

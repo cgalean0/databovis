@@ -68,7 +68,7 @@ El demo tiene que arrancar sin PostgreSQL ni Docker. `application-demo.yml` usa 
 
 ### D-004 — Usuario del demo en el body
 
-Sin autenticación real, cada request envía `createdBy` o `performedBy` con el email de la sesión mock. Se guarda en el evento (`performed_by`) como registro de quién hizo cada cosa; el ternero sólo conserva `created_at`, el instante de registro. El usuario no se duplica en la fila del ternero porque el evento `CREATED` ya lo registra. Es una decisión **sólo para el demo**: la feature 007 la reemplaza por `IdentityPort` y el campo se elimina del contrato.
+Sin autenticación real, cada request envía `createdBy` o `performedBy` con el email de la sesión mock. Se guarda en el evento (`performed_by`) como registro de quién hizo cada cosa; el ternero sólo conserva `created_at`, el instante de registro. El usuario no se duplica en la fila del ternero porque el evento `CREATED` ya lo registra. Es una decisión **sólo para el demo**: una feature futura de identidad lo reemplazará por `IdentityPort` y el campo se eliminará del contrato.
 
 ### D-005 — Un identificador canónico
 
@@ -94,7 +94,7 @@ Los timestamps de estado no son auditoría y se quedan: `admitted_at` es input d
 
 Toda respuesta de error de la feature usa `ApiError` (`message`, `status`, `timestamp`, `path`), en `shared/web`, con el instante tomado del `Clock` de la aplicación. `AnimalsExceptionHandler` está acotado al paquete `animals` y ordenado con precedencia máxima para ganarle al catch-all de `inventory`, que convertiría estos casos en otros códigos. No maneja `Exception` genérica: un fallo inesperado no se disfraza de error de cliente. Una variable de ruta o un filtro que no se puede convertir también es `400`, no `500`.
 
-Jackson 3 falla ante un `null` para un primitivo, a diferencia de Jackson 2. Las banderas clínicas del alta (`colostrumGiven`, `stands`, `breathingDifficulty`, `weakness`, `malformations`, `dystocicBirth`) son opcionales: sólo `senasaId`, `birthDateTime`, `birthType`, `sex`, `generalState`, `mucousColor`, `suctionReflex` y `createdBy` son obligatorios. Por eso la aplicación desactiva `fail-on-null-for-primitives` y una bandera ausente se lee como `false`.
+Jackson 3 falla ante un `null` para un primitivo, a diferencia de Jackson 2. Las banderas clínicas del alta (`colostrumGiven`, `stands`, `breathingDifficulty`, `weakness`, `malformations`, `dystocicBirth`) son opcionales: sólo `senasaId`, `birthDateTime`, `birthType`, `sex`, `motherCow`, `generalState`, `mucousColor`, `suctionReflex` y `createdBy` son obligatorios. Por eso la aplicación desactiva `fail-on-null-for-primitives` y una bandera ausente se lee como `false`.
 
 ### D-010 — `detail` es el texto humano del evento
 
