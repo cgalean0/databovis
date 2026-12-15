@@ -32,7 +32,7 @@
   - Hecho cuando: pide la cola al montar y refresca después de un alta.
   - Evidencia: hook en `modules/guachera/hooks/useTransferQueue.ts`; `useEffect` inicial + `refresh()` tras `admit` exitoso.
 - [x] Crear `GuacheraTransferQueue` con la tabla de SENASA, nacimiento, edad de display y acciones.
-  - Hecho cuando: muestra exactamente lo que devuelve el backend, sin filtrar por 24 h en el cliente.
+  - Hecho cuando: muestra exactamente lo que devuelve el backend, sin filtrar por edad en el cliente.
   - Evidencia: renderiza `queue.calves` sin filtros; el backend devolvió `AR001A0004` y `AR001A0003`.
 - [x] Implementar estados de carga, vacío y error con reintento.
   - Hecho cuando: apagar el backend no rompe la pantalla y "Reintentar" vuelve a pedir la lista.
@@ -108,3 +108,24 @@
 - [ ] `roadmap.md`: 004 a `especificada` al aprobar el spec y a `en implementación` al empezar.
 - [ ] PR con resumen, evidencia del flujo (capturas o video corto) y riesgos residuales.
   - Incluir en el PR: feature 004, link a `spec.md`, comandos de verificación y mención de la deuda de la novedad del peón.
+
+## 7. Feature A — readyByPartero
+
+- [x] La disponibilidad es sólo la marca del partero: sin ventana por edad (`TRANSFER_WINDOW_HOURS` eliminado).
+  - Evidencia: `CalfServiceImpl.readyForTransfer()` y `toResponse()` usan `readyByPartero`; en `CalfServiceTest`, `readyForTransfer_unmarkedCalfNeverAppearsEvenWhenOld` y `readyForTransfer_markedCalfAppearsRegardlessOfAge`.
+- [x] Migración aditiva `V3__calf_ready_by_partero.sql` (`ready_by_partero`, `_at`, `_by`) sin editar `V2`.
+  - Evidencia: `server/src/main/resources/db/migration/V3__calf_ready_by_partero.sql`.
+- [x] Entidad `Calf` y mapeo MapStruct: campos del servidor, ignorados en `toEntity`.
+  - Evidencia: `Calf.java` + `CalfMapper.toEntity` (`@Mapping(ignore = true)` para los tres campos).
+- [x] Contrato de lectura: `CalfSummary.readyByPartero`; `CalfResponse.readyByPartero/At/By`.
+  - Evidencia: `CalfSummary.java`, `CalfResponse.java`; respuestas verificadas en `CalfControllerIntegrationTest`.
+- [x] Repositorio filtra `readyByPartero = true`, orden por nacimiento ascendente y `id`.
+  - Evidencia: `CalfRepository.findReadyForTransfer(...)` con JPQL `c.readyByPartero = true ORDER BY c.birthDateTime ASC, c.id ASC`.
+- [x] `POST /api/v1/calves/{id}/ready` idempotente, sólo `EN_PREPARTO`, `READY_MARKED` auditado.
+  - Evidencia: `CalfServiceImpl.markReady` + `ReadyRequest`; `200/404/409/400` cubiertos en controller; segunda llamada no duplica `READY_MARKED`.
+- [x] Evento `CalfEventType.READY_MARKED` (12 caracteres, dentro de `VARCHAR(16)`).
+  - Evidencia: `CalfEventType.java`.
+- [x] Seed demo: la cola trae sólo los marcados, `[AR001A0004, AR001A0003]`; `AR001A0001` y `AR001A0002` quedan fuera.
+  - Evidencia: `DemoDataSeederIntegrationTest` (`assertEquals(2, ready.size())` y orden; ninguno de `0001`/`0002`).
+- [x] `./mvnw test` verde con `Clock` fijo.
+  - Evidencia: `mvn test`: `Tests run: 56, Failures: 0, Errors: 0, Skipped: 0`. Se actualizaron los fixtures de `CalfControllerIntegrationTest` al SENASA de 10 dígitos (`0000000001`, `0000000002`, madre `0000000147`).

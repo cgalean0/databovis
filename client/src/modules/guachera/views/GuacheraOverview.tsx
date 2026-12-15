@@ -12,6 +12,7 @@ import type { ExitReadiness } from "../hooks/useGuacheraState";
 import { isBackendId } from "../../../utils/ids";
 import GuacheraTransferQueue from "./GuacheraTransferQueue";
 import { UseTransferQueueReturn } from "../hooks/useTransferQueue";
+import { formatAnimalId } from "../../../utils/ids";
 
 interface GuacheraOverviewProps {
   ingresados: Ternero[];
@@ -327,7 +328,7 @@ export default function GuacheraOverview({
               <table className="w-full text-sm">
                 <thead>
                   <tr className="bg-muted border-b border-border">
-                    {["Identificación", "Etapa", "Sexo", "Semana", "Días en Guachera", "Egreso"].map(h => (
+                    {["Caravana", "Etapa", "Sexo", "Semana", "Días en Guachera", "Egreso"].map(h => (
                       <th key={h} className="text-left px-4 py-3 font-mono text-xs font-semibold text-muted-foreground uppercase tracking-widest whitespace-nowrap">{h}</th>
                     ))}
                   </tr>
@@ -344,8 +345,8 @@ export default function GuacheraOverview({
                     return filtered.map(t => (
                       <tr key={t.id} className="hover:bg-muted/50 transition-colors">
                         <td className="px-4 py-3">
-                          <p className="font-semibold text-foreground text-sm">{t.caravana || t.id}</p>
-                          <p className="font-mono text-xs text-muted-foreground">{t.vacaMadre}</p>
+                          <p className="font-semibold text-foreground text-sm">{t.caravana ? formatAnimalId(t.caravana) : t.id}</p>
+                          <p className="font-mono text-xs text-muted-foreground">{t.vacaMadre ? formatAnimalId(t.vacaMadre) : "--"}</p>
                         </td>
                         <td className="px-4 py-3">{t.etapaActual ? <StageBadge etapa={t.etapaActual} /> : <span className="text-xs text-muted-foreground italic">Sin etapa</span>}</td>
                         <td className="px-4 py-3 text-muted-foreground text-xs">{t.sexo === "M" ? "Macho" : "Hembra"}</td>

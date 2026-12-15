@@ -21,6 +21,7 @@ import com.databovis.gbovi.animals.internal.dtos.CalfRequest;
 import com.databovis.gbovi.animals.internal.dtos.CalfResponse;
 import com.databovis.gbovi.animals.internal.dtos.DeathRequest;
 import com.databovis.gbovi.animals.internal.dtos.ExitRequest;
+import com.databovis.gbovi.animals.internal.dtos.ReadyRequest;
 import com.databovis.gbovi.animals.internal.service.CalfService;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -67,7 +68,7 @@ public class CalfController {
 	}
 
 	@Operation(summary = "Calves ready to move to Guachera",
-			description = "Calves in Pre-parto whose 24 hour window has elapsed, oldest birth first.")
+			description = "Calves in Pre-parto that the partero marked ready, oldest birth first.")
 	@ApiResponses(@ApiResponse(responseCode = "200", description = "Calves ready for transfer"))
 	@GetMapping("/ready-for-transfer")
 	public List<CalfSummary> readyForTransfer() {
@@ -105,6 +106,18 @@ public class CalfController {
 	@PostMapping("/{id}/admission")
 	public CalfResponse admit(@PathVariable UUID id, @Valid @RequestBody AdmissionRequest request) {
 		return calfService.admit(id, request);
+	}
+
+	@Operation(summary = "Mark a calf as ready for transfer",
+			description = "Pre-parto only and idempotent: marking an already ready calf does not duplicate the READY_MARKED event.")
+	@ApiResponses({
+			@ApiResponse(responseCode = "200", description = "Calf marked ready"),
+			@ApiResponse(responseCode = "400", description = "Invalid body"),
+			@ApiResponse(responseCode = "404", description = "No calf with that id"),
+			@ApiResponse(responseCode = "409", description = "The calf is not in Pre-parto or is in a terminal state") })
+	@PostMapping("/{id}/ready")
+	public CalfResponse markReady(@PathVariable UUID id, @Valid @RequestBody ReadyRequest request) {
+		return calfService.markReady(id, request);
 	}
 
 	@Operation(summary = "Register the death",

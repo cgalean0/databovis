@@ -69,6 +69,12 @@ public record CalfResponse(
 
 		boolean readyForTransfer,
 
+		boolean readyByPartero,
+
+		LocalDateTime readyByParteroAt,
+
+		String readyByParteroBy,
+
 		boolean readyForExit,
 
 		LocalDateTime admittedAt,

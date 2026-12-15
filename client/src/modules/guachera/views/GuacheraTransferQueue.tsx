@@ -1,13 +1,14 @@
 import { Clock, RefreshCw, AlertTriangle, Loader2, ArrowRight, PackageOpen } from "lucide-react";
 import AdmissionDialog from "../components/AdmissionDialog";
 import type { UseTransferQueueReturn } from "../hooks/useTransferQueue";
+import { formatAnimalId } from "../../../utils/ids";
 
 interface GuacheraTransferQueueProps {
   queue: UseTransferQueueReturn;
   currentUser: { email: string; nombre: string } | null;
 }
 
-/** Age in hours/days for display only. The 24 h rule lives in the backend. */
+/** Age in hours/days for display only. Readiness is decided by the backend (partero mark). */
 function displayAge(birthDateTime: string): string {
   const birth = new Date(birthDateTime).getTime();
   if (Number.isNaN(birth)) return "—";
@@ -34,7 +35,7 @@ export default function GuacheraTransferQueue({ queue, currentUser }: GuacheraTr
         <div>
           <h2 className="font-serif text-xl text-foreground">Listos para trasladar</h2>
           <p className="text-sm text-muted-foreground mt-0.5">
-            Terneros de Pre-parto con 24 h o más. La ventana la valida el servidor.
+            Terneros de Pre-parto que el partero marcó como listos.
           </p>
         </div>
         <button
@@ -70,7 +71,7 @@ export default function GuacheraTransferQueue({ queue, currentUser }: GuacheraTr
           </div>
           <p className="text-sm font-medium text-foreground mb-1">No hay terneros listos para trasladar</p>
           <p className="text-sm text-muted-foreground max-w-sm">
-            Cuando un ternero de Pre-parto cumpla 24 h, aparecerá acá para darle el alta en Guachera.
+            Cuando el partero marque un ternero de Pre-parto como listo, aparecerá acá para darle el alta en Guachera.
           </p>
         </div>
       ) : (
@@ -85,7 +86,7 @@ export default function GuacheraTransferQueue({ queue, currentUser }: GuacheraTr
             <table className="w-full text-sm">
               <thead>
                 <tr className="bg-muted border-b border-border">
-                  {["SENASA", "Nacimiento", "Edad", "Acciones"].map((h) => (
+                  {["Caravana", "Nacimiento", "Edad", "Acciones"].map((h) => (
                     <th
                       key={h}
                       className="text-left px-4 py-3 font-mono text-xs font-semibold text-muted-foreground uppercase tracking-widest whitespace-nowrap"
@@ -99,10 +100,10 @@ export default function GuacheraTransferQueue({ queue, currentUser }: GuacheraTr
                 {calves.map((calf) => (
                   <tr key={calf.id} className="hover:bg-muted/50 transition-colors">
                     <td className="px-4 py-3">
-                      <p className="font-mono font-semibold text-foreground text-sm">{calf.senasaId}</p>
                       {calf.caravana && (
-                        <p className="font-mono text-xs text-muted-foreground">Caravana {calf.caravana}</p>
+                        <p className="font-mono font-semibold text-sm text-foreground">Caravana: {formatAnimalId(calf.caravana)}</p>
                       )}
+                      <p className="font-mono text-muted-foreground text-xs">Btn: 03201-{calf.senasaId || "--"}</p>
                     </td>
                     <td className="px-4 py-3 text-muted-foreground text-xs whitespace-nowrap">
                       {formatLocalDateTime(calf.birthDateTime)}

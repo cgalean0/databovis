@@ -1,6 +1,5 @@
 package com.databovis.gbovi.animals.internal.repository;
 
-import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
@@ -23,10 +22,16 @@ public interface CalfRepository extends JpaRepository<Calf, UUID> {
 	boolean existsBySenasaIdAndStatusNotIn(String senasaId, Collection<CalfStatus> statuses);
 
 	/**
-	 * Calves that already crossed the 24 h window at {@code cutoff}, oldest
-	 * first. The cutoff is computed by the service from its {@code Clock}.
+	 * Calves in {@code status} that the partero explicitly marked as ready,
+	 * oldest first. Age never makes a calf transfer-ready on its own.
 	 */
-	List<Calf> findByStatusAndBirthDateTimeLessThanEqualOrderByBirthDateTimeAsc(CalfStatus status, LocalDateTime cutoff);
+	@Query("""
+			SELECT c FROM Calf c
+			WHERE c.status = :status
+			  AND c.readyByPartero = true
+			ORDER BY c.birthDateTime ASC, c.id ASC
+			""")
+	List<Calf> findReadyForTransfer(@Param("status") CalfStatus status);
 
 	/**
 	 * List with both optional filters of the contract: {@code status} and a

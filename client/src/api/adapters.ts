@@ -47,7 +47,9 @@ export function toTernero(calf: CalfSummary | CalfResponse): Ternero {
     ? "EGRESADO"
     : enGuachera
       ? "INGRESADO"
-      : "EN_PREPARTO";
+      : calf.readyByPartero
+        ? "LISTO"
+        : "EN_PREPARTO";
 
   return {
     id: calf.id,
@@ -74,9 +76,10 @@ export function toTernero(calf: CalfSummary | CalfResponse): Ternero {
     seParaNormal: detail?.stands ?? true,
     dificultadesPararse: "",
     estadoPreparto,
+    readyByPartero: calf.readyByPartero ?? false,
     fechaIngresoGuachera: enGuachera || egresado ? calf.admittedAt ?? undefined : undefined,
     fechaEgreso: egresado ? detail?.exitedAt ?? undefined : undefined,
-    etapaActual: enGuachera ? "RECIBIDOR" : undefined,
+    etapaActual: enGuachera ? (calf.sex === "H" ? "JAULAS" : "RECIBIDOR") : undefined,
     creadoPor: "",
     fechaCreacion: detail?.createdAt ?? calf.birthDateTime,
   };

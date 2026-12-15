@@ -8,6 +8,8 @@ Conectar el área de ingresos del veterinario al backend ya implementado en 001,
 
 ### Backend
 
+> **Superado el 2026-12-13 (Feature A):** el "sin cambios" de esta sección aplica al alcance original. La Feature A extiende el backend de forma aditiva; ver `Feature A — backend` más abajo.
+
 Sin cambios. Se consumen tres endpoints existentes:
 
 - `GET /api/v1/calves/ready-for-transfer`
@@ -15,6 +17,20 @@ Sin cambios. Se consumen tres endpoints existentes:
 - `POST /api/v1/calves/{id}/admission`
 
 Si aparece un defecto en 001, se documenta y se coordina; no se modifica en esta feature. `./mvnw test` debe seguir verde sin cambios.
+
+#### Feature A — backend (2026-12-13)
+
+Cambios aditivos sobre el backend de 001; no se reescriben endpoints ni la máquina de estados:
+
+- **Migración:** `V3__calf_ready_by_partero.sql` agrega `ready_by_partero BOOLEAN NOT NULL DEFAULT FALSE`, `ready_by_partero_at TIMESTAMP` y `ready_by_partero_by VARCHAR(255)` a `calf`. No se edita `V2`.
+- **Entidad:** `Calf` suma `readyByPartero`, `readyByParteroAt`, `readyByParteroBy`; `CalfMapper.toEntity` los ignora.
+- **DTOs:** `CalfSummary.readyByPartero`; `CalfResponse.readyByPartero/At/By`; nuevo `ReadyRequest` interno (`performedBy` con `@NotBlank @Email`).
+- **Regla:** `readyForTransfer = EN_PREPARTO && readyByPartero`. No hay ventana por edad: la edad nunca hace listo a un ternero.
+- **Repositorio:** `findReadyForTransfer(status)` filtra `readyByPartero = true`, `ORDER BY birthDateTime ASC, id ASC`.
+- **Servicio:** `markReady(id, request)` idempotente; sólo `EN_PREPARTO`; terminal o admitido → `InvalidTransitionException` (`409`); agrega evento `READY_MARKED` con `at` del `Clock` y `performedBy` del request.
+- **Controller:** `POST /api/v1/calves/{id}/ready` → `200` `CalfResponse`; `400/404/409` según corresponda.
+- **Evento:** `CalfEventType.READY_MARKED` (12 caracteres, dentro de `VARCHAR(16)`).
+- **Tests:** ternero de 30 h sin marcar fuera de la cola, ternero de 11 h marcado en la cola, idempotencia con una sola `READY_MARKED`, `409` en terminal/admitido, `POST /{id}/ready` (`200/404/409/400`) y seed demo con sólo `AR001A0003` y `AR001A0004` en la cola.
 
 ### Frontend
 
@@ -64,8 +80,10 @@ Detalles de implementación:
 
 ### Base de datos
 
-- Sin migraciones ni seeds nuevos.
-- Sin cambios de esquema. El demo usa H2 en memoria de 001.
+> **Superado el 2026-12-13 (Feature A):** se agrega la migración `V3__calf_ready_by_partero.sql`. El demo sigue usando H2 en memoria de 001.
+
+- ~~Sin migraciones ni seeds nuevos.~~
+- ~~Sin cambios de esquema.~~ La Feature A agrega tres columnas a `calf` (ver `Feature A — backend`).
 
 ## Archivos afectados
 
@@ -112,7 +130,7 @@ Verificación:
 | El `CalfSummary` no alcanza para la tabla | El resumen se usa para la fila; el detalle completo se pide al abrir. Si el detalle falla, el alta sigue disponible. |
 | El adapter no mapea `EN_GUACHERA` y el ternero no aparece en Guachera | Verificar el mapeo con el flujo completo antes del PR; es el AC-05. |
 | El `toTernero` actual hardcodea `estadoPreparto`, `vacaMadre` y `botonIdentificatorio`, y no setea `fechaIngresoGuachera`/`etapaActual` | Extraerlo y completar el mapeo de D-005; el panel muestra `vacaMadre`, etapa y días desde `fechaIngresoGuachera`. |
-| La admisión no revalida 24 h en el backend | Aceptado y documentado (D-003). La UI sólo ofrece el alta desde la cola filtrada. Post-demo se evalúa. |
+| La admisión no revalida la marca del partero en el backend | Aceptado y documentado (D-003). La UI sólo ofrece el alta desde la cola filtrada. Post-demo se evalúa. |
 | Un `500` inesperado cae en el handler de `inventory` y devuelve otro formato | La UI trata cualquier respuesta no parseable como error genérico; no asume `ApiError` en `500`. |
 | Doble click en "Ingresar" | Botón deshabilitado durante `submitting`; una segunda admisión igual devuelve `409`. |
 | Diferencias de zona horaria al mostrar fechas | Se muestran los strings ISO del backend sin convertirlos a UTC. |
@@ -123,7 +141,7 @@ Verificación:
 - **Cambiar `GET /ready-for-transfer` para que devuelva `CalfResponse`:** evita el detail request, pero modifica el contrato congelado de 001 y agranda la respuesta de la lista. Descartado.
 - **Pedir el detalle de cada fila (N+1):** muestra todo en la tabla, pero hace un request por ternero y no aporta al demo. Descartado.
 - **Implementar la novedad del peón en esta feature:** suma rol, evento y endpoint al backend. El usuario decidió acotar 004 al recorrido del demo. Diferido.
-- **Filtrar las 24 h en el cliente:** duplica una regla que ya vive en el backend (001, D-002) y puede desincronizarse. Descartado.
+- **Filtrar la disponibilidad en el cliente:** duplica una regla que ya vive en el backend (`readyByPartero`) y puede desincronizarse. Descartado.
 - **Admisión mock/local:** no muestra la lógica de negocio ni los `409`/`422` que el demo quiere exhibir. Descartado.
 - **Agregar axios o un runner de tests:** dependencias nuevas sin justificación para el demo. Descartado.
 

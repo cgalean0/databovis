@@ -119,13 +119,13 @@ public class DatasetSeeder implements ApplicationRunner {
 	private Calf registered(long seq, LocalDateTime birth, String sex, BirthType birthType, String notes) {
 		LocalDateTime createdAt = birth.plusHours(3);
 		Calf calf = new Calf();
-		calf.setSenasaId("AR001A" + String.format("%04d", seq));
-		calf.setCaravana("CAR-" + String.format("%05d", seq));
+		calf.setSenasaId("000000" + String.format("%04d", seq));
+		calf.setCaravana("00000" + String.format("%05d", seq));
 		calf.setBirthDateTime(birth);
 		calf.setBirthType(birthType);
 		calf.setSex(sex);
 		calf.setWeightKg(new BigDecimal("38.0"));
-		calf.setMotherCow("AR001M" + String.format("%04d", seq));
+		calf.setMotherCow("000000" + String.format("%04d", seq));
 		calf.setColostrumGiven(true);
 		calf.setColostrumTime(birth.plusMinutes(30).toLocalTime());
 		calf.setColostrumBrix(new BigDecimal("22.5"));

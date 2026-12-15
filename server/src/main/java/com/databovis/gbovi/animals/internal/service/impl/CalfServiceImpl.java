@@ -18,6 +18,7 @@ import com.databovis.gbovi.animals.internal.dtos.CalfRequest;
 import com.databovis.gbovi.animals.internal.dtos.CalfResponse;
 import com.databovis.gbovi.animals.internal.dtos.DeathRequest;
 import com.databovis.gbovi.animals.internal.dtos.ExitRequest;
+import com.databovis.gbovi.animals.internal.dtos.ReadyRequest;
 import com.databovis.gbovi.animals.internal.exceptions.CalfNotFoundException;
 import com.databovis.gbovi.animals.internal.exceptions.DuplicateSenasaException;
 import com.databovis.gbovi.animals.internal.exceptions.InvalidDateException;
@@ -33,14 +34,12 @@ import com.databovis.gbovi.animals.internal.service.CalfService;
 
 /**
  * Default {@link CalfService}. Every timestamp comes from the injected
- * {@link Clock}, so the 24 h and 56 day edges are reproducible with a fixed
- * clock in tests (D-002); nothing here calls {@code now()} directly.
+ * {@link Clock}, so the 56 day exit edge is reproducible with a fixed clock in
+ * tests (D-002); nothing here calls {@code now()} directly.
  */
 @Service
 @Transactional
 public class CalfServiceImpl implements CalfService {
-
-	private static final long TRANSFER_WINDOW_HOURS = 24;
 
 	private static final long EXIT_WINDOW_DAYS = 56;
 
@@ -87,9 +86,8 @@ public class CalfServiceImpl implements CalfService {
 	@Override
 	@Transactional(readOnly = true)
 	public List<CalfSummary> readyForTransfer() {
-		LocalDateTime cutoff = LocalDateTime.now(clock).minusHours(TRANSFER_WINDOW_HOURS);
 		return repository
-				.findByStatusAndBirthDateTimeLessThanEqualOrderByBirthDateTimeAsc(CalfStatus.EN_PREPARTO, cutoff)
+				.findReadyForTransfer(CalfStatus.EN_PREPARTO)
 				.stream()
 				.map(mapper::toSummary)
 				.toList();
@@ -116,6 +114,25 @@ public class CalfServiceImpl implements CalfService {
 		calf.setAdmittedAt(now);
 		calf.setAdmissionWeightKg(request.admissionWeightKg());
 		calf.addEvent(new CalfEvent(CalfEventType.ADMITTED, now, request.performedBy(), "Alta en Guachera"));
+		return toResponse(repository.save(calf));
+	}
+
+	@Override
+	public CalfResponse markReady(UUID id, ReadyRequest request) {
+		Calf calf = load(id);
+		requireNotTerminal(calf);
+		if (calf.getStatus() != CalfStatus.EN_PREPARTO) {
+			throw new InvalidTransitionException("Solo un ternero en Pre-parto puede marcarse listo.");
+		}
+		if (calf.isReadyByPartero()) {
+			return toResponse(calf);
+		}
+		LocalDateTime now = LocalDateTime.now(clock);
+		String performedBy = request.performedBy().trim();
+		calf.setReadyByPartero(true);
+		calf.setReadyByParteroAt(now);
+		calf.setReadyByParteroBy(performedBy);
+		calf.addEvent(new CalfEvent(CalfEventType.READY_MARKED, now, performedBy, "Marcado listo por partero"));
 		return toResponse(repository.save(calf));
 	}
 
@@ -188,7 +205,7 @@ public class CalfServiceImpl implements CalfService {
 		LocalDateTime now = LocalDateTime.now(clock);
 		long ageHours = ChronoUnit.HOURS.between(calf.getBirthDateTime(), now);
 		boolean readyForTransfer = calf.getStatus() == CalfStatus.EN_PREPARTO
-				&& !calf.getBirthDateTime().plusHours(TRANSFER_WINDOW_HOURS).isAfter(now);
+				&& calf.isReadyByPartero();
 		boolean readyForExit = calf.getStatus() == CalfStatus.EN_GUACHERA
 				&& calf.getAdmittedAt() != null
 				&& !calf.getAdmittedAt().plusDays(EXIT_WINDOW_DAYS).isAfter(now);

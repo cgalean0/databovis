@@ -29,6 +29,9 @@ public interface CalfMapper {
 	@Mapping(target = "exitedAt", ignore = true)
 	@Mapping(target = "deathAt", ignore = true)
 	@Mapping(target = "deathCause", ignore = true)
+	@Mapping(target = "readyByPartero", ignore = true)
+	@Mapping(target = "readyByParteroAt", ignore = true)
+	@Mapping(target = "readyByParteroBy", ignore = true)
 	@Mapping(target = "events", ignore = true)
 	@Mapping(target = "treatments", ignore = true)
 	Calf toEntity(CalfRequest request);

@@ -58,7 +58,7 @@ export function useGuacheraState({
     hasta: EtapaGuachera;
   } | null>(null);
   const [expandedHistory, setExpandedHistory] = useState<Set<string>>(new Set());
-  const [jaulasCapacidad, setJaulasCapacidad] = useState(2000);
+  const [jaulasCapacidad, setJaulasCapacidad] = useState(300);
   const [guacheraSearch, setGuacheraSearch] = useState("");
   const [editIdentidad, setEditIdentidad] = useState<Ternero | null>(null);
   const [corralesCapacidad, setCorralesCapacidad] = useState(25);

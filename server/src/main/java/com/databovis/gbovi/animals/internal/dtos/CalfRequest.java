@@ -97,7 +97,7 @@ public record CalfRequest(
 		@Email(message = "El usuario debe ser un email.")
 		String createdBy) {
 
-	public static final String SENASA_PATTERN = "^[A-Z]{2}[0-9]{3}(?:[A-Z][0-9]{3}|[A-Z]{2}[0-9]{2}|[A-Z]{3}[0-9])[0-9]$";
+	public static final String SENASA_PATTERN = "^[0-9]{10}$";
 
 	public CalfRequest {
 		senasaId = senasaId == null ? null : senasaId.trim().toUpperCase(Locale.ROOT);

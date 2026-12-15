@@ -57,7 +57,7 @@ com.databovis.gbovi.animals/
 Detalles:
 
 - `CalfStatus` es público para otras features del backend; el frontend lo recibe como string en el JSON. `AnimalsPort` expone `CalfSummary(UUID id, String senasaId, CalfStatus status, LocalDateTime birthDateTime, LocalDateTime admittedAt)`; el controller usa el servicio interno.
-- `Calf` es la raíz del agregado: `@OneToMany(cascade = ALL)` para `treatments` y `events`. `treatments` usa `orphanRemoval = true`; `events` no, porque la línea de tiempo es append-only: todas sus columnas son `updatable = false` y la colección sólo se modifica con `addEvent`. `createdAt` y `at` se asignan desde el `Clock` inyectado, no con JPA auditing, para que los bordes de 24 h y 56 días se testeen con reloj fijo.
+- `Calf` es la raíz del agregado: `@OneToMany(cascade = ALL)` para `treatments` y `events`. `treatments` usa `orphanRemoval = true`; `events` no, porque la línea de tiempo es append-only: todas sus columnas son `updatable = false` y la colección sólo se modifica con `addEvent`. `createdAt` y `at` se asignan desde el `Clock` inyectado, no con JPA auditing, para que el borde de 56 días se testee con reloj fijo.
 - `CalfMapper` con MapStruct. Los value objects son planos a propósito para que el mapeo sea directo y el formulario del prototipo se convierta 1:1.
 - `Drug` es un enum cerrado con los cinco tratamientos del formulario (D-007); `dose` y `appliedAt` siguen siendo libres.
 - El servicio valida y aplica las transiciones; el controller no decide estados.
@@ -146,12 +146,12 @@ Sin cambios. 002–005 conectan las pantallas.
 ## Tests
 
 - `CalfServiceTest` con `Clock.fixed`:
-  - 23:59 h no listo; 24:00 h listo.
+  - sin marcar no listo aunque tenga 30 h; marcado listo aunque tenga 11 h (ver Feature A de 004).
   - 55 días no egresa; 56 días egresa.
   - terminal rechaza; muerte sin causa rechaza; SENASA que no coincide rechaza.
 - `CalfControllerIntegrationTest` con MockMvc, perfil `dev` y el datasource H2 de test (seed apagado):
   - alta `201`, inválida `400`, duplicada `409`.
-  - `ready-for-transfer` sólo ≥ 24 h.
+  - `ready-for-transfer` sólo con `readyByPartero`.
   - `admission` `200`/`422`; `death` `200`/`400`; `exit` `200`/`409`.
   - eventos en orden.
 - `DemoDataSeederIntegrationTest`: con `@ActiveProfiles({"dev","demo"})` y `properties = "app.demo.seed=true"` carga un ternero por cada caso del recorrido.

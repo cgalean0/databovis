@@ -12,6 +12,7 @@ import com.databovis.gbovi.animals.internal.dtos.CalfRequest;
 import com.databovis.gbovi.animals.internal.dtos.CalfResponse;
 import com.databovis.gbovi.animals.internal.dtos.DeathRequest;
 import com.databovis.gbovi.animals.internal.dtos.ExitRequest;
+import com.databovis.gbovi.animals.internal.dtos.ReadyRequest;
 
 /**
  * Calf use cases. Owns the state machine of D-001 and the time rules of D-002;
@@ -30,6 +31,8 @@ public interface CalfService {
 	List<CalfEventResponse> events(UUID id);
 
 	CalfResponse admit(UUID id, AdmissionRequest request);
+
+	CalfResponse markReady(UUID id, ReadyRequest request);
 
 	CalfResponse die(UUID id, DeathRequest request);
 
