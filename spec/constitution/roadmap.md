@@ -49,7 +49,7 @@ El punto 5 es el que demuestra que hay lógica de negocio y no un CRUD.
 
 | ID | Feature | Depende de | Estado |
 |---|---|---|---|
-| 007 | Admin: salud y eficiencia de cría | 006; 010 para datos reales | `propuesta` |
+| 007 | Admin: salud y eficiencia de cría | 006; 010 para datos reales | `en implementación` |
 | 008 | Admin: costo de producción por ternero | 007; fuente/valores de referencia (investigación) | `propuesta` |
 | 010 | Persistencia del dominio | 001 | `propuesta` |
 | 011 | Historial clínico | 010 | `propuesta` |
