@@ -25,8 +25,8 @@ El punto 5 es el que demuestra que hay lógica de negocio y no un CRUD.
 | 001 | Modelo de ternero y transiciones | RF-01, RF-03, RF-04, RF-05, RF-11 | — | `en revisión` | Backend completo de las cuatro transiciones, reglas, estados y datos de demo en memoria. |
 | 002 | Pre-parto: alta | RF-01 | 001 | `propuesta` | Formulario actual conectado a `POST /api/v1/calves`, con SENASA, tipo de parto y calostro reconciliados. |
 | 003 | Pre-parto: baja | RF-03 | 002 | `en revisión` | Registro de muerte y listas actualizadas. |
-| 004 | Traslado y alta en Guachera | RF-04, RF-05 | 002 | `propuesta` | Lista de ≥ 24 h y alta del veterinario con validación de SENASA. |
-| 005 | Egreso de Guachera | RF-11 | 004 | `propuesta` | Alerta de 8 semanas y egreso a transición. |
+| 004 | Traslado y alta en Guachera | RF-04, RF-05 | 002 | `hecha` | Lista de ≥ 24 h y alta del veterinario con validación de SENASA. |
+| 005 | Egreso de Guachera | RF-11 | 004 | `hecha` | Alerta de 8 semanas y egreso a transición. |
 | 006 | Migración frontend → backend (H2, sin persistencia) | RF-01..RF-11 (flujo) | 005 | `propuesta` | Front sin SEED/datos precargados: toda lectura/escritura pasa por la API; backend H2 en memoria (sin Flyway/Postgres). |
 
 **Reparto:** 001 concentra todo el backend porque las cuatro transiciones son una sola máquina de estados; separarlas genera conflictos sin beneficio. 002–005 son frontend e integración. Con el contrato de 001 aprobado, un desarrollador puede tomar 002+003 (Pre-parto) y el otro 004+005 (Guachera). 006 la hace quien cierre 005, para dejar el front sin datos mock.
