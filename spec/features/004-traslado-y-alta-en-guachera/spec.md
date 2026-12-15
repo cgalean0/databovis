@@ -10,15 +10,15 @@
 
 > Spec aprobado el 2026-12-07. Las decisiones D-001 a D-008 quedan cerradas. Contrato de 002 verificado el 2026-12-08 (PR #7); ver `Preguntas abiertas`.
 >
-> **Actualización 2026-12-13 (Feature A):** la regla de 24 h pasa a 12 h inclusivas y se agrega el marcado por partero persistido. Esta actualización **reemplaza** lo que el texto original diga sobre las 24 h, sobre el "backend congelado / sin cambios / sin migraciones" y sobre la expectativa de seed de AC-16. Ver `Actualización 2026-12-13 — Feature A` al final del documento.
+> **Actualización 2026-12-13 (Feature A):** la ventana por edad (24 h) se reemplaza por el marcado explícito del partero, persistido. Un ternero de Pre-parto está listo para trasladar sólo si el partero lo marcó: la edad no hace listo a nadie. Esta actualización **reemplaza** lo que el texto original diga sobre las 24 h y sobre el "backend congelado / sin cambios / sin migraciones". Ver `Actualización 2026-12-13 — Feature A` al final del documento.
 
 ## Contexto
 
-Hoy el área **Ingresos Futuros** del veterinario lista `preParto.listos`, es decir los terneros que el partero marcó a mano como `LISTO` en el prototipo. El alta en Guachera es un cambio local (`vetAction(id, "INGRESADO")`) sobre el estado en memoria: no llama a la API, no valida el SENASA físico, no aplica la regla de 24 h y no registra auditoría.
+Hoy el área **Ingresos Futuros** del veterinario lista `preParto.listos`, es decir los terneros que el partero marcó a mano como `LISTO` en el prototipo. El alta en Guachera es un cambio local (`vetAction(id, "INGRESADO")`) sobre el estado en memoria: no llama a la API, no valida el SENASA físico, no consulta la disponibilidad en el backend y no registra auditoría.
 
 El backend de la feature 001 ya expone el contrato real:
 
-- `GET /api/v1/calves/ready-for-transfer`: terneros `EN_PREPARTO` con **≥ 24 h**, más antiguos primero.
+- `GET /api/v1/calves/ready-for-transfer`: terneros `EN_PREPARTO` que el partero marcó como listos, más antiguos primero.
 - `GET /api/v1/calves/{id}`: detalle completo del ternero.
 - `POST /api/v1/calves/{id}/admission`: transición `EN_PREPARTO → EN_GUACHERA`.
 
@@ -30,8 +30,8 @@ La feature 002 es la que introduce el cliente HTTP, los tipos canónicos y el pr
 
 Incluye:
 
-- Reemplazar la cola de "Ingresos Futuros" por la lista real de `GET /ready-for-transfer` (sólo `EN_PREPARTO` con ≥ 24 h).
-- Mostrar por fila el SENASA, la fecha/hora de nacimiento y una edad calculada **sólo para display**. La regla de 24 h la decide el backend, nunca el cliente.
+- Reemplazar la cola de "Ingresos Futuros" por la lista real de `GET /ready-for-transfer` (sólo `EN_PREPARTO` marcados por el partero).
+- Mostrar por fila el SENASA, la fecha/hora de nacimiento y una edad calculada **sólo para display**. La disponibilidad (la marca del partero) la decide el backend, nunca el cliente.
 - Ver el detalle del ternero bajo demanda (`GET /{id}`): caravana, sexo, vaca madre, peso, estado general, mucosas, reflejo de succión y notas.
 - Diálogo de alta en Guachera: confirmación editable del SENASA físico, peso de ingreso opcional y `performedBy` tomado de la sesión mock.
 - Manejo de errores con el `ApiError` del backend: `400`, `404`, `409`, `422` y error de red.
@@ -42,7 +42,7 @@ Incluye:
 No incluye:
 
 - **Novedad o impedimento del Peón de Guachera (RF-04).** El backend no lo soporta y el recorrido del demo lo asigna al veterinario. Queda documentado como deuda post-demo; el rol `PEON_GUACHERA` es de 007.
-- Cambios de backend: no se agregan endpoints, eventos ni campos, y no se modifica la regla de admisión de 001.
+- ~~Cambios de backend: no se agregan endpoints, eventos ni campos, y no se modifica la regla de admisión de 001.~~ Superado por la Feature A: se agregan columnas, endpoint y evento de forma aditiva.
 - Etapas internas de Guachera, litros, farmacia, stock y egreso (005, 011, 012, 013).
 - Autenticación real. `performedBy` sale del login mock y 007 lo reemplaza.
 - Offline e idempotencia (RNF-03). El demo es una sesión guiada.
@@ -52,7 +52,7 @@ No incluye:
 
 ### D-001 — Alcance acotado: sin novedad del peón
 
-La entrega de 004 en el roadmap es "lista de ≥ 24 h y alta del veterinario con validación de SENASA". RF-04 completo también pide que el Peón registre una novedad de impedimento, pero el backend no tiene campo, evento ni endpoint para eso, y el demo se recorre desde el usuario veterinario.
+La entrega de 004 en el roadmap es "lista de los terneros marcados por el partero y alta del veterinario con validación de SENASA". RF-04 completo también pide que el Peón registre una novedad de impedimento, pero el backend no tiene campo, evento ni endpoint para eso, y el demo se recorre desde el usuario veterinario.
 
 Se implementa la cola y el alta del veterinario. La novedad del peón queda como deuda explícita: el rol llega en 007 y la funcionalidad en una feature post-demo. Costo aceptado: RF-04 se cumple parcialmente en el demo.
 
@@ -62,11 +62,11 @@ Se implementa la cola y el alta del veterinario. La novedad del peón queda como
 
 No se cambia el endpoint para que devuelva `CalfResponse` (001 está congelado) ni se hacen N+1 requests por cada fila. Costo: un request extra al abrir el diálogo; si falla, el alta sigue disponible con los datos del resumen.
 
-### D-003 — La cola es la compuerta; la admisión no revalida 24 h
+### D-003 — La cola es la compuerta; la admisión no revalida la marca del partero
 
-El backend permite admitir cualquier ternero `EN_PREPARTO`, incluso con menos de 24 h: la regla de 24 h vive en el listado, no en la transición. Esta feature no cambia 001. La UI sólo ofrece el alta desde la cola, que ya viene filtrada por el backend.
+El backend permite admitir cualquier ternero `EN_PREPARTO`, esté marcado o no: la disponibilidad (la marca del partero) vive en el listado, no en la transición. Esta feature no cambia 001. La UI sólo ofrece el alta desde la cola, que ya viene filtrada por el backend.
 
-Riesgo aceptado para el demo: un request manual podría admitir un ternero de 5 h. No es un caso del guion. Post-demo se evalúa mover la regla al servicio de admisión.
+Riesgo aceptado para el demo: un request manual podría admitir un ternero sin marcar. No es un caso del guion. Post-demo se evalúa mover la regla al servicio de admisión.
 
 ### D-004 — `performedBy` sale de la sesión mock
 
@@ -91,7 +91,7 @@ Así el ternero recién admitido aparece en el panel sin reescribir las pantalla
 | `generalState` | `estadoGeneral` | `ESTABLE` → `Estable`, etc. |
 | `status = EN_GUACHERA` | `estadoPreparto = INGRESADO` | Es lo que filtra el panel |
 | `admittedAt` | `fechaIngresoGuachera` | |
-| — | `etapaActual = RECIBIDOR` | Default de frontend para un ingreso nuevo |
+| — | `etapaActual = JAULAS` (hembra) / `RECIBIDOR` (macho) | Default de frontend para un ingreso nuevo, por sexo |
 | `createdAt` | `fechaCreacion` | |
 
 El `toTernero` actual de 002 sólo mapea los campos del resumen y hardcodea el resto: `estadoPreparto: "EN_PREPARTO"`, `vacaMadre: ""`, `botonIdentificatorio: ""`, sin `fechaIngresoGuachera` ni `etapaActual`. 004 completa el mapeo de esta tabla, manteniendo `senasaId` y completando `botonIdentificatorio` para las vistas que muestran ese campo.
@@ -116,7 +116,7 @@ Se usa `fetch` a través del cliente HTTP de 002, y los componentes Tailwind/Rad
 
 | ID | Criterio | Verificación |
 |---|---|---|
-| AC-01 | La cola muestra exactamente los terneros de `GET /ready-for-transfer`; no hay filtro de 24 h en el cliente. | Manual + `curl` al endpoint |
+| AC-01 | La cola muestra exactamente los terneros de `GET /ready-for-transfer`; no hay filtro por edad en el cliente. | Manual + `curl` al endpoint |
 | AC-02 | Si no hay terneros listos, la cola muestra un estado vacío claro. | Manual con la cola vacía |
 | AC-03 | Si el fetch falla, se muestra un error con botón de reintento y no se rompe la pantalla. | Manual apagando el backend |
 | AC-04 | Abrir un ternero muestra su ficha completa desde `GET /{id}`: SENASA, caravana, nacimiento, sexo, madre, peso, estado general y notas. | Manual |
@@ -147,7 +147,7 @@ Base: `/api/v1/calves`.
 
 ### Cola de traslado
 
-`GET /api/v1/calves/ready-for-transfer` → `200` con `List<CalfSummary>`, ordenado por `birthDateTime` ascendente (más antiguos primero). Regla inclusiva: `birthDateTime <= now - 24 h`.
+`GET /api/v1/calves/ready-for-transfer` → `200` con `List<CalfSummary>`, ordenado por `birthDateTime` ascendente (más antiguos primero). Regla: sólo `EN_PREPARTO` con `readyByPartero = true`; la edad no decide.
 
 ```json
 [
@@ -156,7 +156,8 @@ Base: `/api/v1/calves`.
     "senasaId": "AR001A0004",
     "status": "EN_PREPARTO",
     "birthDateTime": "2026-12-14T04:30:00",
-    "admittedAt": null
+    "admittedAt": null,
+    "readyByPartero": true
   }
 ]
 ```
@@ -202,9 +203,9 @@ Notas de contrato:
 
 ## Modelo de datos
 
-No aplica.
+No aplica en el alcance original.
 
-No hay tablas, columnas ni migraciones nuevas. El esquema efímero lo crea Hibernate en el perfil `demo` a partir de la feature 001. La auditoría del alta es el evento `ADMITTED` que escribe el backend con `at` y `performedBy`.
+~~No hay tablas, columnas ni migraciones nuevas.~~ La Feature A agrega tres columnas a `calf` (ver `Actualización 2026-12-13 — Feature A`). El esquema efímero lo crea Hibernate en el perfil `demo` a partir de la feature 001. La auditoría del alta es el evento `ADMITTED` que escribe el backend con `at` y `performedBy`.
 
 ## Restricciones no funcionales
 
@@ -226,19 +227,19 @@ No quedan preguntas bloqueantes.
 ### Resueltas al aprobar
 
 - **Contadores del área `ingresos`:** se reemplazan por "listos para trasladar" y "más antiguo"; los estados del prototipo no existen en el modelo canónico.
-- **24 h en la admisión:** no se revalida en el backend durante el demo (D-003). Post-demo se evalúa junto con la idempotencia.
+- **Marca del partero en la admisión:** no se revalida en el backend durante el demo (D-003). Post-demo se evalúa junto con la idempotencia.
 - **Email del veterinario:** se usa el del mock (`veterinario@campo.com`); el seed se alinea en 007.
 - **Novedad del peón:** feature post-demo propia; 007 sólo identidad y roles.
 
-## Actualización 2026-12-13 — Feature A: 12 h o marcado por partero
+## Actualización 2026-12-13 — Feature A: marcado por partero
 
 > Sección **aditiva**. No reescribe la historia: deja constancia de lo que cambia y de lo que queda superado por esta actualización.
 
 ### Qué reemplaza
 
-- **La regla de 24 h pasa a 12 h inclusivas.** `TRANSFER_WINDOW_HOURS = 12` y `readyForTransfer = status == EN_PREPARTO && (readyByPartero || birthDateTime <= now - 12 h)`. El borde de 12 h es inclusivo, igual que antes el de 24 h.
+- **La disponibilidad la decide la marca del partero, no la edad.** `readyForTransfer = status == EN_PREPARTO && readyByPartero`. No hay ventana por edad: un ternero de 30 h sin marcar no aparece en la cola y uno marcado sí aparece, aunque tenga 11 h. La unión de 12 h que existió en un commit intermedio quedó descartada y no forma parte de la regla.
 - **Se supera la restricción de "backend congelado / sin cambios / sin migraciones".** El backend de 001 se extiende de forma aditiva (columnas, DTOs, query, endpoint y evento). No se modifica ningún endpoint existente ni la máquina de estados: `readyByPartero` es un flag, no un nuevo `CalfStatus`.
-- **AC-16 (superado):** con el seed demo, `AR001A0002` (12 h) ahora **sí** aparece. La cola queda, en orden de nacimiento ascendente, `[AR001A0004 (50 h), AR001A0003 (30 h), AR001A0002 (12 h)]`. `AR001A0001` (5 h) sigue sin aparecer.
+- **AC-16 sigue vigente tal como está:** con el seed demo aparecen `AR001A0003` (30 h) y `AR001A0004` (50 h) —los dos marcados por el partero— y no aparecen `AR001A0001` (5 h) ni `AR001A0002` (12 h).
 
 ### Cambios de modelo y esquema
 
@@ -261,15 +262,15 @@ No quedan preguntas bloqueantes.
 
 ### Cola de traslado (GET /ready-for-transfer)
 
-Devuelve `List<CalfSummary>`, siempre `EN_PREPARTO`, con la **unión**: `readyByPartero = true OR birthDateTime <= now - 12 h`, ordenada por `birthDateTime ASC, id ASC`. No cambia el contrato del endpoint (sólo se agrega `readyByPartero` a cada fila).
+Devuelve `List<CalfSummary>`, siempre `EN_PREPARTO`, con `readyByPartero = true`, ordenada por `birthDateTime ASC, id ASC`. No cambia el contrato del endpoint (sólo se agrega `readyByPartero` a cada fila).
 
 ### Criterios de aceptación nuevos
 
 | ID | Criterio | Verificación |
 |---|---|---|
-| AC-17 | Un ternero de 11 h sin marcar no aparece en la cola. | Test de servicio con `Clock` fijo |
-| AC-18 | Un ternero de 12 h exactas sí aparece (borde inclusivo). | Test de servicio/controller con `Clock` fijo |
-| AC-19 | Un ternero de 11 h marcado listo sí aparece en la cola y `readyForTransfer = true`. | Test de servicio (unión) |
+| AC-17 | Un ternero sin marcar no aparece en la cola aunque hayan pasado 30 h: la edad no hace listo. | Test de servicio con `Clock` fijo |
+| AC-18 | Un ternero de 11 h marcado listo aparece en la cola y `readyForTransfer = true`. | Test de servicio/controller con `Clock` fijo |
+| AC-19 | `readyForTransfer` del detalle sólo es `true` para un `EN_PREPARTO` marcado. | Test de controller |
 | AC-20 | El marcado persiste (`readyByParteroAt`, `readyByParteroBy`) y se lee desde la API. | Test de servicio + controller |
 | AC-21 | El marcado es idempotente y queda auditado: una sola `READY_MARKED` con `performedBy` y `at` del `Clock`. | Test de servicio + controller |
 | AC-22 | Un ternero terminal o ya admitido no se puede marcar listo (`409`); un body inválido o sin `performedBy` es `400`. | Test de controller |

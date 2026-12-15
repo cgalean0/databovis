@@ -9,6 +9,8 @@
 | Rama sugerida | `feature/001-modelo-de-ternero-y-transiciones` |
 
 > Pendiente de revisión cruzada antes de codificar.
+>
+> **Actualización (Feature A de 004):** la disponibilidad para trasladar ya no se deriva de la edad: la decide la marca `readyByPartero` del partero y se agrega `POST /{id}/ready`. Ver `spec/features/004-traslado-y-alta-en-guachera/spec.md`.
 
 ## Contexto
 
@@ -25,7 +27,7 @@ Incluye:
 - Entidad `Calf` con identidad SENASA, datos de nacimiento, evaluación inicial, tratamientos iniciales y estado.
 - Máquina de estados canónica y validación de transiciones.
 - Endpoints de alta, consulta, listos para retirar, alta en Guachera, baja por muerte, egreso y línea de tiempo.
-- Reglas de 24 h (listos para retirar) y 56 días (listos para egresar), calculadas en el backend.
+- Regla de 56 días (listos para egresar), calculada en el backend; los listos para trasladar los decide la marca `readyByPartero` del partero (ver Feature A de 004).
 - Perfil `demo` con H2 en memoria y datos de demo determinísticos.
 - Perfil de test en H2 para que `./mvnw test` no dependa de PostgreSQL.
 - Contrato OpenAPI y contrato público `AnimalsPort`.
@@ -58,7 +60,7 @@ Reglas de fechas: `death.at` no puede ser anterior al nacimiento (ni al ingreso,
 
 ### D-002 — Reglas calculadas, sin scheduler
 
-`readyForTransfer` y `readyForExit` se calculan al leer, con un `Clock` inyectable y la zona `America/Argentina/Cordoba`. No hay proceso programado. Esto permite testear los bordes de 24 h y 56 días con un reloj fijo.
+`readyForTransfer` y `readyForExit` se calculan al leer, con un `Clock` inyectable y la zona `America/Argentina/Cordoba`. No hay proceso programado. Esto permite testear el borde de 56 días con un reloj fijo.
 
 El `Clock` de la aplicación está truncado a segundos: el contrato muestra los instantes sin fracción y el ida y vuelta por la columna los recortaría igual. Así la respuesta es estable y comparable como texto.
 
@@ -111,7 +113,7 @@ Costo aceptado: hoy tres de los cuatro eventos escriben una etiqueta derivable d
 | AC-01 | Un alta válida devuelve `201`, estado `EN_PREPARTO` y un evento `CREATED`. | IT |
 | AC-02 | Un SENASA con formato inválido devuelve `400` y no crea nada. | IT + test unitario del validador |
 | AC-03 | Un SENASA repetido en un animal activo devuelve `409`. | IT |
-| AC-04 | `GET /calves/ready-for-transfer` devuelve sólo `EN_PREPARTO` con ≥ 24 h. | IT con reloj fijo (23:59 y 24:00) |
+| AC-04 | `GET /calves/ready-for-transfer` devuelve sólo `EN_PREPARTO` marcados por el partero (`readyByPartero`). | IT |
 | AC-05 | El alta en Guachera pasa a `EN_GUACHERA`, guarda `admittedAt` y agrega el evento. | IT |
 | AC-06 | Si el SENASA enviado no coincide, devuelve `422` y el ternero no cambia. | IT |
 | AC-07 | La muerte en `EN_PREPARTO` o `EN_GUACHERA` pasa a `MUERTO` con fecha y causa. | IT |
@@ -133,7 +135,8 @@ Base: `/api/v1/calves`.
 | `POST` | `/` | Alta. Devuelve `201`. |
 | `GET` | `/` | Lista. Filtros: `status`, `q` (SENASA parcial). |
 | `GET` | `/{id}` | Detalle. |
-| `GET` | `/ready-for-transfer` | `EN_PREPARTO` con ≥ 24 h, más antiguos primero. |
+| `GET` | `/ready-for-transfer` | `EN_PREPARTO` con `readyByPartero = true`, más antiguos primero. |
+| `POST` | `/{id}/ready` | Marca listo al partero (`readyByPartero`). |
 | `POST` | `/{id}/admission` | Alta en Guachera. |
 | `POST` | `/{id}/death` | Baja por muerte. |
 | `POST` | `/{id}/exit` | Egreso a transición. |

@@ -60,9 +60,9 @@ class CalfControllerIntegrationTest {
 	@Test
 	void register_returns201WithTheFieldsTheServerAdds() throws Exception {
 		mvc.perform(post("/api/v1/calves").contentType(APPLICATION_JSON)
-				.content(body("AR001A0001", NOW.minusHours(30), "partero@campo.com")))
+				.content(body("0000000001", NOW.minusHours(30), "partero@campo.com")))
 				.andExpect(status().isCreated())
-				.andExpect(jsonPath("$.senasaId").value("AR001A0001"))
+				.andExpect(jsonPath("$.senasaId").value("0000000001"))
 				.andExpect(jsonPath("$.status").value("EN_PREPARTO"))
 				.andExpect(jsonPath("$.ageHours").value(30))
 				.andExpect(jsonPath("$.readyForTransfer").value(false))
@@ -92,7 +92,7 @@ class CalfControllerIntegrationTest {
 		// The primitive flags are omitted on purpose: they must read as false
 		// instead of failing deserialization (D-009).
 		mvc.perform(post("/api/v1/calves").contentType(APPLICATION_JSON)
-				.content("{\"senasaId\":\"AR001A0001\"}"))
+				.content("{\"senasaId\":\"0000000001\"}"))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.status").value(400))
 				.andExpect(jsonPath("$.message").value(containsString("createdBy")))
@@ -103,26 +103,26 @@ class CalfControllerIntegrationTest {
 	@Test
 	void register_withUnknownEnum_returns400() throws Exception {
 		mvc.perform(post("/api/v1/calves").contentType(APPLICATION_JSON)
-				.content("{\"senasaId\":\"AR001A0001\",\"birthType\":\"ZZ\"}"))
+				.content("{\"senasaId\":\"0000000001\",\"birthType\":\"ZZ\"}"))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.status").value(400));
 	}
 
 	@Test
 	void register_withDuplicateSenasa_returns409() throws Exception {
-		register("AR001A0001", NOW.minusHours(5));
+		register("0000000001", NOW.minusHours(5));
 
 		mvc.perform(post("/api/v1/calves").contentType(APPLICATION_JSON)
-				.content(body("AR001A0001", NOW.minusHours(6), "partero@campo.com")))
+				.content(body("0000000001", NOW.minusHours(6), "partero@campo.com")))
 				.andExpect(status().isConflict())
 				.andExpect(jsonPath("$.status").value(409))
-				.andExpect(jsonPath("$.message").value(containsString("AR001A0001")));
+				.andExpect(jsonPath("$.message").value(containsString("0000000001")));
 	}
 
 	@Test
 	void list_filtersByStatusAndPartialSenasa() throws Exception {
-		register("AR001A0001", NOW.minusHours(5));
-		register("AR001A0002", NOW.minusHours(30));
+		register("0000000001", NOW.minusHours(5));
+		register("0000000002", NOW.minusHours(30));
 
 		mvc.perform(get("/api/v1/calves"))
 				.andExpect(status().isOk())
@@ -130,7 +130,7 @@ class CalfControllerIntegrationTest {
 
 		mvc.perform(get("/api/v1/calves").param("q", "0002"))
 				.andExpect(jsonPath("$", hasSize(1)))
-				.andExpect(jsonPath("$[0].senasaId").value("AR001A0002"));
+				.andExpect(jsonPath("$[0].senasaId").value("0000000002"));
 
 		mvc.perform(get("/api/v1/calves").param("status", "EN_GUACHERA"))
 				.andExpect(jsonPath("$", hasSize(0)));
@@ -145,8 +145,8 @@ class CalfControllerIntegrationTest {
 
 	@Test
 	void readyForTransfer_onlyListsCalvesMarkedReadyByThePartero() throws Exception {
-		register("AR001A0001", NOW.minusHours(30));
-		String markedId = register("AR001A0002", NOW.minusHours(5));
+		register("0000000001", NOW.minusHours(30));
+		String markedId = register("0000000002", NOW.minusHours(5));
 
 		mvc.perform(get("/api/v1/calves/ready-for-transfer"))
 				.andExpect(status().isOk())
@@ -159,13 +159,13 @@ class CalfControllerIntegrationTest {
 		mvc.perform(get("/api/v1/calves/ready-for-transfer"))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$", hasSize(1)))
-				.andExpect(jsonPath("$[0].senasaId").value("AR001A0002"))
+				.andExpect(jsonPath("$[0].senasaId").value("0000000002"))
 				.andExpect(jsonPath("$[0].readyByPartero").value(true));
 	}
 
 	@Test
 	void markReady_makesAnElevenHourCalfAvailableAndIsIdempotent() throws Exception {
-		String id = register("AR001A0001", NOW.minusHours(11));
+		String id = register("0000000001", NOW.minusHours(11));
 
 		mvc.perform(get("/api/v1/calves/ready-for-transfer"))
 				.andExpect(jsonPath("$", hasSize(0)));
@@ -181,7 +181,7 @@ class CalfControllerIntegrationTest {
 
 		mvc.perform(get("/api/v1/calves/ready-for-transfer"))
 				.andExpect(jsonPath("$", hasSize(1)))
-				.andExpect(jsonPath("$[0].senasaId").value("AR001A0001"))
+				.andExpect(jsonPath("$[0].senasaId").value("0000000001"))
 				.andExpect(jsonPath("$[0].readyByPartero").value(true));
 
 		mvc.perform(post("/api/v1/calves/{id}/ready", id).contentType(APPLICATION_JSON)
@@ -204,9 +204,9 @@ class CalfControllerIntegrationTest {
 
 	@Test
 	void markReady_wrongStateReturns409() throws Exception {
-		String id = register("AR001A0001", NOW.minusHours(5));
+		String id = register("0000000001", NOW.minusHours(5));
 		mvc.perform(post("/api/v1/calves/{id}/admission", id).contentType(APPLICATION_JSON)
-				.content("{\"senasaId\":\"AR001A0001\",\"performedBy\":\"vet@campo.com\"}"))
+				.content("{\"senasaId\":\"0000000001\",\"performedBy\":\"vet@campo.com\"}"))
 				.andExpect(status().isOk());
 
 		mvc.perform(post("/api/v1/calves/{id}/ready", id).contentType(APPLICATION_JSON)
@@ -217,7 +217,7 @@ class CalfControllerIntegrationTest {
 
 	@Test
 	void markReady_missingPerformedByReturns400() throws Exception {
-		String id = register("AR001A0001", NOW.minusHours(5));
+		String id = register("0000000001", NOW.minusHours(5));
 
 		mvc.perform(post("/api/v1/calves/{id}/ready", id).contentType(APPLICATION_JSON)
 				.content("{}"))
@@ -228,7 +228,7 @@ class CalfControllerIntegrationTest {
 
 	@Test
 	void markReady_invalidEmailReturns400() throws Exception {
-		String id = register("AR001A0001", NOW.minusHours(5));
+		String id = register("0000000001", NOW.minusHours(5));
 
 		mvc.perform(post("/api/v1/calves/{id}/ready", id).contentType(APPLICATION_JSON)
 				.content("{\"performedBy\":\"no-es-email\"}"))
@@ -239,15 +239,15 @@ class CalfControllerIntegrationTest {
 
 	@Test
 	void admission_movesToGuacheraAndMismatchedSenasaReturns422() throws Exception {
-		String id = register("AR001A0001", NOW.minusHours(5));
+		String id = register("0000000001", NOW.minusHours(5));
 
 		mvc.perform(post("/api/v1/calves/{id}/admission", id).contentType(APPLICATION_JSON)
-				.content("{\"senasaId\":\"AR001A0002\",\"performedBy\":\"vet@campo.com\"}"))
+				.content("{\"senasaId\":\"0000000002\",\"performedBy\":\"vet@campo.com\"}"))
 				.andExpect(status().isUnprocessableContent())
 				.andExpect(jsonPath("$.status").value(422));
 
 		mvc.perform(post("/api/v1/calves/{id}/admission", id).contentType(APPLICATION_JSON)
-				.content("{\"senasaId\":\"ar001a0001\",\"admissionWeightKg\":41.5,\"performedBy\":\"vet@campo.com\"}"))
+				.content("{\"senasaId\":\"0000000001\",\"admissionWeightKg\":41.5,\"performedBy\":\"vet@campo.com\"}"))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.status").value("EN_GUACHERA"))
 				.andExpect(jsonPath("$.admissionWeightKg").value(41.5))
@@ -256,7 +256,7 @@ class CalfControllerIntegrationTest {
 
 	@Test
 	void death_registersCauseAndRejectsMissingOne() throws Exception {
-		String id = register("AR001A0001", NOW.minusHours(5));
+		String id = register("0000000001", NOW.minusHours(5));
 
 		mvc.perform(post("/api/v1/calves/{id}/death", id).contentType(APPLICATION_JSON)
 				.content("{\"performedBy\":\"partero@campo.com\"}"))
@@ -273,9 +273,9 @@ class CalfControllerIntegrationTest {
 
 	@Test
 	void exit_before56DaysReturns409AndAfterReturns200() throws Exception {
-		String id = register("AR001A0001", NOW.minusDays(60));
+		String id = register("0000000001", NOW.minusDays(60));
 		mvc.perform(post("/api/v1/calves/{id}/admission", id).contentType(APPLICATION_JSON)
-				.content("{\"senasaId\":\"AR001A0001\",\"performedBy\":\"vet@campo.com\"}"))
+				.content("{\"senasaId\":\"0000000001\",\"performedBy\":\"vet@campo.com\"}"))
 				.andExpect(status().isOk());
 
 		mvc.perform(post("/api/v1/calves/{id}/exit", id).contentType(APPLICATION_JSON)
@@ -294,10 +294,10 @@ class CalfControllerIntegrationTest {
 
 	@Test
 	void events_areReturnedInChronologicalOrder() throws Exception {
-		String id = register("AR001A0001", NOW.minusHours(5));
+		String id = register("0000000001", NOW.minusHours(5));
 		clock.set(NOW.plusHours(1));
 		mvc.perform(post("/api/v1/calves/{id}/admission", id).contentType(APPLICATION_JSON)
-				.content("{\"senasaId\":\"AR001A0001\",\"performedBy\":\"vet@campo.com\"}"))
+				.content("{\"senasaId\":\"0000000001\",\"performedBy\":\"vet@campo.com\"}"))
 				.andExpect(status().isOk());
 		clock.set(NOW.plusHours(2));
 		mvc.perform(post("/api/v1/calves/{id}/death", id).contentType(APPLICATION_JSON)
@@ -317,7 +317,7 @@ class CalfControllerIntegrationTest {
 
 	@Test
 	void getById_returnsComputedAgeAndReadinessFlags() throws Exception {
-		String id = register("AR001A0001", NOW.minusHours(24));
+		String id = register("0000000001", NOW.minusHours(24));
 
 		mvc.perform(get("/api/v1/calves/{id}", id))
 				.andExpect(status().isOk())
@@ -337,13 +337,13 @@ class CalfControllerIntegrationTest {
 
 	@Test
 	void terminalCalf_rejectsFurtherTransitionsWith409() throws Exception {
-		String id = register("AR001A0001", NOW.minusHours(5));
+		String id = register("0000000001", NOW.minusHours(5));
 		mvc.perform(post("/api/v1/calves/{id}/death", id).contentType(APPLICATION_JSON)
 				.content("{\"at\":\"2026-12-14T09:00:00\",\"cause\":\"Neumonía\",\"performedBy\":\"partero@campo.com\"}"))
 				.andExpect(status().isOk());
 
 		mvc.perform(post("/api/v1/calves/{id}/admission", id).contentType(APPLICATION_JSON)
-				.content("{\"senasaId\":\"AR001A0001\",\"performedBy\":\"vet@campo.com\"}"))
+				.content("{\"senasaId\":\"0000000001\",\"performedBy\":\"vet@campo.com\"}"))
 				.andExpect(status().isConflict())
 				.andExpect(jsonPath("$.status").value(409));
 	}
@@ -369,7 +369,7 @@ class CalfControllerIntegrationTest {
 	private String body(String senasaId, LocalDateTime birth, String createdBy) {
 		return """
 				{"senasaId":"%s","caravana":"1234567890","birthDateTime":"%s","birthType":"A1","sex":"M",
-				 "weightKg":38.0,"motherCow":"AR001M0147","colostrumGiven":true,"colostrumTime":"07:00:00",
+				 "weightKg":38.0,"motherCow":"0000000147","colostrumGiven":true,"colostrumTime":"07:00:00",
 				 "colostrumBrix":22.5,"generalState":"ESTABLE","mucousColor":"ROSADO",
 				 "suctionReflex":"NORMAL","stands":true,"notes":"","createdBy":"%s"}
 				""".formatted(senasaId, birth, createdBy);
