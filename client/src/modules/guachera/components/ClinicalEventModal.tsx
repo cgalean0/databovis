@@ -509,7 +509,7 @@ export default function ClinicalEventModal({
               {!editTarget && tratMode === "protocolo" ? (
                 protocolos.length === 0 ? (
                   <div className="rounded-xl border border-dashed border-border p-5 text-center text-xs text-muted-foreground">
-                    No hay protocolos configurados. Creá uno desde el botón <strong>Protocolos</strong> o usá carga individual.
+                    No hay protocolos configurados. Creá uno desde la sección <strong>Clínica</strong> o usá carga individual.
                   </div>
                 ) : (
                   <>

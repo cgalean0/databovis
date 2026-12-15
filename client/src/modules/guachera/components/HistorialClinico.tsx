@@ -1,6 +1,6 @@
 // ── Animales (antes Historial Clínico) — Vista principal ───────
 // Absorbe la lista filtrable de animales de Guachera, el despliegue por fila
-// con egreso/muerte conectados al backend, edición local y protocolos clínicos.
+// con egreso/muerte conectados al backend, edición local y eventos clínicos.
 
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -9,7 +9,6 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  ClipboardList,
   Search,
 } from "lucide-react";
 import type { Ternero } from "../../../types";
@@ -21,7 +20,6 @@ import { getSemanaActual, STAGE_META } from "../../../utils/stages";
 import ExitDialog from "./ExitDialog";
 import type { ExitReadiness } from "../hooks/useGuacheraState";
 import { nextClinicalId, useClinicalLocalStore } from "../hooks/useClinicalLocalStore";
-import ProtocolosModal from "./ProtocolosModal";
 import ClinicalEventModal, { type ClinicalEditTarget } from "./ClinicalEventModal";
 import AnimalExpandedDetail, { getHealthBadge, getLatestPeso } from "./AnimalExpandedDetail";
 
@@ -92,7 +90,6 @@ export default function HistorialClinico({
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [page, setPage] = useState(1);
 
-  const [showProtocolos, setShowProtocolos] = useState(false);
   const [eventModalMode, setEventModalMode] = useState<EventoTipo | null>(null);
   const [eventModalTargetId, setEventModalTargetId] = useState<string | null>(null);
   const [editTarget, setEditTarget] = useState<ClinicalEditTarget | null>(null);
@@ -208,19 +205,9 @@ export default function HistorialClinico({
   return (
     <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-5">
       <div className="max-w-5xl mx-auto space-y-4">
-        {/* ── Header + Protocolos ── */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div>
-            <h2 className="font-serif text-xl text-foreground">Animales en Guachera</h2>
-          </div>
-          <button
-            type="button"
-            onClick={() => setShowProtocolos(true)}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90 transition-colors self-start sm:self-auto"
-          >
-            <ClipboardList size={15} />
-            Protocolos ({store.protocolos.length})
-          </button>
+        {/* ── Header ── */}
+        <div>
+          <h2 className="font-serif text-xl text-foreground">Animales en Guachera</h2>
         </div>
 
         {/* ── Feedback inline de egreso/readiness ── */}
@@ -528,14 +515,6 @@ export default function HistorialClinico({
           onClearError={clearExitError}
         />
       )}
-
-      <ProtocolosModal
-        open={showProtocolos}
-        protocolos={store.protocolos}
-        onClose={() => setShowProtocolos(false)}
-        onSave={store.upsertProtocolo}
-        onDelete={store.deleteProtocolo}
-      />
 
       {eventModalTargetId && (
         <ClinicalEventModal

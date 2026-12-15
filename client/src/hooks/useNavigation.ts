@@ -2,7 +2,7 @@ import { useState } from "react";
 
 export function useNavigation() {
   const [vetArea, setVetArea] = useState<
-    "guachera" | "historial-clinico" | "alertas" | "reportes"
+    "guachera" | "historial-clinico" | "clinica" | "alertas" | "reportes"
   >("guachera");
   const [adminArea, setAdminArea] = useState<
     "dashboard" | "preparto" | "guachera" | "feedlot" | "tambo"

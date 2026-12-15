@@ -1,7 +1,9 @@
 import HistorialClinico from "../../modules/guachera/components/HistorialClinico";
+import { ClinicaView } from "../../modules/clinica";
 import {
   CheckCircle, Clock, AlertTriangle, Home, Heart,
   FileText, ShieldCheck,
+  Cross,
 } from "lucide-react";
 
 import type {
@@ -26,8 +28,8 @@ interface VetDashboardProps {
   onSwitchRole: (rol: Rol) => void;
 
   // Navigation
-  vetArea: "guachera" | "historial-clinico" | "alertas" | "reportes";
-  setVetArea: (v: "guachera" | "historial-clinico" | "alertas" | "reportes") => void;
+  vetArea: "guachera" | "historial-clinico" | "clinica" | "alertas" | "reportes";
+  setVetArea: (v: "guachera" | "historial-clinico" | "clinica" | "alertas" | "reportes") => void;
   guacheraView: "panel" | "gestion-etapas" | "litros" | "exportar";
   setGuacheraView: (v: "panel" | "gestion-etapas" | "litros" | "exportar") => void;
   guacheraOverviewView: "etapa" | "semana";
@@ -155,6 +157,7 @@ export default function VetDashboard({
   const vetAreas = [
     { id: "guachera" as const, label: "Guachera", icon: Home, count: ingresados.length },
     { id: "historial-clinico" as const, label: "Animales", icon: Heart, count: null },
+    { id: "clinica" as const, label: "Clínica", icon: Cross, count: null },
     { id: "alertas" as const, label: "Alertas Clínicas", icon: AlertTriangle, count: 0, coming: true },
     { id: "reportes" as const, label: "Reportes", icon: FileText, count: null, coming: true },
   ];
@@ -166,13 +169,12 @@ export default function VetDashboard({
       {/* Sidebar */}
       <aside className="hidden md:flex w-56 flex-shrink-0 bg-[#1A3010] h-full sticky top-0 self-start flex-col min-h-0">
         <div className="px-4 py-5 border-b border-white/10 flex-shrink-0">
-          <p className="font-serif text-lg text-white/90 leading-none">CowControl</p>
+            <p className="font-serif text-lg text-white/90 leading-none">Databovis</p>
           <p className="font-mono text-xs tracking-widest text-white/40 uppercase mt-1">Campo "La Mascota"</p>
         </div>
 
         {/* Navigation */}
         <nav className="flex-1 overflow-y-auto min-h-0 p-3 space-y-0.5">
-          <p className="font-mono text-[11px] tracking-widest text-white/30 uppercase mb-1.5 px-3">Panel Veterinario</p>
           {vetAreas.map(({ id, label, icon: Icon, count, coming }) => (
             <button
               key={id}
@@ -197,17 +199,6 @@ export default function VetDashboard({
             </button>
           ))}
         </nav>
-
-        {/* Quick info — fixed */}
-        <div className="px-4 py-3 border-t border-white/10 flex-shrink-0">
-          <p className="font-mono text-[11px] tracking-widest text-white/30 uppercase mb-2 px-1">Próximos Ingresos</p>
-          <div className="space-y-1.5 px-1">
-            <div className="flex items-center justify-between">
-              <span className="text-xs text-white/50">Ya en guachera</span>
-              <span className="text-sm font-bold text-blue-400 font-mono">{ingresados.length}</span>
-            </div>
-          </div>
-        </div>
 
         {/* Logout — fixed at very bottom */}
         <div className="px-4 py-3.5 border-t border-white/10 flex-shrink-0">
@@ -241,28 +232,6 @@ export default function VetDashboard({
             </button>
           ))}
         </nav>
-        {/* Top bar */}
-        <header className="bg-card border-b border-border px-4 sm:px-6 py-3 flex items-center justify-between gap-2 sticky top-0 z-10">
-          <div>
-            <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">
-              {vetArea === "guachera" && (guacheraView === "gestion-etapas" ? "Gestión de Etapas" : guacheraView === "litros" ? "Sistema de Litros" : guacheraView === "exportar" ? "Exportar / Importar" : "Gestión de Guachera")}
-              {vetArea === "historial-clinico" && "Gestión de Animales"}
-              {vetArea === "alertas" && "Alertas Clínicas"}
-              {vetArea === "reportes" && "Reportes"}
-            </p>
-            <h1 className="font-serif text-xl text-foreground leading-tight">
-              {vetArea === "guachera" && (guacheraView === "gestion-etapas" ? "Gestión de Etapas" : guacheraView === "litros" ? "Sistema de Litros" : guacheraView === "exportar" ? "Exportar / Importar" : "Módulo Guachera")}
-              {vetArea === "historial-clinico" && "Animales"}
-              {vetArea === "alertas" && "Alertas Clínicas"}
-              {vetArea === "reportes" && "Reportes"}
-            </h1>
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="flex items-center gap-1.5 font-mono text-xs text-emerald-600">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" /> Conectado
-            </span>
-          </div>
-        </header>
 
         {/* ── Full-height Animales view ── */}
         {vetArea === "historial-clinico" ? (
@@ -356,6 +325,9 @@ export default function VetDashboard({
             </>
           )}
 
+
+          {/* ═══ CLÍNICA ═══ */}
+          {vetArea === "clinica" && <ClinicaView />}
 
           {/* ═══ ALERTAS (placeholder) ═══ */}
           {vetArea === "alertas" && (
