@@ -261,6 +261,25 @@ export function calcularMorbilidad(
   };
 }
 
+/** Cada causa se expresa sobre todas las bajas, no sobre los nacimientos. */
+export function distribucionCausas(
+  terneros: Ternero[],
+  periodo: PeriodoAdmin,
+  hoy: Date
+) {
+  const { ranking, conCausa } = calcularMorbilidad(terneros, "GENERAL", periodo, hoy);
+  const total = muertesEnRango(terneros, rangoPeriodo(periodo, hoy)).todas.length;
+  const filas = ranking.map(({ etiqueta, cantidad }) => ({ etiqueta, cantidad }));
+  if (total > conCausa) {
+    filas.push({ etiqueta: "Sin causa registrada", cantidad: total - conCausa });
+  }
+  return filas.map(({ etiqueta, cantidad }) => ({
+    etiqueta,
+    cantidad,
+    porcentaje: calcularPorcentaje(cantidad, total),
+  }));
+}
+
 // ── Muertes por semanas de vida + etapa productiva (D-005) ──────────────────
 
 export interface FilaMuerteSemanaVida {

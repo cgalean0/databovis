@@ -4,6 +4,7 @@ import { describe, it } from "node:test";
 import type { Ternero } from "../types/ternero.ts";
 import {
   calcularMorbilidad,
+  distribucionCausas,
   calcularMortalidad,
   compararMortalidad,
   curvaSupervivencia,
@@ -290,5 +291,27 @@ describe("adminMetrics — curva de supervivencia y proyección de desleche", ()
     assert.equal(curva.totalCohorte, 0);
     assert.equal(proy.proximos30Dias, 0);
     assert.equal(semanas.every((s) => s.total === 0), true);
+  });
+});
+
+describe("adminMetrics — muertes por causa en el panorama general", () => {
+  it("divide por todas las muertes, incluso las que no tienen causa registrada", () => {
+    const datos = [
+      crearTernero({ fechaMuerte: diasAntes(3), causaMuerte: "DIARREA" }),
+      crearTernero({ fechaMuerte: diasAntes(4), causaMuerte: "DIARREA", fechaIngresoGuachera: diasAntes(6) }),
+      crearTernero({ fechaMuerte: diasAntes(2), causaMuerte: "NEUMONIA_RESPIRATORIA" }),
+      crearTernero({ fechaMuerte: diasAntes(1) }),
+      crearTernero({ fechaMuerte: diasAntes(60), causaMuerte: "OTRA" }),
+      crearTernero({ fechaNacimiento: diasAntes(7) }),
+    ];
+    assert.deepEqual(distribucionCausas(datos, "mensual", HOY), [
+      { etiqueta: "Diarrea", cantidad: 2, porcentaje: 50 },
+      { etiqueta: "Neumonía / respiratoria", cantidad: 1, porcentaje: 25 },
+      { etiqueta: "Sin causa registrada", cantidad: 1, porcentaje: 25 },
+    ]);
+  });
+
+  it("sin muertes no genera porcentajes", () => {
+    assert.deepEqual(distribucionCausas([], "mensual", HOY), []);
   });
 });
