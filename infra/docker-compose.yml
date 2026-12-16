@@ -42,7 +42,7 @@ services:
       postgres:
         condition: service_healthy
     environment:
-      # "dev" keeps the API open for this demo; "seed" loads 300+5 calves once.
+      # "dev" keeps the API open for this demo; "seed" loads 24 months of history once.
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-dev,seed}
       DB_HOST: postgres
       DB_PORT: "5432"

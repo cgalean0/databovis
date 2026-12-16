@@ -6,6 +6,7 @@ export type TipoHeces = "Normales" | "Diarrea" | "Estreñidas";
 export type NivelApetito = "Normal" | "Disminuido" | "Anorexia";
 export type ActitudAnimal = "Alerta" | "Deprimido" | "Decaído";
 export type EventoTipo = "ingreso" | "tratamiento" | "vacuna" | "pesaje" | "evaluacion" | "comportamiento";
+export type PrioridadClinica = "ALTA" | "MEDIA" | "BAJA";
 
 // ── Clinical Records ────────────────────────────────────────────
 
@@ -22,6 +23,37 @@ export interface TratamientoRecord {
   responsable: string;
   resultado?: ResultadoTratamiento;
   observaciones?: string;
+  patologia?: string;
+  protocoloId?: string;
+  prioridad?: PrioridadClinica;
+}
+
+export interface ProtocoloMedicamento {
+  id: string;
+  medicamento: string;
+  dosis: string;
+  via: ViaMedicamento;
+  frecuencia: string;
+  duracionDias?: number;
+  observaciones?: string;
+}
+
+export interface ProtocoloSanitario {
+  id: string;
+  patologia: string;
+  prioridadDefault: PrioridadClinica;
+  medicamentos: ProtocoloMedicamento[];
+  observaciones?: string;
+}
+
+export interface AnimalLocalEdits {
+  caravana?: string;
+  botonIdentificatorio?: string;
+  vacaMadre?: string;
+  peso?: number;
+  etapaActual?: import("../../types").EtapaGuachera;
+  responsable?: string;
+  fechaActualizacion?: string;
 }
 
 export interface VacunaRecord {
@@ -111,7 +143,9 @@ export interface TratamientoFormData {
   fechaInicio: string;
   fechaFin: string;
   motivo: string;
+  resultado?: ResultadoTratamiento | "";
   observaciones: string;
+  prioridad?: PrioridadClinica;
 }
 
 export interface VacunaFormData {

@@ -86,7 +86,7 @@ export default function GuacheraTransferQueue({ queue, currentUser }: GuacheraTr
             <table className="w-full text-sm">
               <thead>
                 <tr className="bg-muted border-b border-border">
-                  {["Caravana", "Nacimiento", "Edad", "Acciones"].map((h) => (
+                  {["Caravana", "Nacimiento", "Sexo","Edad", "Acciones"].map((h) => (
                     <th
                       key={h}
                       className="text-left px-4 py-3 font-mono text-xs font-semibold text-muted-foreground uppercase tracking-widest whitespace-nowrap"
@@ -107,6 +107,9 @@ export default function GuacheraTransferQueue({ queue, currentUser }: GuacheraTr
                     </td>
                     <td className="px-4 py-3 text-muted-foreground text-xs whitespace-nowrap">
                       {formatLocalDateTime(calf.birthDateTime)}
+                    </td>
+                    <td className="px-4 py-3 text-xs whitespace-nowrap text-muted-foreground">
+                      {calf.sex === "H" ? "Hembra" : "Macho"}
                     </td>
                     <td className="px-4 py-3 whitespace-nowrap">
                       <span className="inline-flex items-center gap-1 font-mono text-xs text-foreground">
