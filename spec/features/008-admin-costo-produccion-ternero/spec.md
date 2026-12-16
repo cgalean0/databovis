@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Estado | `propuesta` |
+| Estado | `en implementación` |
 | Depende de | 007 (ubicación en panel admin). Persistencia durable: 010. Definición de rubros/fuente de costos (negocio) |
 | Bloquea | — |
 | Requisitos | soporte a RF-10/RF-12 (insumos/stock) cuando exista; RNF-01 |
@@ -41,10 +41,18 @@ No incluye:
 ## Decisiones propuestas
 
 - **D-001 Datos de referencia (solo propuesta):** los costos son valores de referencia/investigación definidos en el front (constantes), aplicados a los terneros existentes. No hay carga por usuario ni endpoint nuevo. Cuando se apruebe la propuesta, esto se reemplaza por datos reales.
-- **D-002 Rubros (solo dos, generales):** Preparto + Guachera. Se compone de promedios de referencia por ternero (alimentación y farmacia/sanidad, según lo que defina la investigación) aplicados a la cantidad de terneros del período.
-- **D-003 Denominador:** terneros egresados/deslechados en el período (mismo período seleccionado). Si es 0, no se divide: se muestra “sin egresos en el período”.
+- **D-002 Rubros (solo dos, generales):** Preparto + Guachera. Se compone de promedios de referencia por ternero (alimentación y farmacia/sanidad, según lo que defina la investigación) aplicados al tiempo de consumo en cada etapa, sin costo de adquisición.
+- **D-003 Denominador:** egresos efectivos registrados en el período, no proyecciones de desleche. Si es 0, no se divide: se muestra “sin egresos en el período”.
 - **D-004 Texto:** no mostrar “Cargá tus datos…”. Mostrar: estos costos son de referencia tomados de una investigación; para reflejar costos propios habría que cargar los datos reales.
 - **D-005 Moneda/período:** ARS (`$`, separador de miles). Se alinea al período seleccionado del dashboard (mensual / 6 meses / anual).
+
+## Reglas de cálculo confirmadas
+
+- **D-006 Costo del período.** Sumar Preparto y Guachera de todos los animales que consumieron recursos dentro de la ventana, incluidos los nacidos antes. Cortar al egreso, muerte o cierre.
+- **D-007 Pérdida por mortalidad.** La fecha de muerte determina qué animales se incluyen. Sumar su consumo desde el nacimiento hasta la muerte, incluso el de períodos anteriores. Mostrar cantidad, pérdida acumulada y promedio por muerte.
+- **D-008 Sin doble conteo.** No sumar la pérdida al costo del período ni restarla para estimar el costo de los vivos. Sin muertes, la pérdida es cero y el promedio no aplica.
+
+Ejemplo ficticio: tres animales consumieron $70.000, $50.000 y $0 antes de diciembre y $30.000, $20.000 y $40.000 en diciembre, cuando murieron. Con $910.000 de otros consumos del mes y 20 egresos, el gasto es $1.000.000, el costo por egreso $50.000, la pérdida $210.000 y el promedio por muerte $70.000.
 
 ## Criterios de aceptación
 
@@ -59,6 +67,9 @@ No incluye:
 | AC-07 | No hay cambios en Guachera ni Preparto; solo Administración. | Revisión de diff |
 | AC-08 | Usable en viewport móvil. | Manual (RNF-01) |
 | AC-09 | `pnpm build` pasa. | Comando local |
+| AC-10 | El ejemplo devuelve los cuatro importes sin duplicar la pérdida. | Prueba de cálculo |
+| AC-11 | Las muertes fuera del período no integran la pérdida. Sin muertes no se divide por cero. | Prueba de límites |
+| AC-12 | Los datos incompletos no se presentan como ceros ni como importes válidos. | Prueba de datos incompletos |
 
 ## Contrato de API
 
