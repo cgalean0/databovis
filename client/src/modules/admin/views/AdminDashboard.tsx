@@ -617,7 +617,7 @@ export default function AdminDashboard({
                           onChange={handleImport}
                           className="block w-full text-sm text-foreground file:mr-4 file:py-2 file:px-6 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-primary file:text-primary-foreground hover:file:bg-primary/90 cursor-pointer file:cursor-pointer"
                         />
-                        <p className="font-mono text-xs text-muted-foreground mt-3">Solo archivos .json con formato de exportación de CowControl</p>
+                        <p className="font-mono text-xs text-muted-foreground mt-3">Solo archivos .json con formato de exportación de Databovis</p>
                       </div>
 
                       {importError && (

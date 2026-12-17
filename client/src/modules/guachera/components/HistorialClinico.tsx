@@ -24,7 +24,7 @@ import { nextClinicalId, useClinicalLocalStore } from "../hooks/useClinicalLocal
 import ClinicalEventModal, { type ClinicalEditTarget } from "./ClinicalEventModal";
 import AnimalExpandedDetail, { getHealthBadge, getLatestPeso } from "./AnimalExpandedDetail";
 
-const PAGE_SIZE = 10;
+const PAGE_SIZE = 5;
 
 type PageToken = number | "ellipsis";
 

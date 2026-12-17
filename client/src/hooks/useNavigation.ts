@@ -2,14 +2,13 @@ import { useState } from "react";
 
 export function useNavigation() {
   const [vetArea, setVetArea] = useState<
-    "guachera" | "historial-clinico" | "clinica" | "alertas" | "reportes"
+    "guachera" | "historial-clinico" | "clinica" | "litros" | "exportar" |"alertas" | "reportes"
   >("guachera");
   const [adminArea, setAdminArea] = useState<
     "dashboard" | "preparto" | "guachera" | "feedlot" | "tambo"
   >("dashboard");
   const [guacheraView, setGuacheraView] = useState<
-    "panel" | "gestion-etapas" | "litros" | "exportar"
-  >("panel");
+    "panel" | "gestion-etapas">("panel");
   const [guacheraOverviewView, setGuacheraOverviewView] = useState<
     "etapa" | "semana"
   >("etapa");

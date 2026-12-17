@@ -40,28 +40,7 @@ export default function GuacheraOverview({
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
         <div>
-          <h2 className="font-serif text-xl text-foreground">Vista General de Guachera</h2>
-          <p className="text-sm text-muted-foreground mt-0.5">{ingresados.length} animales en guachera</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            onClick={() => setGuacheraView("litros")}
-            className="flex items-center gap-2 px-4 py-2.5 bg-primary text-primary-foreground rounded-xl text-sm font-semibold hover:bg-primary/90 active:scale-[0.99] transition-all"
-          >
-            <Droplets size={14} /> Sistema de Litros
-          </button>
-          <button
-            onClick={() => setGuacheraView("gestion-etapas")}
-            className="flex items-center gap-2 px-4 py-2.5 bg-primary text-primary-foreground rounded-xl text-sm font-semibold hover:bg-primary/90 active:scale-[0.99] transition-all"
-          >
-            <RefreshCw size={14} /> Gestionar Etapas
-          </button>
-          <button
-            onClick={() => setGuacheraView("exportar")}
-            className="flex items-center gap-2 px-4 py-2.5 bg-primary text-primary-foreground rounded-xl text-sm font-semibold hover:bg-primary/90 active:scale-[0.99] transition-all"
-          >
-            <Download size={14} /> Exportar / Importar
-          </button>
+          <h2 className="font-serif text-xl text-foreground">Vista General de la Guachera</h2>
         </div>
       </div>
 
