@@ -4,6 +4,7 @@ import type { PeriodoAdmin } from "../../../utils/adminMetrics";
 import { useAdminHealthData } from "../hooks/useAdminHealthData";
 import AdminHealthGeneral from "./AdminHealthGeneral";
 import AdminHealthStages from "./AdminHealthStages";
+import AdminProductionCosts from "./AdminProductionCosts";
 
 export default function AdminHealthPanel({
   periodo,
@@ -12,7 +13,7 @@ export default function AdminHealthPanel({
   periodo: PeriodoAdmin;
   setPeriodo: (periodo: PeriodoAdmin) => void;
 }) {
-  const { terneros, loading, error, warning, reload } = useAdminHealthData();
+  const { terneros, registros, loading, error, warning, reload } = useAdminHealthData();
 
   return (
     <div className="space-y-6">
@@ -65,6 +66,7 @@ export default function AdminHealthPanel({
         <>
           <AdminHealthGeneral terneros={terneros} periodo={periodo} />
           <AdminHealthStages terneros={terneros} periodo={periodo} />
+          <AdminProductionCosts registros={registros} periodo={periodo} />
         </>
       )}
     </div>

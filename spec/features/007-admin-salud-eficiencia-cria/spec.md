@@ -32,7 +32,7 @@ Incluye:
 
 ### Panorama general
 - **Mortalidad general:** % de mortalidad + lectura “Nacieron X / Murieron Y” en el período, con comparación vs. período anterior.
-- **Morbilidad general (causas de muerte):** % de morbilidad = terneros con causa de muerte registrada / total del período (“X de Y”). Ranking general de causas de muerte (Preparto + Guachera juntas) agrupado por la causa estructurada elegida al registrar la baja (`MUERTE_NATURAL`, `DIARREA`, `NEUMONIA_RESPIRATORIA`, `DEBILIDAD_AL_NACER`, `ACCIDENTE_LESION`, `OTRA`). Indicador sanitario (no monetario).
+- **Muertes por causa:** desglose único de las muertes del período con cantidad y porcentaje sobre el total de fallecidos. Ranking general de causas de muerte (Preparto + Guachera juntas) agrupado por la causa estructurada elegida al registrar la baja (`MUERTE_NATURAL`, `DIARREA`, `NEUMONIA_RESPIRATORIA`, `DEBILIDAD_AL_NACER`, `ACCIDENTE_LESION`, `OTRA`). Indicador sanitario (no monetario).
 - **Curva de supervivencia:** línea con eje X = días desde nacimiento/ingreso (0, 7, 14, 21, 30, 45, 60) y eje Y = % de terneros vivos; marca el tramo de mayor caída.
 - **Salidas (egresos/deslechados):** tarjeta “Salen esta semana: N” y “Próximos 30 días: N”.
 
@@ -62,7 +62,7 @@ No incluye:
 - **D-003 Causa de muerte estructurada + detalle explicativo (reemplaza inferencia por palabras clave):**
   - La causa general **no se infiere desde texto libre**. Al registrar una baja (`POST /api/v1/calves/{id}/death`), el usuario selecciona obligatoriamente una categoría del enum (`MUERTE_NATURAL`, `DIARREA`, `NEUMONIA_RESPIRATORIA`, `DEBILIDAD_AL_NACER`, `ACCIDENTE_LESION`, `OTRA`) y cuenta con un campo de texto explicativo (`detail`, máx. 200 caracteres) para explayarse.
   - El texto explicativo es **opcional**, excepto cuando la categoría seleccionada es `OTRA`, caso en el cual es **obligatorio** (validado en frontend y backend).
-  - % morbilidad = terneros con causa de muerte registrada / total del período (“X de Y”). No usa tratamientos ni condiciones de ingreso.
+  - En el panorama general, porcentaje por causa = muertes de esa causa / todas las muertes del período × 100. Incluir «Sin causa registrada» por separado. Si no hay muertes, mostrar un estado vacío. No usa tratamientos ni condiciones de ingreso.
 - **D-004 Proyección de desleche:** por **regla fija** de edad (8 semanas = 56 días, base: desde ingreso a guachera), no por condición real. Es estimación operativa. Semanas futuras respecto de “hoy”; los ya deslechados no entran como “a salir”.
 - **D-005 Dos dimensiones de etapa de muerte:**
   - **Etapa productiva:** muerte en **Preparto** (sin `admittedAt` o `deathAt < admittedAt`) vs. muerte en **Guachera** (`deathAt >= admittedAt`).
@@ -72,11 +72,11 @@ No incluye:
 
 | ID | Criterio | Verificación |
 |---|---|---|
-| AC-01 | Administración muestra bloque “Panorama general” con: mortalidad general (Nacidos X / Muertos Y + %), morbilidad (X de Y + %, basada en causa de muerte registrada), ranking general de causas de muerte (Preparto+Guachera), curva de supervivencia y tarjeta de salidas (esta semana / próximos 30 días). | Manual |
+| AC-01 | Administración muestra bloque “Panorama general” con: mortalidad general (Nacidos X / Muertos Y + %), un único desglose de muertes por causa (Preparto + Guachera, cantidad y porcentaje del total de muertes), curva de supervivencia y tarjeta de salidas (esta semana / próximos 30 días). | Manual |
 | AC-02 | Debajo muestra “Detalle por etapa”: Preparto (nacidos/muertos + %; ranking de causas de muerte), Guachera (ingresados/muertos + %; ranking de causas de muerte; muertes por etapa interna Jaula/Transición/Corral; proyección de deslechado por semana/mes por regla fija) y distribución de muertes por semanas de vida diferenciando Preparto vs. Guachera. | Manual + test de cálculo |
 | AC-03 | Cambiar el período (mensual / 6 meses / anual) actualiza todos los indicadores del bloque (tarjetas y gráficos). | Manual |
 | AC-04 | La mortalidad distingue denominador por contexto: “Nacieron” (Preparto/general) vs “Ingresaron” (Guachera); no hay doble conteo en el general. | Manual + test de cálculo |
-| AC-05 | Morbilidad y ranking usan la categoría estructurada elegida al registrar la muerte (sin inferencia por texto ni valores monetarios). | Manual + test de cálculo |
+| AC-05 | El desglose general y los rankings por etapa usan la categoría estructurada elegida al registrar la muerte (sin inferencia por texto ni valores monetarios). | Manual + test de cálculo |
 | AC-06 | La proyección de deslechado usa regla fija de edad y es coherente con las tarjetas “salen esta semana / próximos 30 días” para el mismo conjunto de datos. | Manual + test de cálculo |
 | AC-07 | Curva de supervivencia muestra el eje de días definido (0,7,14,21,30,45,60) y el % vivo decreciente/monótono no creciente. | Manual |
 | AC-08 | Con cero datos, el bloque muestra estado vacío/0 sin romper la pantalla. | Manual |

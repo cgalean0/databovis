@@ -34,7 +34,7 @@ Implementación en dos bloques coordinados para mantener PRs revisables (≤ 400
 - **Cálculo puro + tests (`client/src/utils/adminMetrics.ts`, `client/src/utils/adminMetrics.test.ts`):**
   - Ventanas por período (`mensual` = último mes calendario, `6-meses`, `anual`) y período anterior equivalente.
   - Mortalidad general y por etapa (Preparto vs Guachera, cada una con su denominador).
-  - Morbilidad y ranking agrupado directamente por `causaMuerte`.
+  - En el panorama general, reutilizar el ranking por `causaMuerte` y el total de fallecidos del mismo corte. Mostrar cantidades y porcentajes en un único bloque, sin alterar los rankings por etapa.
   - Distribución de muertes en dos dimensiones: etapa productiva (Preparto vs Guachera) y semanas de vida desde `fechaNacimiento` hasta `fechaMuerte`.
   - Curva de supervivencia (días 0, 7, 14, 21, 30, 45, 60) y proyección de desleche (56 días desde ingreso).
   - Muertes por etapa interna de Guachera (con fallback visible "Otra / sin etapa" mientras backend no registre etapa interna).

@@ -37,6 +37,9 @@
 - [x] Incorporar menú lateral desplegable en móvil y tablet. Chromium con datos simulados: navegación y Escape a 320, 390, 820 y 1024 px; cierre al ampliar y navegación fija a 1440 px.
 
 - [x] Compartir DashboardLayout entre Administración y Veterinaria sin añadir menú a Partero. Chromium con datos simulados: navegación veterinaria a 390, 820, 1024 y 1440 px, opciones deshabilitadas y regresión de Administración.
+
+- [x] Sustituir Morbilidad en la vista general por Muertes por causa, con cantidad y porcentaje sobre todas las muertes del período, incluidas las no clasificadas. Verificación: 24 pruebas, compilación con Vite y Chromium con datos simulados a 320, 390 y 1440 px.
+
 ## 5. Cierre
 
 - [ ] Verificar `pnpm build` / `vite build`, tests backend/frontend y recorrido manual (`dev,demo`) incluyendo viewport móvil.
