@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   ArrowLeft, AlertTriangle, CheckCircle,
 } from "lucide-react";
@@ -6,6 +6,13 @@ import type { Ternero, Sexo } from "../../../types";
 import { fmtDate } from "../../../utils/dates";
 import { isDeslechado } from "../../../utils/stages";
 import { StatusPill, EstadoText, StageBadge } from "../../../components/ui/display";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "../../../app/components/ui/dialog";
 
 interface VetDetailProps {
   selected: Ternero;
@@ -33,14 +40,36 @@ function PesoIngresoModal({
   onConfirm: (terneroId: string, peso?: number) => void;
   onCancel: () => void;
 }) {
+  const openerRef = useRef<HTMLElement | null>(null);
   const [pesoValue, setPesoValue] = useState("");
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={onCancel} />
-      <div className="relative bg-card rounded-2xl shadow-2xl w-full max-w-sm mx-4 border border-border p-6">
-        <h3 className="font-serif font-bold text-lg text-foreground mb-1">Ingresar a Guachera</h3>
-        <p className="text-sm text-muted-foreground mb-4">Podés registrar el peso de la hembra al ingreso (opcional)</p>
+    <Dialog
+      open
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen) onCancel();
+      }}
+    >
+      <DialogContent
+        className="max-h-[90vh] overflow-y-auto w-[calc(100%-2rem)] max-w-sm sm:max-w-sm bg-card rounded-2xl border-border shadow-2xl p-6"
+        onOpenAutoFocus={() => {
+          openerRef.current = document.activeElement as HTMLElement | null;
+        }}
+        onCloseAutoFocus={() => {
+          const opener = openerRef.current;
+          if (opener && opener !== document.body && opener.isConnected) {
+            opener.focus();
+          }
+        }}
+      >
+        <DialogHeader className="gap-1 text-left pr-8">
+          <DialogTitle className="font-serif font-bold text-lg text-foreground">
+            Ingresar a Guachera
+          </DialogTitle>
+          <DialogDescription className="text-sm text-muted-foreground">
+            Podés registrar el peso de la hembra al ingreso (opcional)
+          </DialogDescription>
+        </DialogHeader>
         <div className="space-y-4">
           <div>
             <label className="block font-mono text-xs uppercase tracking-widest text-muted-foreground mb-1.5">Peso al ingreso (kg)</label>
@@ -76,8 +105,8 @@ function PesoIngresoModal({
             </button>
           </div>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }
 

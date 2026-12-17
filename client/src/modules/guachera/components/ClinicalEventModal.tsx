@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { CheckSquare, Square, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { CheckSquare, Square } from "lucide-react";
 import type {
   EvaluacionFormData,
   EvaluacionRecord,
@@ -16,6 +16,12 @@ import type {
   ViaMedicamento,
 } from "../../../app/data/clinicalTypes";
 import { nextClinicalId } from "../hooks/useClinicalLocalStore";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "../../../app/components/ui/dialog";
 
 export type ClinicalEditTarget =
   | { kind: "tratamiento"; record: TratamientoRecord }
@@ -114,6 +120,7 @@ export default function ClinicalEventModal({
   onAddEvaluacion,
   onUpdateEvaluacion,
 }: ClinicalEventModalProps) {
+  const openerRef = useRef<HTMLElement | null>(null);
   const [tratMode, setTratMode] = useState<"protocolo" | "individual">("protocolo");
   const [selectedProtocoloId, setSelectedProtocoloId] = useState<string>("");
   const [protocolMeds, setProtocolMeds] = useState<ProtocolMedDraft[]>([]);
@@ -448,29 +455,32 @@ export default function ClinicalEventModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4">
-      <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={onClose} />
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="clinical-modal-title"
-        className="relative bg-card rounded-2xl shadow-2xl border border-border w-full max-w-xl max-h-[90vh] flex flex-col overflow-hidden"
+    <Dialog
+      open={open}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen) onClose();
+      }}
+    >
+      <DialogContent
+        aria-describedby={undefined}
+        className="max-h-[90vh] overflow-y-auto w-[calc(100%-2rem)] max-w-xl sm:max-w-xl bg-card rounded-2xl border-border shadow-2xl p-0 gap-0 flex flex-col"
+        onOpenAutoFocus={() => {
+          openerRef.current = document.activeElement as HTMLElement | null;
+        }}
+        onCloseAutoFocus={() => {
+          const opener = openerRef.current;
+          if (opener && opener !== document.body && opener.isConnected) {
+            opener.focus();
+          }
+        }}
       >
-        <div className="flex items-center justify-between px-5 py-4 border-b border-border flex-shrink-0">
-          <h3 id="clinical-modal-title" className="font-serif font-bold text-lg text-foreground">
+        <DialogHeader className="flex-shrink-0 px-5 py-4 border-b border-border text-left gap-0 pr-12">
+          <DialogTitle className="font-serif font-bold text-lg text-foreground">
             {title}
-          </h3>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Cerrar modal"
-            className="p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
-          >
-            <X size={18} />
-          </button>
-        </div>
+          </DialogTitle>
+        </DialogHeader>
 
-        <div className="flex-1 overflow-y-auto p-5">
+        <div className="flex-1 min-h-0 overflow-y-auto p-5">
           {error && (
             <div className="mb-4 rounded-xl bg-red-50 border border-red-200 text-red-700 px-3.5 py-2.5 text-xs font-medium">
               {error}
@@ -1095,7 +1105,7 @@ export default function ClinicalEventModal({
             </form>
           )}
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

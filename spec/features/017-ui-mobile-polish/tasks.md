@@ -36,14 +36,14 @@
 
 ## 5. Modales a `ui/dialog` (PR 2)
 
-- [ ] `DeathFormModal.tsx`: migrar a `Dialog` + `DialogContent` + `DialogHeader` + `DialogTitle`; conservar validaciones y `onConfirm`.
-- [ ] `VetDetail.tsx:39-60` (`PesoIngresoModal`): migrar a `Dialog`; conservar el campo de peso opcional.
-- [ ] `AdmissionDialog.tsx`: migrar a `Dialog`; conservar `submitting`, `detailLoading`, `submitError`; bloquear cierre con `onOpenChange` mientras `submitting`.
-- [ ] `ExitDialog.tsx`: migrar a `Dialog`; conservar motivo y validaciones.
-- [ ] `ClinicalEventModal.tsx`: migrar a `Dialog`; conservar body con scroll y pestañas.
-- [ ] Aplicar `max-h-[90vh] overflow-y-auto` a los cinco `DialogContent`.
-- [ ] `ui/dialog.tsx:68`: `sr-only` "Close" -> "Cerrar".
-- [ ] Verificar que ninguno conserve `fixed inset-0` propio.
+- [x] `DeathFormModal.tsx`: migrar a `Dialog` + `DialogContent` + `DialogHeader` + `DialogTitle`; conservar validaciones y `onConfirm`; cierre bloqueado mientras `saving`.
+- [x] `VetDetail.tsx:39-60` (`PesoIngresoModal`): migrar a `Dialog`; conservar el campo de peso opcional.
+- [x] `AdmissionDialog.tsx`: migrar a `Dialog`; conservar `submitting`, `detailLoading`, `submitError`; bloquear cierre con `onOpenChange` mientras `submitting`.
+- [x] `ExitDialog.tsx`: migrar a `Dialog`; conservar motivo y validaciones.
+- [x] `ClinicalEventModal.tsx`: migrar a `Dialog`; conservar body con scroll y pestañas.
+- [x] Aplicar `max-h-[90vh] overflow-y-auto` a los cinco `DialogContent`.
+- [x] `ui/dialog.tsx:68`: `sr-only` "Close" -> "Cerrar".
+- [x] Verificar que ninguno conserve `fixed inset-0` propio (grep sin coincidencias).
 
 ## 6. Tests y verificación
 
@@ -52,7 +52,7 @@
 - [ ] AC-02: barrido 390-1280 en pasos de 16px sobre Guachera y Admin, sin navegación móvil + tabla de escritorio.
 - [ ] AC-03: encabezados sin desborde a 390x844.
 - [ ] AC-04: los cinco modales operables a 390x844 con scroll interno.
-- [ ] AC-05: los cinco modales usan `ui/dialog`; sin modales hechos a mano.
+- [x] AC-05: los cinco modales usan `ui/dialog`; sin modales hechos a mano (verificado en codigo: sin `fixed inset-0`).
 - [ ] AC-06: teclado en los cinco modales: Tab cicla, Escape cierra, foco vuelve al disparador.
 - [ ] AC-07: área táctil >= 44x44px en botones de acción.
 - [ ] AC-08: todo botón de solo icono con `aria-label`.

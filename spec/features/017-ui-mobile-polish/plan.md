@@ -35,6 +35,7 @@ Sin cambios.
 - `ExitDialog.tsx`: idem.
 - `ClinicalEventModal.tsx`: idem; conservar el body con scroll y las pestañas.
 - `DialogContent` recibe `max-h-[90vh] overflow-y-auto` en los cinco; el primitivo aporta `role="dialog"`, `aria-modal`, focus trap, Escape y restauración de foco.
+- Nota de implementación: los padres renderizan los cinco modales de forma condicional y sin `DialogTrigger`, así que la restauración de foco del primitivo no tiene `triggerRef`. Cada modal captura `document.activeElement` en `onOpenAutoFocus` y lo restaura en `onCloseAutoFocus`.
 - `ui/dialog.tsx:68`: `sr-only` "Close" → "Cerrar".
 - Ninguno de los modales debe quedar con `fixed inset-0` propio.
 
