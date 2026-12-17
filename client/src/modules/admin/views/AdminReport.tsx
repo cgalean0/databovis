@@ -64,7 +64,7 @@ export default function AdminReport({
       <header className="bg-primary sticky top-0 z-10 shadow-sm print:hidden">
         <div className="max-w-4xl mx-auto px-6 py-3.5 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <button onClick={() => setView("admin-dashboard")} className="p-1.5 rounded-full hover:bg-primary-foreground/10 text-primary-foreground/70 hover:text-primary-foreground transition-all">
+            <button onClick={() => setView("admin-dashboard")} aria-label="Volver" className="p-1.5 rounded-full hover:bg-primary-foreground/10 text-primary-foreground/70 hover:text-primary-foreground transition-all">
               <ArrowLeft size={18} />
             </button>
             <div>

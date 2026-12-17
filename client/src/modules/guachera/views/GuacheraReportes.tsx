@@ -63,7 +63,7 @@ export default function GuacheraReportes({
   return (
     <div className="max-w-5xl mx-auto">
       {/* Header */}
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
         <div>
           <h2 className="font-serif text-xl text-foreground">Exportar / Importar — Guachera</h2>
           <p className="text-sm text-muted-foreground mt-0.5">Exportar deslechados como JSON o importar historiales</p>

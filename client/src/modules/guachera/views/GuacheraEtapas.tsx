@@ -56,7 +56,7 @@ export default function GuacheraEtapas({
   return (
     <div className="max-w-5xl mx-auto">
       {/* Header */}
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
         <div>
           <h2 className="font-serif text-xl text-foreground">Gestión de Etapas</h2>
           <p className="text-sm text-muted-foreground mt-0.5">Administrar etapas de los animales en guachera</p>
@@ -208,7 +208,7 @@ export default function GuacheraEtapas({
                         return next ? (
                           <button
                             onClick={() => setConfirmChange({ ternero: t, desde: t.etapaActual, hasta: next })}
-                            className="px-3 py-1.5 bg-amber-100 text-amber-700 rounded-lg text-xs font-medium hover:bg-amber-200 transition-all whitespace-nowrap"
+                            className="tap-target px-3 py-1.5 bg-amber-100 text-amber-700 rounded-lg text-xs font-medium hover:bg-amber-200 transition-all whitespace-nowrap"
                           >
                             Avanzar a {STAGE_META[next]?.label ?? next}
                           </button>
@@ -221,7 +221,7 @@ export default function GuacheraEtapas({
                             <button
                               key={stage}
                               onClick={() => setConfirmChange({ ternero: t, desde: null, hasta: stage })}
-                              className="px-3 py-1.5 bg-blue-100 text-blue-700 rounded-lg text-xs font-medium hover:bg-blue-200 transition-all whitespace-nowrap"
+                              className="tap-target px-3 py-1.5 bg-blue-100 text-blue-700 rounded-lg text-xs font-medium hover:bg-blue-200 transition-all whitespace-nowrap"
                             >
                               {STAGE_META[stage]?.label || stage}
                             </button>
@@ -233,7 +233,7 @@ export default function GuacheraEtapas({
                             const firstStage = STAGE_ORDER[t.sexo]?.[0] as EtapaGuachera | undefined;
                             if (firstStage) setConfirmChange({ ternero: t, desde: null, hasta: firstStage });
                           }}
-                          className="px-3 py-1.5 bg-blue-100 text-blue-700 rounded-lg text-xs font-medium hover:bg-blue-200 transition-all whitespace-nowrap"
+                          className="tap-target px-3 py-1.5 bg-blue-100 text-blue-700 rounded-lg text-xs font-medium hover:bg-blue-200 transition-all whitespace-nowrap"
                         >
                           RECIBIDOR
                         </button>

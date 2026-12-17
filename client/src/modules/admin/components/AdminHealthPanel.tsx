@@ -41,7 +41,7 @@ export default function AdminHealthPanel({
       )}
 
       {error && (
-        <div className="bg-red-50 border border-red-200 rounded-xl p-4 flex items-start gap-3 text-red-800">
+        <div role="alert" aria-live="assertive" className="bg-red-50 border border-red-200 rounded-xl p-4 flex items-start gap-3 text-red-800">
           <AlertTriangle size={17} className="mt-0.5 flex-shrink-0" />
           <div className="flex-1">
             <p className="text-sm font-medium">{error}</p>

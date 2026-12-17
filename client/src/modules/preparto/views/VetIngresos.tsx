@@ -80,13 +80,13 @@ export default function VetIngresos({
                       <div className="flex items-center gap-2 flex-wrap">
                         <button
                           onClick={() => onViewDetail(t)}
-                          className="flex items-center gap-1 px-2.5 py-1.5 bg-primary/10 text-primary rounded-lg text-xs font-medium hover:bg-primary/20 transition-all"
+                          className="tap-target gap-1 px-2.5 py-1.5 bg-primary/10 text-primary rounded-lg text-xs font-medium hover:bg-primary/20 transition-all"
                         >
                           <Eye size={11} /> Ver
                         </button>
                         <button
                           onClick={() => onVetAction(t.id, "INGRESADO")}
-                          className="px-2.5 py-1.5 bg-blue-100 text-blue-700 rounded-lg text-xs font-medium hover:bg-blue-200 transition-all whitespace-nowrap"
+                          className="tap-target px-2.5 py-1.5 bg-blue-100 text-blue-700 rounded-lg text-xs font-medium hover:bg-blue-200 transition-all whitespace-nowrap"
                         >
                           Ingresar
                         </button>

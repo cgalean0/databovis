@@ -96,7 +96,7 @@ export default function VetDetail({
     <div className="min-h-screen bg-background font-sans">
       <header className="bg-primary sticky top-0 z-10 shadow-sm">
         <div className="max-w-2xl mx-auto px-6 py-4 flex items-center gap-4">
-          <button onClick={onBack} className="p-1.5 rounded-full hover:bg-primary-foreground/10 text-primary-foreground/70 hover:text-primary-foreground transition-all">
+          <button onClick={onBack} aria-label="Volver" className="p-1.5 rounded-full hover:bg-primary-foreground/10 text-primary-foreground/70 hover:text-primary-foreground transition-all">
             <ArrowLeft size={20} />
           </button>
           <div className="flex-1 min-w-0">

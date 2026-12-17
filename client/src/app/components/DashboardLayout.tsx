@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Menu } from "lucide-react";
 import type { Rol } from "../../types";
+import { useViewportTier } from "../../hooks/useViewportTier";
 import RoleSwitcher from "./RoleSwitcher";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "./ui/sheet";
 
@@ -20,15 +21,12 @@ export default function DashboardLayout({
   children,
 }: DashboardLayoutProps) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const tier = useViewportTier();
+  const isDesktop = tier === "desktop";
 
   useEffect(() => {
-    const desktop = window.matchMedia("(min-width: 80rem)");
-    const closeOnDesktop = () => {
-      if (desktop.matches) setMenuOpen(false);
-    };
-    desktop.addEventListener("change", closeOnDesktop);
-    return () => desktop.removeEventListener("change", closeOnDesktop);
-  }, []);
+    if (isDesktop) setMenuOpen(false);
+  }, [isDesktop]);
 
   const navigation = (
     <>
@@ -42,11 +40,11 @@ export default function DashboardLayout({
 
   return (
     <div className="h-screen bg-background font-sans flex flex-col">
-      <div className="flex shrink-0 items-center bg-[#1A3010] xl:contents">
+      <div className={isDesktop ? "contents" : "flex shrink-0 items-center bg-[#1A3010]"}>
         <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
           <SheetTrigger
             aria-label={`Abrir menú de ${menuLabel}`}
-            className="flex size-11 shrink-0 items-center justify-center text-white xl:hidden"
+            className={`size-11 shrink-0 items-center justify-center text-white ${isDesktop ? "hidden" : "flex"}`}
           >
             <Menu size={22} />
           </SheetTrigger>
@@ -59,14 +57,16 @@ export default function DashboardLayout({
             {navigation}
           </SheetContent>
         </Sheet>
-        <div className="min-w-0 flex-1 xl:contents max-sm:[&_span]:hidden max-sm:[&_button]:px-1 max-[380px]:[&_button]:text-[11px] max-sm:[&>nav>div]:px-0">
+        <div className={isDesktop ? "contents" : "min-w-0 flex-1 max-sm:[&_span]:hidden max-sm:[&_button]:px-1 max-[380px]:[&_button]:text-[11px] max-sm:[&>nav>div]:px-0"}>
           <RoleSwitcher active={role} onChange={onSwitchRole} />
         </div>
       </div>
       <div className="flex-1 min-h-0 flex">
-        <aside className="hidden xl:flex w-56 shrink-0 bg-[#1A3010] h-full sticky top-0 self-start flex-col min-h-0">
-          {navigation}
-        </aside>
+        {isDesktop && (
+          <aside className="flex w-56 shrink-0 bg-[#1A3010] h-full sticky top-0 self-start flex-col min-h-0">
+            {navigation}
+          </aside>
+        )}
         {children}
       </div>
     </div>

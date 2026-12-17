@@ -218,7 +218,7 @@ export default function PrePartoForm({
       <form onSubmit={handleSubmit(onSubmit)}>
         <main className="max-w-lg mx-auto p-4 pb-32 space-y-4">
           {submitError && (
-            <div className="bg-red-50 border border-red-200 text-red-800 rounded-xl px-4 py-3 text-sm">
+            <div role="alert" aria-live="assertive" className="bg-red-50 border border-red-200 text-red-800 rounded-xl px-4 py-3 text-sm">
               {submitError}
             </div>
           )}

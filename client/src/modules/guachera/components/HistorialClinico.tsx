@@ -3,6 +3,7 @@
 // con egreso/muerte conectados al backend, edición local y eventos clínicos.
 
 import { useEffect, useMemo, useState } from "react";
+import { useViewportTier } from "../../../hooks/useViewportTier";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -81,7 +82,7 @@ export default function HistorialClinico({
   setServerTerneros,
 }: HistorialClinicoProps) {
   const store = useClinicalLocalStore();
-  const isMobile = useIsMobile();
+  const isMobile = useViewportTier() === "mobile";
 
   const [search, setSearch] = useState("");
   const [filterEtapa, setFilterEtapa] = useState("todas");
@@ -541,23 +542,6 @@ export default function HistorialClinico({
       )}
     </div>
   );
-}
-
-function useIsMobile(breakpoint = 768) {
-  const [isMobile, setIsMobile] = useState(() =>
-    typeof window !== "undefined"
-      ? window.matchMedia(`(max-width: ${breakpoint - 1}px)`).matches
-      : false
-  );
-
-  useEffect(() => {
-    const mql = window.matchMedia(`(max-width: ${breakpoint - 1}px)`);
-    const handleChange = (event: MediaQueryListEvent) => setIsMobile(event.matches);
-    mql.addEventListener("change", handleChange);
-    return () => mql.removeEventListener("change", handleChange);
-  }, [breakpoint]);
-
-  return isMobile;
 }
 
 function FragmentRow({

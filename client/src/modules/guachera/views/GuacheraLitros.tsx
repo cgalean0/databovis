@@ -51,7 +51,7 @@ export default function GuacheraLitros({
   return (
     <div className="max-w-5xl mx-auto">
       {/* Header */}
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
         <div>
           <h2 className="font-serif text-xl text-foreground">Sistema de Litros</h2>
           <p className="text-sm text-muted-foreground mt-0.5">Consumo de leche por toma, registro diario y pesos</p>

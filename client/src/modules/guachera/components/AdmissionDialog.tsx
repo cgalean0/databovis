@@ -147,7 +147,7 @@ export default function AdmissionDialog({
             ) : (
               <>
                 {detailError && (
-                  <div className="flex items-start gap-2 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 px-3 py-2 mb-2 text-xs">
+                  <div role="alert" aria-live="assertive" className="flex items-start gap-2 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 px-3 py-2 mb-2 text-xs">
                     <AlertTriangle size={14} className="mt-0.5 flex-shrink-0" />
                     <span>{detailError} Podés continuar con los datos del resumen.</span>
                   </div>
