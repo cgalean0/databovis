@@ -1,0 +1,13 @@
+:root {
+  --vet-bottom-nav-height: 60px;
+}
+
+.vet-bottom-nav-offset {
+  padding-bottom: calc(var(--vet-bottom-nav-height) + env(safe-area-inset-bottom, 0px) + 16px);
+}
+
+@media (min-width: 1024px) {
+  .vet-bottom-nav-offset {
+    padding-bottom: 0;
+  }
+}

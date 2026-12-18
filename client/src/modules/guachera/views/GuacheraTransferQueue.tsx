@@ -5,6 +5,7 @@ import {
   Loader2,
   ArrowRight,
   PackageOpen,
+  CalendarDays,
 } from "lucide-react";
 import AdmissionDialog from "../components/AdmissionDialog";
 import type { UseTransferQueueReturn } from "../hooks/useTransferQueue";
@@ -129,13 +130,14 @@ export default function GuacheraTransferQueue({
                 >
                   <div className="min-w-0 items-start flex flex-col">
                     <div className="flex items-center gap-2">
-                      <span className="text-xs text-muted-foreground">Caravana</span>
+                      <span className="text-xs text-muted-foreground">
+                        Caravana
+                      </span>
                       <span className="font-mono text-[24px] font-extrabold leading-none tracking-tight text-foreground tabular-nums">
                         {calf.caravana
                           ? formatAnimalId(calf.caravana)
                           : formatAnimalId(calf.senasaId)}
                       </span>
-
                     </div>
                     <span
                       className={`rounded-full px-2.5 py-0.5 text-[12px] font-bold ${
@@ -156,7 +158,7 @@ export default function GuacheraTransferQueue({
                     onClick={() => void open(calf.id)}
                     className="inline-flex shrink-0 items-center gap-2 rounded-2xl bg-[#243d1b] px-2 py-3.5 text-[14px] font-bold text-[#f7f4ec] transition-colors hover:bg-[#2d4c22] active:scale-[0.99]"
                   >
-                    <span>Dar de alta</span>
+                    <span>Alta</span>
                     <ArrowRight size={15} className="stroke-[2.25]" />
                   </button>
                 </article>
@@ -164,30 +166,36 @@ export default function GuacheraTransferQueue({
             })}
           </div>
 
-          {/* ── Desktop Table ── */}
+          {/* ── Tablet & Desktop Table ── */}
           <div className="hidden md:block bg-card border border-border rounded-xl overflow-hidden">
-            <div className="px-5 py-4 border-b border-border flex items-center justify-between">
+            <div className="px-4 lg:px-5 py-3.5 lg:py-4 border-b border-border flex items-center justify-between">
               <h3 className="font-serif text-base text-foreground">
                 Cola de traslado
               </h3>
-              <span className="font-mono text-xs uppercase tracking-widest text-muted-foreground">
+              <span className="font-mono text-xs uppercase tracking-widest text-muted-foreground tabular-nums">
                 {calves.length} {calves.length === 1 ? "ternero" : "terneros"}
               </span>
             </div>
+
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="bg-muted border-b border-border">
-                    {["Caravana", "Nacimiento", "Sexo", "Edad", "Acciones"].map(
-                      (h) => (
-                        <th
-                          key={h}
-                          className="text-left px-4 py-3 font-mono text-xs font-semibold text-muted-foreground uppercase tracking-widest whitespace-nowrap"
-                        >
-                          {h}
-                        </th>
-                      ),
-                    )}
+                    <th className="text-left px-2.5 lg:px-4 py-2.5 lg:py-3 font-mono text-[11px] lg:text-xs font-semibold text-muted-foreground uppercase tracking-wider lg:tracking-widest whitespace-nowrap">
+                      Caravana
+                    </th>
+                    <th className="text-left px-2 lg:px-4 py-2.5 lg:py-3 font-mono text-[11px] lg:text-xs font-semibold text-muted-foreground uppercase tracking-wider lg:tracking-widest whitespace-nowrap">
+                      Nacimiento
+                    </th>
+                    <th className="text-left px-2 lg:px-4 py-2.5 lg:py-3 font-mono text-[11px] lg:text-xs font-semibold text-muted-foreground uppercase tracking-wider lg:tracking-widest whitespace-nowrap">
+                      Sexo
+                    </th>
+                    <th className="text-left px-2 lg:px-4 py-2.5 lg:py-3 font-mono text-[11px] lg:text-xs font-semibold text-muted-foreground uppercase tracking-wider lg:tracking-widest whitespace-nowrap">
+                      Edad
+                    </th>
+                    <th className="text-right px-2.5 lg:px-4 py-2.5 lg:py-3 font-mono text-[11px] lg:text-xs font-semibold text-muted-foreground uppercase tracking-wider lg:tracking-widest whitespace-nowrap">
+                      Acciones
+                    </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
@@ -196,34 +204,60 @@ export default function GuacheraTransferQueue({
                       key={calf.id}
                       className="hover:bg-muted/50 transition-colors"
                     >
-                      <td className="px-4 py-3">
+                      <td className="px-2.5 lg:px-4 py-2.5 lg:py-3 min-w-0">
                         {calf.caravana && (
-                          <p className="font-mono font-semibold text-sm text-foreground">
-                            Caravana: {formatAnimalId(calf.caravana)}
+                          <p className="font-mono font-bold text-sm text-foreground tabular-nums">
+                            {formatAnimalId(calf.caravana)}
                           </p>
                         )}
-                        <p className="font-mono text-muted-foreground text-xs">
-                          Btn: 03201-{calf.senasaId || "--"}
+                        <p className="font-mono text-muted-foreground text-[11px] lg:text-xs truncate max-w-[130px] lg:max-w-none">
+                          Btn 03201-{calf.senasaId || "--"}
                         </p>
                       </td>
-                      <td className="px-4 py-3 text-muted-foreground text-xs whitespace-nowrap">
-                        {formatLocalDateTime(calf.birthDateTime)}
+
+                      <td className="px-2 lg:px-4 py-2.5 lg:py-3 text-muted-foreground text-xs font-mono tabular-nums whitespace-nowrap">
+                        <span className="lg:hidden">
+                          {formatBirthShort(calf.birthDateTime).replace(
+                            "nac. ",
+                            "",
+                          )}
+                        </span>
+                        <span className="hidden lg:inline">
+                          {formatLocalDateTime(calf.birthDateTime)}
+                        </span>
                       </td>
-                      <td className="px-4 py-3 text-xs whitespace-nowrap text-muted-foreground">
-                        {calf.sex === "H" ? "Hembra" : "Macho"}
+
+                      <td className="px-2 lg:px-4 py-2.5 lg:py-3 text-xs whitespace-nowrap">
+                        <span
+                          className={`rounded-full px-2 lg:px-2.5 py-0.5 text-[11px] lg:text-[12px] font-bold ${
+                            calf.sex === "H"
+                              ? "bg-pink-100 text-pink-800"
+                              : "bg-blue-100 text-blue-800"
+                          }`}
+                        >
+                          {calf.sex === "H" ? "Hembra" : "Macho"}
+                        </span>
                       </td>
-                      <td className="px-4 py-3 whitespace-nowrap">
-                        <span className="inline-flex items-center gap-1 font-mono text-xs text-foreground">
-                          <Clock size={12} className="text-muted-foreground" />
+
+                      <td className="px-2 lg:px-4 py-2.5 lg:py-3 whitespace-nowrap">
+                        <span className="inline-flex items-center gap-1 font-mono text-xs font-semibold text-foreground tabular-nums">
+                          <Clock
+                            size={12}
+                            className="text-muted-foreground shrink-0"
+                          />
                           {displayAge(calf.birthDateTime)}
                         </span>
                       </td>
-                      <td className="px-4 py-3">
+
+                      <td className="px-2.5 lg:px-4 py-2.5 lg:py-3 text-right whitespace-nowrap">
                         <button
+                          type="button"
                           onClick={() => void open(calf.id)}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-primary/10 text-primary rounded-lg text-xs font-semibold hover:bg-primary/20 transition-all whitespace-nowrap"
+                          className="inline-flex items-center gap-1 px-2.5 lg:px-3 py-1.5 rounded-xl lg:rounded-lg text-xs font-semibold transition-all bg-[#243d1b] text-[#f7f4ec] hover:bg-[#2d4c22] lg:bg-primary/10 lg:text-primary lg:hover:bg-primary/20"
                         >
-                          Dar de alta <ArrowRight size={12} />
+                          <span>Alta</span>
+                          <span className="hidden lg:inline">de alta</span>
+                          <ArrowRight size={12} />
                         </button>
                       </td>
                     </tr>

@@ -6,6 +6,11 @@ import { StageBadge } from "../../../components/ui/display";
 import GuacheraTransferQueue from "./GuacheraTransferQueue";
 import { UseTransferQueueReturn } from "../hooks/useTransferQueue";
 import { cn } from "../../../app/components/ui/utils";
+import {
+  DailyTreatmentsCard,
+  DailyTreatmentsSummary,
+} from "../components/DailyTreatmentsCard";
+
 interface GuacheraOverviewProps {
   ingresados: Ternero[];
   jaulasOcupadas: number;
@@ -16,10 +21,12 @@ interface GuacheraOverviewProps {
   guacheraOverviewView: "etapa" | "semana";
   setGuacheraOverviewView: (v: "etapa" | "semana") => void;
   setGuacheraView: (
-    v: "panel" | "gestion-etapas" | "litros" | "exportar",
+    v: "panel" | "tratamientos-hoy" | "litros" | "exportar",
   ) => void;
   transferQueue: UseTransferQueueReturn;
   currentUser: { email: string; nombre: string } | null;
+  onOpenClinica?: () => void;
+  treatmentsSummary?: DailyTreatmentsSummary;
 }
 
 type Tone = "ok" | "warn" | "danger";
@@ -166,137 +173,127 @@ export default function GuacheraOverview({
   setGuacheraView,
   transferQueue,
   currentUser,
+  onOpenClinica,
+  treatmentsSummary,
 }: GuacheraOverviewProps) {
   return (
-    <div className="max-w-5xl mx-auto">
+    <div className="max-w-5xl mx-auto pb-[calc(var(--vet-bottom-nav-height,60px)+env(safe-area-inset-bottom,0px)+16px)] lg:pb-0">
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
+      <div className="mb-5 flex items-end justify-between gap-4">
         <div>
-          <h2 className="font-serif text-xl text-foreground">
-            Vista General de la Guachera
+          <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#7a7363]">
+            Campo &ldquo;La Mascota&rdquo; · Vie 18 dic
+          </p>
+          <h2 className="mt-1 font-serif text-[32px] font-bold leading-tight text-foreground">
+            Vista general de la guachera
           </h2>
         </div>
+
+        <button
+          type="button"
+          aria-label="Actualizar"
+          className="inline-flex shrink-0 items-center gap-2 rounded-full border border-[#dfd8c7] bg-[#fbf8f1] px-4 py-2 text-sm font-medium text-[#1e1b15] hover:bg-[#f2ede0]"
+        >
+          <RefreshCw size={14} />
+          <span>Refrescar</span>
+        </button>
       </div>
 
-      {/* Capacity cards */}
-      <div className="grid grid-cols-2 gap-4 mb-6">
-        {(
-          [
-            {
-              label: "Jaulas",
-              ocupados: jaulasOcupadas,
-              capacidad: jaulasCapacidad,
-            },
-            {
-              label: "Corrales",
-              ocupados: corralesOcupados,
-              capacidad: corralesCapacidad,
-            },
-          ] as const
-        ).map(({ label, ocupados, capacidad }) => {
-          const pct = capacidad > 0 ? ocupados / capacidad : 0;
-          const widthPct = Math.min(100, Math.max(0, pct * 100));
-          const tone =
-            pct >= 1
-              ? {
-                  card: "border-red-300 bg-red-50 text-red-900",
-                  barTrack: "bg-red-200/80",
-                  barFill: "bg-red-700",
-                }
-              : pct >= 0.8
-                ? {
-                    card: "border-amber-300 bg-amber-50 text-amber-900",
-                    barTrack: "bg-amber-200/80",
-                    barFill: "bg-amber-700",
+      {/* Fila superior: Hero Tratamientos + Jaulas + Corrales */}
+            <div className="mb-6 grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)_minmax(0,1fr)] md:items-stretch">
+              <DailyTreatmentsCard
+                summary={
+                  treatmentsSummary ?? {
+                    pendingCount: 0,
+                    overdueCount: 0,
+                    appliedCount: 0,
+                    totalCount: 0,
+                    nextTime: null,
+                    animalsCount: 0,
+                    applicationsCount: 0,
                   }
-                : {
-                    card: "border-[#5eead4] bg-[#ecfdf5] text-[#0f5139]",
-                    barTrack: "bg-[#c6f0df]",
-                    barFill: "bg-[#0f5c43]",
-                  };
-          const libres = Math.max(0, capacidad - ocupados);
-          return (
-            <div
-              key={label}
-              className={`${tone.card} rounded-2xl border-[1.5px] p-4 shadow-[0_1px_2px_rgba(15,92,67,0.06)]`}
-            >
-              <p className="mb-2.5 text-sm font-semibold tracking-tight">
-                {label}
-              </p>
+                }
+                onOpenClinica={() => onOpenClinica?.()}
+                className="mb-0 flex h-full flex-col justify-between"
+              />
 
-              <p className="font-serif text-4xl font-bold leading-none tabular-nums">
-                <span>{ocupados}</span>
-                <span className="mx-1.5 text-2xl font-light opacity-75">/</span>
-                <span className="text-[26px] font-semibold">{capacidad}</span>
-              </p>
+              {(
+                [
+                  {
+                    label: "Jaulas",
+                    ocupados: jaulasOcupadas,
+                    capacidad: jaulasCapacidad,
+                  },
+                  {
+                    label: "Corrales",
+                    ocupados: corralesOcupados,
+                    capacidad: corralesCapacidad,
+                  },
+                ] as const
+              ).map(({ label, ocupados, capacidad }) => {
+                const pct = capacidad > 0 ? ocupados / capacidad : 0;
+                const widthPct = Math.min(100, Math.max(0, pct * 100));
+                const tone =
+                  pct >= 1
+                    ? {
+                        card: "border-red-300 bg-red-50 text-red-900",
+                        barTrack: "bg-red-200/80",
+                        barFill: "bg-red-700",
+                      }
+                    : pct >= 0.8
+                      ? {
+                          card: "border-amber-300 bg-amber-50 text-amber-900",
+                          barTrack: "bg-amber-200/80",
+                          barFill: "bg-amber-700",
+                        }
+                      : {
+                          card: "border-[#5eead4] bg-[#ecfdf5] text-[#0f5139]",
+                          barTrack: "bg-[#c6f0df]",
+                          barFill: "bg-[#0f5c43]",
+                        };
+                const libres = Math.max(0, capacidad - ocupados);
+                return (
+                  <div
+                    key={label}
+                    className={`${tone.card} flex min-w-0 flex-col justify-between rounded-2xl border-[1.5px] p-4 shadow-[0_1px_2px_rgba(15,92,67,0.06)]`}
+                  >
+                    <p className="mb-2.5 text-sm font-semibold tracking-tight">
+                      {label}
+                    </p>
 
-              {/* Barra de ocupación */}
-              <div
-                className={`${tone.barTrack} mt-3.5 h-1.5 w-full overflow-hidden rounded-full`}
-                role="progressbar"
-                aria-valuenow={ocupados}
-                aria-valuemin={0}
-                aria-valuemax={capacidad}
-              >
-                <div
-                  className={`${tone.barFill} h-full rounded-full transition-[width] duration-300`}
-                  style={{ width: `${widthPct}%` }}
-                />
-              </div>
+                    <p className="flex items-baseline gap-1 font-serif font-bold leading-none tabular-nums">
+                      <span className="text-3xl sm:text-4xl">{ocupados}</span>
+                      <span className="text-xl font-light opacity-75">/</span>
+                      <span className="text-xl sm:text-[26px] font-semibold">
+                        {capacidad}
+                      </span>
+                    </p>
 
-              <p className="mt-2.5 whitespace-nowrap font-mono text-[11px] font-bold uppercase tracking-wider opacity-90">
-                {libres > 0
-                  ? `${libres} libre${libres !== 1 ? "s" : ""}`
-                  : "Sin espacios libres"}
-              </p>
+                    <div>
+                      <div
+                        className={`${tone.barTrack} mt-3.5 h-1.5 w-full overflow-hidden rounded-full`}
+                        role="progressbar"
+                        aria-valuenow={ocupados}
+                        aria-valuemin={0}
+                        aria-valuemax={capacidad}
+                      >
+                        <div
+                          className={`${tone.barFill} h-full rounded-full transition-[width] duration-300`}
+                          style={{ width: `${widthPct}%` }}
+                        />
+                      </div>
+
+                      <p className="mt-2.5 truncate font-mono text-[11px] font-bold uppercase tracking-wider opacity-90">
+                        {libres > 0
+                          ? `${libres} libre${libres !== 1 ? "s" : ""}`
+                          : "Sin espacios libres"}
+                      </p>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
-          );
-        })}
-      </div>
 
-      {/* Alertas de Capacidad */}
-      {(() => {
-        const jaulaPct =
-          jaulasCapacidad > 0 ? jaulasOcupadas / jaulasCapacidad : 0;
-        const corralPct =
-          corralesCapacidad > 0 ? corralesOcupados / corralesCapacidad : 0;
-        const jaulaLibres = jaulasCapacidad - jaulasOcupadas;
-        const corralLibres = corralesCapacidad - corralesOcupados;
-        const alerts: { type: string; msg: string }[] = [];
-        if (jaulaPct >= 1)
-          alerts.push({
-            type: "red",
-            msg: `Sin jaulas disponibles. No se pueden ingresar más hembras.`,
-          });
-        else if (jaulaPct >= 0.8)
-          alerts.push({
-            type: "amber",
-            msg: `Jaulas casi llenas. Quedan ${jaulaLibres} disponible${jaulaLibres !== 1 ? "s" : ""}.`,
-          });
-        if (corralPct >= 1)
-          alerts.push({ type: "red", msg: `Sin corrales disponibles.` });
-        else if (corralPct >= 0.8)
-          alerts.push({
-            type: "amber",
-            msg: `Corrales casi llenos. Quedan ${corralLibres} disponible${corralLibres !== 1 ? "s" : ""}.`,
-          });
-        if (alerts.length === 0) return null;
-        return (
-          <div className="mb-6 space-y-2">
-            {alerts.map((a, i) => (
-              <div
-                key={i}
-                className={`flex items-start gap-3 p-3 rounded-lg border ${a.type === "red" ? "bg-red-50 border-red-200 text-red-800" : "bg-amber-50 border-amber-200 text-amber-800"}`}
-              >
-                <span
-                  className={`mt-1 w-2 h-2 rounded-full flex-shrink-0 ${a.type === "red" ? "bg-red-500" : "bg-amber-500"}`}
-                />
-                <p className="text-sm font-medium">{a.msg}</p>
-              </div>
-            ))}
-          </div>
-        );
-      })()}
 
       {/* INGRESOS PROXIMOS */}
       <div className="w-full mb-6 space-y-2">
@@ -308,50 +305,44 @@ export default function GuacheraOverview({
 
       {/* ── VIEW SELECTOR ── */}
       <div className="flex flex-col gap-3 mb-6">
-        <div className="flex items-center min-w-0 justify-between">
-          <h3>Distribución</h3>
-          {/* Refresh: circular icon on mobile, labeled button on desktop */}
-          <button
-            type="button"
-            //onClick={() => void refresh()}
-            //disabled={loading}
-            aria-label="Actualizar"
-            className="flex h-10 w-10 md:h-auto md:w-auto items-center justify-center gap-1.5 md:px-3 md:py-2 bg-card border border-border text-muted-foreground rounded-full md:rounded-xl text-xs font-medium hover:text-foreground hover:bg-muted transition-all disabled:opacity-50 shrink-0"
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <h3 className="font-serif text-[26px] font-bold text-foreground">
+            Distribución
+          </h3>
+
+          <div
+            role="tablist"
+            className="inline-grid grid-cols-2 rounded-xl border border-border bg-[#e6e0cf] p-1"
           >
-            <RefreshCw size={14} className={false ? "animate-spin" : ""} />
-            <span className="hidden md:inline">Actualizar</span>
-          </button>
-        </div>
-        <div
-          role="tablist"
-          className="grid w-full grid-cols-2 rounded-xl border border-border bg-[#e6e0cf] p-1"
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={guacheraOverviewView === "etapa"}
-            onClick={() => setGuacheraOverviewView("etapa")}
-            className={`rounded-lg px-4 py-2 text-sm font-semibold transition-all ${
-              guacheraOverviewView === "etapa"
-                ? "bg-[#243d1b] text-[#f7f4ec] shadow-sm"
-                : "bg-transparent text-[#5e584a] hover:text-foreground"
-            }`}
-          >
-            Por etapa
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={guacheraOverviewView === "semana"}
-            onClick={() => setGuacheraOverviewView("semana")}
-            className={`rounded-lg px-4 py-2 text-sm font-semibold transition-all ${
-              guacheraOverviewView === "semana"
-                ? "bg-[#243d1b] text-[#f7f4ec] shadow-sm"
-                : "bg-transparent text-[#5e584a] hover:text-foreground"
-            }`}
-          >
-            Por semana
-          </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={guacheraOverviewView === "etapa"}
+              onClick={() => setGuacheraOverviewView("etapa")}
+              className={cn(
+                "rounded-lg px-4 py-1.5 text-sm font-semibold transition-all",
+                guacheraOverviewView === "etapa"
+                  ? "bg-[#243d1b] text-[#f7f4ec] shadow-sm"
+                  : "text-[#5e584a] hover:text-foreground",
+              )}
+            >
+              Por etapa
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={guacheraOverviewView === "semana"}
+              onClick={() => setGuacheraOverviewView("semana")}
+              className={cn(
+                "rounded-lg px-4 py-1.5 text-sm font-semibold transition-all",
+                guacheraOverviewView === "semana"
+                  ? "bg-[#243d1b] text-[#f7f4ec] shadow-sm"
+                  : "text-[#5e584a] hover:text-foreground",
+              )}
+            >
+              Por semana
+            </button>
+          </div>
         </div>
       </div>
 
