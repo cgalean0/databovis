@@ -29,6 +29,7 @@ import { nextClinicalId, useClinicalLocalStore } from "../hooks/useClinicalLocal
 import ClinicalEventModal, { type ClinicalEditTarget } from "./ClinicalEventModal";
 import AnimalExpandedDetail, { getHealthBadge, getLatestPeso } from "./AnimalExpandedDetail";
 import { MobileAnimalDetail, MobileAnimalEvents } from "./MobileAnimalDetail";
+import { TratamientoScreenMobile } from "./TratamientoScreenMobile";
 
 const PAGE_SIZE = 5;
 
@@ -106,7 +107,9 @@ export default function HistorialClinico({
   const [filterEstado, setFilterEstado] = useState<"activos" | "egresados" | "todos">("activos");
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [detailId, setDetailId] = useState<string | null>(null);
-  const [showAllEvents, setShowAllEvents] = useState(false);
+  type MobileSubView = "detail" | "events" | "treatments";
+  const [mobileSubView, setMobileSubView] = useState<MobileSubView>("detail");
+  //const [showAllEvents, setShowAllEvents] = useState(false);
   const [page, setPage] = useState(1);
 
   const [eventModalMode, setEventModalMode] = useState<EventoTipo | null>(null);
@@ -302,31 +305,46 @@ export default function HistorialClinico({
   );
 
   if (isMobile && mobileDetailTernero) {
+    const clinica = store.getClinica(mobileDetailTernero.id);
+
     return (
       <>
-        {showAllEvents ? (
+        {mobileSubView === "events" ? (
           <MobileAnimalEvents
             ternero={mobileDetailTernero}
-            data={store.getClinica(mobileDetailTernero.id)}
-            onBack={() => setShowAllEvents(false)}
+            data={clinica}
+            onBack={() => setMobileSubView("detail")}
             onOpenEditEvent={(target) => openEditEvent(mobileDetailTernero.id, target)}
+          />
+        ) : mobileSubView === "treatments" ? (
+          <TratamientoScreenMobile
+            ternero={mobileDetailTernero}
+            data={clinica}
+            onBack={() => setMobileSubView("detail")}
+            onEditCard={(card) =>
+              openEditEvent(mobileDetailTernero.id, {
+                kind: "tratamiento",
+                id: card.recordId,
+              })
+            }
           />
         ) : (
           <MobileAnimalDetail
             ternero={mobileDetailTernero}
-            data={store.getClinica(mobileDetailTernero.id)}
+            data={clinica}
             userNombre={userNombre}
             exitingId={exitingId}
             onBack={() => {
               setDetailId(null);
-              setShowAllEvents(false);
+              setMobileSubView("detail");
             }}
             onOpenExit={openExit}
             onRequestDeath={onRequestDeath}
             onSaveAnimalEdits={handleSaveAnimalEdits}
             onOpenCreateEvent={(tipo) => openCreateEvent(mobileDetailTernero.id, tipo)}
             onOpenEditEvent={(target) => openEditEvent(mobileDetailTernero.id, target)}
-            onOpenAllEvents={() => setShowAllEvents(true)}
+            onOpenAllEvents={() => setMobileSubView("events")}
+            onOpenTratamientos={() => setMobileSubView("treatments")}
           />
         )}
         {modals}
@@ -586,7 +604,7 @@ export default function HistorialClinico({
                     <button
                       type="button"
                       onClick={() => {
-                        setShowAllEvents(false);
+                        setMobileSubView("detail");
                         setDetailId(t.id);
                       }}
                       className="w-full text-left px-4 py-3.5 transition-colors active:bg-muted/40"

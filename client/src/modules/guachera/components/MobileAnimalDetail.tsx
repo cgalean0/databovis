@@ -256,6 +256,7 @@ interface MobileAnimalDetailProps {
   onOpenCreateEvent: (tipo: EventoTipo) => void;
   onOpenEditEvent: (target: ClinicalEditTarget) => void;
   onOpenAllEvents: () => void;
+  onOpenTratamientos?: () => void;
 }
 
 export function MobileAnimalDetail({
@@ -270,6 +271,7 @@ export function MobileAnimalDetail({
   onOpenCreateEvent,
   onOpenEditEvent,
   onOpenAllEvents,
+  onOpenTratamientos,
 }: MobileAnimalDetailProps) {
   const [bannerOpen, setBannerOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
@@ -309,7 +311,7 @@ export function MobileAnimalDetail({
                 </span>
               )}
               <span
-                className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
                   ternero.sexo === "M"
                     ? "bg-blue-100 text-blue-800"
                     : "bg-pink-100 text-pink-800"
@@ -328,67 +330,30 @@ export function MobileAnimalDetail({
 
           {/* ── Tratamiento en curso ── */}
           {activeTrat && (
-            <div className="overflow-hidden rounded-xl border border-amber-200 bg-amber-50">
-              <button
-                type="button"
-                aria-expanded={bannerOpen}
-                onClick={() => setBannerOpen((v) => !v)}
-                className="flex w-full items-center gap-3 px-3.5 py-3 text-left"
-              >
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-amber-100 text-amber-700">
-                  <Pill size={16} />
+            <button
+              type="button"
+              onClick={onOpenTratamientos}
+              className="flex w-full items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-left transition-colors hover:bg-amber-100/70"
+            >
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-amber-100 text-amber-700">
+                <Pill size={16} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[15px] font-semibold text-amber-950">
+                  Tratamiento en curso
                 </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-[15px] font-semibold text-amber-950">
-                    Tratamiento en curso
-                  </span>
-                  <span className="block text-[12px] text-amber-900/80">
-                    {activeTrat.patologia || activeTrat.motivo}
-                    {activeTrat.medicamentos?.length
-                      ? ` · ${activeTrat.medicamentos.length} fármacos`
-                      : ""}
-                    {activeTrat.fechaFin
-                      ? ` · hasta ${formatDayMonth(activeTrat.fechaFin)}`
-                      : " · sin fecha de fin"}
-                  </span>
+                <span className="block text-[12px] text-amber-900/80">
+                  {activeTrat.patologia || activeTrat.motivo}
+                  {activeTrat.medicamentos?.length
+                    ? ` · ${activeTrat.medicamentos.length} fármacos`
+                    : ""}
+                  {activeTrat.fechaFin
+                    ? ` · hasta ${formatDayMonth(activeTrat.fechaFin)}`
+                    : " · sin fecha de fin"}
                 </span>
-                <ChevronRight
-                  size={18}
-                  className={`shrink-0 text-amber-800 transition-transform ${
-                    bannerOpen ? "rotate-90" : ""
-                  }`}
-                />
-              </button>
-
-              {bannerOpen && (
-                <div className="space-y-2 border-t border-amber-200 px-3.5 py-3 text-[12px] text-amber-950">
-                  {activeTrat.medicamentos?.length ? (
-                    activeTrat.medicamentos.map((m) => (
-                      <div key={m.id}>
-                        <p className="font-semibold">{m.medicamento}</p>
-                        <p className="text-amber-900/80">
-                          {[m.dosis, m.via, m.frecuencia, m.duracionDias ? `${m.duracionDias} días` : null]
-                            .filter(Boolean)
-                            .join(" · ")}
-                        </p>
-                      </div>
-                    ))
-                  ) : (
-                    <div>
-                      <p className="font-semibold">{activeTrat.medicamento}</p>
-                      <p className="text-amber-900/80">
-                        {[activeTrat.dosis, activeTrat.via, activeTrat.frecuencia]
-                          .filter(Boolean)
-                          .join(" · ")}
-                      </p>
-                    </div>
-                  )}
-                  {activeTrat.motivo && (
-                    <p className="text-amber-900/70">Motivo: {activeTrat.motivo}</p>
-                  )}
-                </div>
-              )}
-            </div>
+              </span>
+              <ChevronRight size={18} className="shrink-0 text-amber-800" />
+            </button>
           )}
 
           {/* ── Datos del animal ── */}
