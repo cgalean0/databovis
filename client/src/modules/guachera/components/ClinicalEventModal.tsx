@@ -101,6 +101,35 @@ function parseDateInput(value: string): string | null {
   return d ? d.toISOString() : null;
 }
 
+function nowTimeInput(): string {
+  const now = new Date();
+  return `${padDatePart(now.getHours())}:${padDatePart(now.getMinutes())}`;
+}
+
+function toTimeInput(iso?: string): string {
+  if (!iso || /^\d{4}-\d{2}-\d{2}$/.test(iso)) return "";
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime())
+    ? ""
+    : `${padDatePart(d.getHours())}:${padDatePart(d.getMinutes())}`;
+}
+
+// Combines a local date input (YYYY-MM-DD) and a time input (HH:MM) into an ISO timestamp.
+// Returns null when either part is missing or invalid.
+function combineDateTimeIso(
+  dateInput: string,
+  timeInput: string
+): string | null {
+  const d = parseLocalDateInput(dateInput);
+  const match = /^(\d{2}):(\d{2})$/.exec(timeInput);
+  if (!d || !match) return null;
+  const hours = Number(match[1]);
+  const minutes = Number(match[2]);
+  if (hours > 23 || minutes > 59) return null;
+  d.setHours(hours, minutes, 0, 0);
+  return d.toISOString();
+}
+
 const FRECUENCIAS_TRATAMIENTO = ["c/24h", "c/12h", "c/8h", "c/48h", "dosis única"];
 
 export default function ClinicalEventModal({
@@ -125,6 +154,7 @@ export default function ClinicalEventModal({
   const [selectedProtocoloId, setSelectedProtocoloId] = useState<string>("");
   const [protocolMeds, setProtocolMeds] = useState<ProtocolMedDraft[]>([]);
   const [protocolFechaInicio, setProtocolFechaInicio] = useState(todayIsoDate());
+  const [protocolHoraInicio, setProtocolHoraInicio] = useState(nowTimeInput());
   const [protocolMotivo, setProtocolMotivo] = useState("");
   const [protocolPrioridad, setProtocolPrioridad] = useState<PrioridadClinica>("ALTA");
   const [protocolObs, setProtocolObs] = useState("");
@@ -135,6 +165,7 @@ export default function ClinicalEventModal({
     via: "IM",
     frecuencia: "c/24h",
     fechaInicio: todayIsoDate(),
+    horaInicio: nowTimeInput(),
     fechaFin: "",
     motivo: "",
     resultado: "",
@@ -204,6 +235,7 @@ export default function ClinicalEventModal({
           via: r.via,
           frecuencia: r.frecuencia,
           fechaInicio: toDateInput(r.fechaInicio) || todayIsoDate(),
+          horaInicio: toTimeInput(r.fechaInicio) || "00:00",
           fechaFin: toDateInput(r.fechaFin),
           motivo: r.motivo,
           resultado: r.resultado ?? "",
@@ -242,6 +274,7 @@ export default function ClinicalEventModal({
 
     // Create mode resets
     setProtocolFechaInicio(todayIsoDate());
+    setProtocolHoraInicio(nowTimeInput());
     if (protocolos.length > 0) {
       setTratMode("protocolo");
       loadProtocolDraft(protocolos[0]);
@@ -256,6 +289,7 @@ export default function ClinicalEventModal({
       via: "IM",
       frecuencia: "c/24h",
       fechaInicio: todayIsoDate(),
+      horaInicio: nowTimeInput(),
       fechaFin: "",
       motivo: "",
       resultado: "",
@@ -308,31 +342,43 @@ export default function ClinicalEventModal({
         setError("Incluí al menos un medicamento del protocolo para registrar.");
         return;
       }
-      const startIso = parseDateInput(protocolFechaInicio);
+      const startIso = combineDateTimeIso(protocolFechaInicio, protocolHoraInicio);
       if (!startIso) {
-        setError("Ingresá una fecha de inicio válida.");
+        setError("Ingresá una fecha y una hora de inicio válidas.");
         return;
       }
-      const records: TratamientoRecord[] = chosen.map((m) => {
-        const endDate = addDaysIsoDate(protocolFechaInicio, m.duracionDias);
-        return {
-          id: nextClinicalId("TRT"),
-          terneroId,
+      const maxDias = chosen.reduce(
+        (max, m) => Math.max(max, m.duracionDias ?? 0),
+        0,
+      );
+      const endDate = addDaysIsoDate(protocolFechaInicio, maxDias);
+      const first = chosen[0];
+      const record: TratamientoRecord = {
+        id: nextClinicalId("TRT"),
+        terneroId,
+        medicamento: chosen.map((m) => m.medicamento.trim()).join(", "),
+        dosis: first.dosis.trim(),
+        via: first.via,
+        frecuencia: first.frecuencia,
+        fechaInicio: startIso,
+        fechaFin: endDate ? parseDateInput(endDate) ?? undefined : undefined,
+        motivo: protocolMotivo.trim() || prot.patologia,
+        responsable: userNombre,
+        observaciones: protocolObs.trim() || undefined,
+        patologia: prot.patologia,
+        protocoloId: prot.id,
+        prioridad: protocolPrioridad,
+        medicamentos: chosen.map((m) => ({
+          id: m.id,
           medicamento: m.medicamento.trim(),
           dosis: m.dosis.trim(),
           via: m.via,
           frecuencia: m.frecuencia,
-          fechaInicio: startIso,
-          fechaFin: endDate ? parseDateInput(endDate) ?? undefined : undefined,
-          motivo: protocolMotivo.trim() || prot.patologia,
-          responsable: userNombre,
-          observaciones: [m.observaciones, protocolObs.trim()].filter(Boolean).join(" — ") || undefined,
-          patologia: prot.patologia,
-          protocoloId: prot.id,
-          prioridad: protocolPrioridad,
-        };
-      });
-      onAddTratamientos(records);
+          duracionDias: m.duracionDias,
+          observaciones: m.observaciones,
+        })),
+      };
+      onAddTratamientos([record]);
       onClose();
       return;
     }
@@ -341,9 +387,9 @@ export default function ClinicalEventModal({
       setError("Medicamento y dosis son obligatorios.");
       return;
     }
-    const startIso = parseDateInput(tratForm.fechaInicio);
+    const startIso = combineDateTimeIso(tratForm.fechaInicio, tratForm.horaInicio);
     if (!startIso) {
-      setError("Ingresá una fecha de inicio válida.");
+      setError("Ingresá una fecha y una hora de inicio válidas.");
       return;
     }
     const finIso = tratForm.fechaFin ? parseDateInput(tratForm.fechaFin) : undefined;
@@ -351,6 +397,14 @@ export default function ClinicalEventModal({
       setError("La fecha de fin no es válida.");
       return;
     }
+
+    const prev = editTarget?.kind === "tratamiento" ? editTarget.record : undefined;
+    const medsUnchanged =
+      !!prev?.medicamentos &&
+      prev.medicamento === tratForm.medicamento.trim() &&
+      prev.dosis === tratForm.dosis.trim() &&
+      prev.via === tratForm.via &&
+      prev.frecuencia === tratForm.frecuencia.trim();
 
     const base: TratamientoRecord = {
       id: editTarget?.kind === "tratamiento" ? editTarget.record.id : nextClinicalId("TRT"),
@@ -368,6 +422,7 @@ export default function ClinicalEventModal({
       patologia: editTarget?.kind === "tratamiento" ? editTarget.record.patologia : undefined,
       protocoloId: editTarget?.kind === "tratamiento" ? editTarget.record.protocoloId : undefined,
       prioridad: tratForm.prioridad,
+      medicamentos: medsUnchanged ? prev?.medicamentos : undefined,
     };
 
     if (editTarget?.kind === "tratamiento") {
@@ -377,7 +432,6 @@ export default function ClinicalEventModal({
     }
     onClose();
   }
-
   function handleSaveVacuna(e: React.FormEvent) {
     e.preventDefault();
     if (!vacForm.nombre.trim()) {
@@ -558,7 +612,7 @@ export default function ClinicalEventModal({
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                       <div>
                         <label htmlFor="ev-prot-inicio" className="block font-mono text-[11px] uppercase tracking-widest text-muted-foreground mb-1">
                           Fecha inicio
@@ -568,6 +622,18 @@ export default function ClinicalEventModal({
                           type="date"
                           value={protocolFechaInicio}
                           onChange={(e) => setProtocolFechaInicio(e.target.value)}
+                          className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm"
+                        />
+                      </div>
+                      <div>
+                        <label htmlFor="ev-prot-hora" className="block font-mono text-[11px] uppercase tracking-widest text-muted-foreground mb-1">
+                          Hora de aplicación
+                        </label>
+                        <input
+                          id="ev-prot-hora"
+                          type="time"
+                          value={protocolHoraInicio}
+                          onChange={(e) => setProtocolHoraInicio(e.target.value)}
                           className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm"
                         />
                       </div>
@@ -766,7 +832,7 @@ export default function ClinicalEventModal({
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
                       <label htmlFor="trat-inicio" className="block font-mono text-[11px] uppercase tracking-widest text-muted-foreground mb-1">
                         Fecha inicio
@@ -776,6 +842,18 @@ export default function ClinicalEventModal({
                         type="date"
                         value={tratForm.fechaInicio}
                         onChange={(e) => setTratForm({ ...tratForm, fechaInicio: e.target.value })}
+                        className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="trat-hora" className="block font-mono text-[11px] uppercase tracking-widest text-muted-foreground mb-1">
+                        Hora de aplicación
+                      </label>
+                      <input
+                        id="trat-hora"
+                        type="time"
+                        value={tratForm.horaInicio}
+                        onChange={(e) => setTratForm({ ...tratForm, horaInicio: e.target.value })}
                         className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm"
                       />
                     </div>

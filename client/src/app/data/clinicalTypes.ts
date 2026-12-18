@@ -26,6 +26,8 @@ export interface TratamientoRecord {
   patologia?: string;
   protocoloId?: string;
   prioridad?: PrioridadClinica;
+  /** Fármacos del protocolo cuando el registro proviene de aplicar una patología/protocolo. */
+  medicamentos?: ProtocoloMedicamento[];
 }
 
 export interface ProtocoloMedicamento {
@@ -141,6 +143,7 @@ export interface TratamientoFormData {
   via: ViaMedicamento;
   frecuencia: string;
   fechaInicio: string;
+  horaInicio: string;
   fechaFin: string;
   motivo: string;
   resultado?: ResultadoTratamiento | "";
