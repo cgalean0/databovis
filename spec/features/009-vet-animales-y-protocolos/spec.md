@@ -79,11 +79,11 @@ Los campos `caravana`, `botonIdentificatorio`, `vacaMadre`, `peso` y `etapaActua
 
 - Alternativa descartada: permitir editar `senasaId` libremente en el cliente. Costo: crearía divergencia visual respecto al identificador validado en `EN_GUACHERA` por el backend.
 
-### D-004 — Protocolo por patología genera registros individuales agrupados por patología
+### D-004 — Protocolo por patología genera un único registro con los medicamentos contemplados
 
-Cuando el veterinario crea un protocolo (ej. `Neumonía` → `[Antibiótico X, Antiinflamatorio Y, Mucolítico Z]`) y aplica esa patología a un ternero, el formulario muestra la lista completa de medicamentos contemplados (permitiendo ajustar o confirmar antes de guardar) y registra en el historial del animal los tratamientos correspondientes con referencia a la patología/protocolo aplicado (`patologia` / `protocoloId`).
+Cuando el veterinario crea un protocolo (ej. `Neumonía` → `[Antibiótico X, Antiinflamatorio Y, Mucolítico Z]`) y aplica esa patología a un ternero, el formulario muestra la lista completa de medicamentos contemplados (permitiendo ajustar o confirmar antes de guardar) y registra en el historial del animal **un único** `TratamientoRecord` que referencia la patología/protocolo aplicado (`patologia` / `protocoloId`) y conserva el detalle de cada fármaco aplicado en `medicamentos[]` (medicamento, dosis, vía, frecuencia, duración en días y observaciones). La fecha de fin del registro se calcula con la duración máxima entre los fármacos incluidos. En la línea de tiempo y en la tarjeta de tratamiento el registro se muestra como un solo evento de la patología, listando cada fármaco contemplado.
 
-- Alternativa descartada: guardar un único string concatenado con varios medicamentos en `TratamientoRecord.medicamento`. Costo: impide editar dosis, resultado o duración por fármaco individual y dificulta conectarlo luego a un backend normalizado (`RF-07` / `RF-13`).
+- Alternativa descartada: registrar un `TratamientoRecord` por cada fármaco del protocolo (comportamiento previo). Costo: aplicar un protocolo de 3 fármacos generaba 3 tarjetas/eventos casi idénticos con la misma fecha, hora, patología y motivo, percibiéndose como el mismo tratamiento cargado tres veces.
 
 ### D-005 — Mover la responsabilidad de `Egresar` y `Registrar muerte` fuera de `GuacheraOverview`
 
@@ -116,7 +116,7 @@ En ausencia de datos previos en `localStorage`, el sistema precarga un protocolo
 | AC-07 | Desde el detalle desplegado, el usuario puede editar `caravana`, `botonIdentificatorio`, `vacaMadre`, `peso` y `etapaActual` del animal y ver reflejado el cambio en la fila y el resumen en estado local. | Prueba manual |
 | AC-08 | Desde el detalle desplegado, el usuario puede cargar nuevos eventos clínicos (tratamiento, vacuna, pesaje, evaluación, evaluación rápida) y editar tratamientos/registros existentes (por ejemplo resultado, fecha fin u observaciones). | Prueba manual |
 | AC-09 | El usuario puede crear, editar y eliminar protocolos/conjuntos de medicamentos asociados a una patología (por ejemplo `Neumonía` con múltiples fármacos) desde el área **Clínica**. | Prueba manual/E2E |
-| AC-10 | Al registrar un tratamiento eligiendo una patología con protocolo definido, todos los medicamentos del conjunto quedan contemplados y se registran en el historial del animal bajo esa patología. | Prueba manual |
+| AC-10 | Al registrar un tratamiento eligiendo una patología con protocolo definido, todos los medicamentos del conjunto quedan contemplados y se registra un único evento de tratamiento en el historial del animal bajo esa patología, listando cada fármaco aplicado. | Prueba manual |
 | AC-11 | La vista **Animales** y su detalle desplegable son usables sin desborde horizontal en viewport móvil de 360 px y en desktop. | Prueba manual responsive (360 px y 1280 px) |
 | AC-12 | `pnpm build` pasa sin errores y no se introducen cambios en `server/`. | Ejecución local de `pnpm build` |
 | AC-13 | La lista **Animales** se pagina en frontend con 20 animales por página, muestra navegación entre páginas y resumen `Mostrando X–Y de Z`, y vuelve a la página 1 al cambiar búsqueda o filtros. | Prueba manual/E2E con más de 20 animales |
@@ -153,7 +153,7 @@ Extensión de tipos frontend en `client/src/app/data/clinicalTypes.ts` (sin camb
   - `prioridadDefault: PrioridadClinica`
   - `medicamentos: ProtocoloMedicamento[]`
   - `observaciones?: string`
-- `TratamientoRecord`: agregar campos opcionales `patologia?: string`, `protocoloId?: string` y `prioridad?: PrioridadClinica` para vincular los medicamentos generados desde un protocolo sin romper tratamientos individuales.
+- `TratamientoRecord`: agregar campos opcionales `patologia?: string`, `protocoloId?: string`, `prioridad?: PrioridadClinica` y `medicamentos?: ProtocoloMedicamento[]` para vincular los fármacos aplicados desde un protocolo sin romper tratamientos individuales.
 
 ## Restricciones no funcionales
 

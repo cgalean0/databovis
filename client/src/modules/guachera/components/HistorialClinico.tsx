@@ -10,10 +10,14 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ScanLine,
   Search,
 } from "lucide-react";
 import type { Ternero } from "../../../types";
-import type { EvaluacionRecord, EventoTipo } from "../../../app/data/clinicalTypes";
+import type {
+  EvaluacionRecord,
+  EventoTipo,
+} from "../../../app/data/clinicalTypes";
 import { StageBadge, StatusPill } from "../../../components/ui/display";
 import { diasEnGuachera } from "../../../utils/dates";
 import { formatAnimalId } from "../../../utils/ids";
@@ -23,8 +27,23 @@ import type { ExitReadiness } from "../hooks/useGuacheraState";
 import { nextClinicalId, useClinicalLocalStore } from "../hooks/useClinicalLocalStore";
 import ClinicalEventModal, { type ClinicalEditTarget } from "./ClinicalEventModal";
 import AnimalExpandedDetail, { getHealthBadge, getLatestPeso } from "./AnimalExpandedDetail";
+import {
+  MobileAnimalDetail,
+  MobileAnimalEvents,
+  formatDayMonth,
+  getActiveTratamiento,
+} from "./MobileAnimalDetail";
 
 const PAGE_SIZE = 5;
+
+type MobileFilter = "todos" | "M" | "H" | "tratamiento";
+
+const MOBILE_FILTERS: ReadonlyArray<{ id: MobileFilter; label: string }> = [
+  { id: "todos", label: "Todos" },
+  { id: "M", label: "Machos" },
+  { id: "H", label: "Hembras" },
+  { id: "tratamiento", label: "En tratamiento" },
+];
 
 type PageToken = number | "ellipsis";
 
@@ -87,8 +106,11 @@ export default function HistorialClinico({
   const [search, setSearch] = useState("");
   const [filterEtapa, setFilterEtapa] = useState("todas");
   const [filterSexo, setFilterSexo] = useState("todos");
+  const [filterTratamiento, setFilterTratamiento] = useState(false);
   const [filterEstado, setFilterEstado] = useState<"activos" | "egresados" | "todos">("activos");
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [detailId, setDetailId] = useState<string | null>(null);
+  const [showAllEvents, setShowAllEvents] = useState(false);
   const [page, setPage] = useState(1);
 
   const [eventModalMode, setEventModalMode] = useState<EventoTipo | null>(null);
@@ -125,6 +147,12 @@ export default function HistorialClinico({
         return false;
       }
       if (filterSexo !== "todos" && a.sexo !== filterSexo) return false;
+      if (
+        filterTratamiento &&
+        !getActiveTratamiento(store.getClinica(a.id).tratamientos)
+      ) {
+        return false;
+      }
       if (!q) return true;
       return (
         (a.caravana && a.caravana.toLowerCase().includes(q)) ||
@@ -133,7 +161,7 @@ export default function HistorialClinico({
         (a.vacaMadre && a.vacaMadre.toLowerCase().includes(q))
       );
     });
-  }, [animales, search, filterEtapa, filterSexo, filterEstado]);
+  }, [animales, search, filterEtapa, filterSexo, filterEstado, filterTratamiento, store.getClinica]);
 
   const totalPages = Math.max(1, Math.ceil(filteredAnimales.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
@@ -188,6 +216,18 @@ export default function HistorialClinico({
     }
   }
 
+  function openCreateEvent(terneroId: string, tipo: EventoTipo) {
+    setEditTarget(null);
+    setEventModalTargetId(terneroId);
+    setEventModalMode(tipo);
+  }
+
+  function openEditEvent(terneroId: string, target: ClinicalEditTarget) {
+    setEventModalMode(null);
+    setEventModalTargetId(terneroId);
+    setEditTarget(target);
+  }
+
   function handleQuickEval(terneroId: string) {
     const rec: EvaluacionRecord = {
       id: nextClinicalId("EVL"),
@@ -203,13 +243,160 @@ export default function HistorialClinico({
     store.addEvaluacion(terneroId, rec);
   }
 
+  const activeMobileFilter: MobileFilter = filterTratamiento
+    ? "tratamiento"
+    : filterSexo === "M"
+      ? "M"
+      : filterSexo === "H"
+        ? "H"
+        : "todos";
+
+  function selectMobileFilter(next: MobileFilter) {
+    resetPagination();
+    if (next === "tratamiento") {
+      setFilterSexo("todos");
+      setFilterTratamiento(true);
+      return;
+    }
+    setFilterTratamiento(false);
+    setFilterSexo(next);
+  }
+
+  const mobileDetailTernero =
+    isMobile && detailId ? animales.find((a) => a.id === detailId) ?? null : null;
+
+  const modals = (
+    <>
+      {exitTarget && (
+        <ExitDialog
+          ternero={exitTarget}
+          readiness={exitReadiness[exitTarget.id] ?? null}
+          submitting={exitingId !== null}
+          error={exitError}
+          onClose={() => setExitTarget(null)}
+          onConfirm={handleExitConfirm}
+          onClearError={clearExitError}
+        />
+      )}
+
+      {eventModalTargetId && (
+        <ClinicalEventModal
+          open={eventModalMode !== null || editTarget !== null}
+          mode={eventModalMode}
+          editTarget={editTarget}
+          terneroId={eventModalTargetId}
+          userNombre={userNombre}
+          protocolos={store.protocolos}
+          onClose={() => {
+            setEventModalMode(null);
+            setEditTarget(null);
+            setEventModalTargetId(null);
+          }}
+          onAddTratamientos={(recs) => store.addTratamientos(eventModalTargetId, recs)}
+          onUpdateTratamiento={(rec) => store.updateTratamiento(eventModalTargetId, rec)}
+          onAddVacuna={(rec) => store.addVacuna(eventModalTargetId, rec)}
+          onUpdateVacuna={(rec) => store.updateVacuna(eventModalTargetId, rec)}
+          onAddPesaje={(rec) => store.addPesaje(eventModalTargetId, rec)}
+          onUpdatePesaje={(rec) => store.updatePesaje(eventModalTargetId, rec)}
+          onAddEvaluacion={(rec) => store.addEvaluacion(eventModalTargetId, rec)}
+          onUpdateEvaluacion={(rec) => store.updateEvaluacion(eventModalTargetId, rec)}
+        />
+      )}
+    </>
+  );
+
+  if (isMobile && mobileDetailTernero) {
+    return (
+      <>
+        {showAllEvents ? (
+          <MobileAnimalEvents
+            ternero={mobileDetailTernero}
+            data={store.getClinica(mobileDetailTernero.id)}
+            onBack={() => setShowAllEvents(false)}
+            onOpenEditEvent={(target) => openEditEvent(mobileDetailTernero.id, target)}
+          />
+        ) : (
+          <MobileAnimalDetail
+            ternero={mobileDetailTernero}
+            data={store.getClinica(mobileDetailTernero.id)}
+            userNombre={userNombre}
+            exitingId={exitingId}
+            onBack={() => {
+              setDetailId(null);
+              setShowAllEvents(false);
+            }}
+            onOpenExit={openExit}
+            onRequestDeath={onRequestDeath}
+            onSaveAnimalEdits={handleSaveAnimalEdits}
+            onOpenCreateEvent={(tipo) => openCreateEvent(mobileDetailTernero.id, tipo)}
+            onOpenEditEvent={(target) => openEditEvent(mobileDetailTernero.id, target)}
+            onOpenAllEvents={() => setShowAllEvents(true)}
+          />
+        )}
+        {modals}
+      </>
+    );
+  }
+
   return (
-    <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-5">
+    <div className="flex-1 min-h-0 flex flex-col">
+      {isMobile && (
+        <header className="flex-shrink-0 space-y-3 border-b border-border bg-background px-4 pb-3 pt-5">
+          <h2 className="font-serif text-2xl font-bold text-foreground">Animales</h2>
+
+          <div className="relative">
+            <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
+            <input
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                resetPagination();
+              }}
+              placeholder="Buscar caravana o botón"
+              aria-label="Buscar animal"
+              className="h-11 w-full rounded-xl border border-border bg-card pl-10 pr-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary/25"
+            />
+          </div>
+
+          <div className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <div className="flex w-max gap-2" role="group" aria-label="Filtrar animales">
+              {MOBILE_FILTERS.map(({ id, label }) => {
+                const active = activeMobileFilter === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => selectMobileFilter(id)}
+                    className={`h-9 rounded-full px-4 text-[13px] font-semibold transition-colors ${
+                      active
+                        ? "bg-foreground text-background"
+                        : "border border-border bg-card text-foreground"
+                    }`}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </header>
+      )}
+
+      <div
+        className={
+          isMobile
+            ? "flex-1 overflow-y-auto px-4 pb-5 pt-3"
+            : "flex-1 overflow-y-auto px-4 sm:px-6 py-5"
+        }
+      >
       <div className="max-w-5xl mx-auto space-y-4">
         {/* ── Header ── */}
-        <div>
-          <h2 className="font-serif text-xl text-foreground">Animales en Guachera</h2>
-        </div>
+        {!isMobile && (
+          <div>
+            <h2 className="font-serif text-xl text-foreground">Animales en Guachera</h2>
+          </div>
+        )}
 
         {/* ── Feedback inline de egreso/readiness ── */}
         {exitSuccess && (
@@ -226,6 +413,7 @@ export default function HistorialClinico({
         )}
 
         {/* ── Barra de búsqueda y filtros ── */}
+        {!isMobile && (
         <div className="bg-card border border-border rounded-xl p-3.5 space-y-3">
           <div className="relative">
             <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
@@ -289,6 +477,17 @@ export default function HistorialClinico({
             </select>
           </div>
         </div>
+        )}
+
+        {isMobile && (
+          <p
+            aria-live="polite"
+            className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground"
+          >
+            {filteredAnimales.length}{" "}
+            {filteredAnimales.length === 1 ? "animal" : "animales"}
+          </p>
+        )}
 
         {/* ── Empty state ── */}
         {filteredAnimales.length === 0 ? (
@@ -370,73 +569,90 @@ export default function HistorialClinico({
 
             /* ── Mobile Cards (360px friendly) ── */
             <div className="space-y-3">
-              {paginatedAnimales.map((t) => {
-                const isExpanded = expandedId === t.id;
+              {filteredAnimales.map((t) => {
                 const clinica = store.getClinica(t.id);
                 const health = getHealthBadge(clinica.evaluaciones);
-                const readiness = exitReadiness[t.id];
                 const peso = getLatestPeso(clinica.pesajes) ?? (t.peso > 0 ? t.peso : null);
+                const tratamiento = getActiveTratamiento(clinica.tratamientos);
+                const semana = t.fechaIngresoGuachera
+                  ? getSemanaActual(t.fechaIngresoGuachera)
+                  : null;
+                const sexLabel = t.sexo === "M" ? "Macho" : "Hembra";
+                const sexCls =
+                  t.sexo === "M"
+                    ? "bg-blue-100 text-blue-800"
+                    : "bg-pink-100 text-pink-800";
                 return (
-                  <div key={t.id} className="bg-card border border-border rounded-xl overflow-hidden">
+                  <div
+                    key={t.id}
+                    className="bg-card border border-border rounded-2xl overflow-hidden shadow-sm"
+                  >
                     <button
                       type="button"
-                      aria-expanded={isExpanded}
-                      onClick={() => setExpandedId((prev) => (prev === t.id ? null : t.id))}
-                      className="w-full text-left p-4 flex items-start justify-between gap-3 hover:bg-muted/40 transition-colors"
+                      onClick={() => {
+                        setShowAllEvents(false);
+                        setDetailId(t.id);
+                      }}
+                      className="w-full text-left px-4 py-3.5 transition-colors active:bg-muted/40"
                     >
-                      <div className="space-y-1.5 min-w-0">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <span className={`w-2 h-2 rounded-full flex-shrink-0 ${health.dot}`} />
-                          <span className="flex font-semibold text-sm text-foreground">
-                            Caravana:#
-                            <p className="text-muted-foreground">
-                              {t.caravana ? formatAnimalId(t.caravana) : formatAnimalId(t.senasaId)}
-                            </p>
-                          </span>
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <p className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+                            Caravana
+                          </p>
+                          <p className="font-mono text-[32px] font-extrabold leading-tight tracking-tight text-foreground">
+                            {t.caravana ? formatAnimalId(t.caravana) : formatAnimalId(t.senasaId)}
+                          </p>
                         </div>
-                        <p className="font-mono text-xs text-muted-foreground truncate">
-                          {t.sexo === "M" ? "Macho" : "Hembra"}
-                          { t.fechaIngresoGuachera ? ` · S${getSemanaActual(t.fechaIngresoGuachera)}` : ""}
-                        </p>
-
+                        <div className="flex shrink-0 items-center gap-1.5 pt-1">
+                          <span
+                            className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${health.cls}`}
+                          >
+                            <span className={`h-1.5 w-1.5 rounded-full ${health.dot}`} />
+                            {health.label}
+                          </span>
+                          <ChevronRight size={18} className="text-muted-foreground" />
+                        </div>
                       </div>
-                      <span className="text-muted-foreground mt-1 flex-shrink-0">
-                        {isExpanded ? <ChevronDown size={18} /> : <ChevronRight size={18} />}
-                      </span>
+
+                      <div className="mt-2.5 flex items-end justify-between gap-3">
+                        <div className="flex items-center gap-1.5">
+                          <span
+                            className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${sexCls}`}
+                          >
+                            {sexLabel}
+                          </span>
+                          {semana !== null && (
+                            <span className="rounded-full bg-muted px-2 py-0.5 font-mono text-[11px] font-semibold text-muted-foreground">
+                              S{semana}
+                            </span>
+                          )}
+                        </div>
+                        <span className="text-[15px] font-bold text-foreground">
+                          {peso ? `${peso} kg` : "—"}
+                        </span>
+                      </div>
                     </button>
 
-                    {isExpanded && (
-                      <div className="border-t border-border p-3 bg-muted/20">
-                        <AnimalExpandedDetail
-                          ternero={t}
-                          data={clinica}
-                          userNombre={userNombre}
-                          readiness={readiness}
-                          readinessLoading={exitReadinessLoading}
-                          exitingId={exitingId}
-                          onOpenExit={openExit}
-                          onRequestDeath={onRequestDeath}
-                          onSaveAnimalEdits={handleSaveAnimalEdits}
-                          onOpenCreateEvent={(tipo) => {
-                            setEditTarget(null);
-                            setEventModalTargetId(t.id);
-                            setEventModalMode(tipo);
-                          }}
-                          onOpenEditEvent={(target) => {
-                            setEventModalMode(null);
-                            setEventModalTargetId(t.id);
-                            setEditTarget(target);
-                          }}
-                          onQuickEval={() => handleQuickEval(t.id)}
-                        />
+                    {tratamiento && (
+                      <div className="flex items-start gap-1.5 border-t border-amber-200 bg-amber-100/70 px-4 py-2 text-[12px] font-medium text-amber-900">
+                        <AlertTriangle size={13} className="mt-0.5 shrink-0" />
+                        <span>
+                          {tratamiento.patologia || tratamiento.motivo}
+                          {tratamiento.fechaFin
+                            ? ` · tratamiento hasta ${formatDayMonth(tratamiento.fechaFin)}`
+                            : " · tratamiento en curso"}
+                        </span>
                       </div>
                     )}
+
                   </div>
                 );
               })}
             </div>
             )}
 
+            {!isMobile && (
             <nav
               aria-label="Paginación de animales"
               className="flex flex-col items-center justify-between gap-3 pt-1 sm:flex-row"
@@ -493,46 +709,27 @@ export default function HistorialClinico({
                 </button>
               </div>
             </nav>
+            )}
           </>
         )}
       </div>
+      </div>
+
+      {isMobile && (
+        <div className="flex-shrink-0 border-t border-border bg-background px-4 py-3">
+          <button
+            type="button"
+            disabled
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3.5 text-sm font-semibold text-primary-foreground shadow-sm disabled:cursor-not-allowed"
+          >
+            <ScanLine size={18} />
+            Escanear caravana
+          </button>
+        </div>
+      )}
 
       {/* ── Modales ── */}
-      {exitTarget && (
-        <ExitDialog
-          ternero={exitTarget}
-          readiness={exitReadiness[exitTarget.id] ?? null}
-          submitting={exitingId !== null}
-          error={exitError}
-          onClose={() => setExitTarget(null)}
-          onConfirm={handleExitConfirm}
-          onClearError={clearExitError}
-        />
-      )}
-
-      {eventModalTargetId && (
-        <ClinicalEventModal
-          open={eventModalMode !== null || editTarget !== null}
-          mode={eventModalMode}
-          editTarget={editTarget}
-          terneroId={eventModalTargetId}
-          userNombre={userNombre}
-          protocolos={store.protocolos}
-          onClose={() => {
-            setEventModalMode(null);
-            setEditTarget(null);
-            setEventModalTargetId(null);
-          }}
-          onAddTratamientos={(recs) => store.addTratamientos(eventModalTargetId, recs)}
-          onUpdateTratamiento={(rec) => store.updateTratamiento(eventModalTargetId, rec)}
-          onAddVacuna={(rec) => store.addVacuna(eventModalTargetId, rec)}
-          onUpdateVacuna={(rec) => store.updateVacuna(eventModalTargetId, rec)}
-          onAddPesaje={(rec) => store.addPesaje(eventModalTargetId, rec)}
-          onUpdatePesaje={(rec) => store.updatePesaje(eventModalTargetId, rec)}
-          onAddEvaluacion={(rec) => store.addEvaluacion(eventModalTargetId, rec)}
-          onUpdateEvaluacion={(rec) => store.updateEvaluacion(eventModalTargetId, rec)}
-        />
-      )}
+      {modals}
     </div>
   );
 }
