@@ -21,18 +21,14 @@ import type {
 import { StageBadge, StatusPill } from "../../../components/ui/display";
 import { diasEnGuachera } from "../../../utils/dates";
 import { formatAnimalId } from "../../../utils/ids";
+import { formatDayMonth, getActiveTratamiento } from "../../../utils/mobileClinical";
 import { getSemanaActual, STAGE_META } from "../../../utils/stages";
 import ExitDialog from "./ExitDialog";
 import type { ExitReadiness } from "../hooks/useGuacheraState";
 import { nextClinicalId, useClinicalLocalStore } from "../hooks/useClinicalLocalStore";
 import ClinicalEventModal, { type ClinicalEditTarget } from "./ClinicalEventModal";
 import AnimalExpandedDetail, { getHealthBadge, getLatestPeso } from "./AnimalExpandedDetail";
-import {
-  MobileAnimalDetail,
-  MobileAnimalEvents,
-  formatDayMonth,
-  getActiveTratamiento,
-} from "./MobileAnimalDetail";
+import { MobileAnimalDetail, MobileAnimalEvents } from "./MobileAnimalDetail";
 
 const PAGE_SIZE = 5;
 
