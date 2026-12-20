@@ -1,8 +1,13 @@
 import {
+  AREA_LABELS,
   AREAS,
   ORDER_STATUS_LABELS,
   presentationLabel,
   type Actor,
+  type Area,
+  type AreaAdjustmentInput,
+  type AreaConsumptionInput,
+  type AreaMovement,
   type Order,
   type OrderInput,
   type OrderStatus,
@@ -48,6 +53,8 @@ export function emptyPharmacyState(): PharmacyState {
     intakes: [],
     orders: [],
     shortageDocs: [],
+    areaStock: [],
+    areaMovements: [],
     counters: { product: 0, order: 0, shortageDoc: 0 },
   };
 }
@@ -374,8 +381,27 @@ export function startPreparation(state: PharmacyState, orderId: string, actor: A
   return simpleTransition(state, orderId, "EN_PREPARACION", actor, ctx);
 }
 
-export function markPickedUp(state: PharmacyState, orderId: string, actor: Actor, ctx: CommandContext) {
-  return simpleTransition(state, orderId, "RETIRADO", actor, ctx);
+/** Closes the order and moves what was delivered into the stock of the order's area. */
+export function markPickedUp(
+  state: PharmacyState,
+  orderId: string,
+  actor: Actor,
+  ctx: CommandContext,
+): CommandResult<Order> {
+  const { state: closed, value: order } = simpleTransition(state, orderId, "RETIRADO", actor, ctx);
+  let next = closed;
+  for (const item of order.items) {
+    if (!item.deliveredQty) continue;
+    next = applyAreaDelta(
+      next,
+      order.area,
+      item.productId,
+      item.deliveredQty,
+      { type: "RECEPCION", reference: { kind: "ORDER", id: order.id, label: order.number }, actor },
+      ctx,
+    ).state;
+  }
+  return { state: next, value: order };
 }
 
 export function rejectOrder(
@@ -439,4 +465,100 @@ export function markReady(
     ).state;
   }
   return { state: replaceOrder(next, ready), value: ready };
+}
+
+// ------------------------------------------------------------- area stock
+
+function requireArea(area: string): asserts area is Area {
+  if (!(AREAS as readonly string[]).includes(area)) {
+    throw new PharmacyError("Elegí un área destino válida.", "area");
+  }
+}
+
+export function areaStockOf(state: PharmacyState, area: Area, productId: string): number {
+  return state.areaStock.find((e) => e.area === area && e.productId === productId)?.quantity ?? 0;
+}
+
+export interface AreaStockRow {
+  product: Product;
+  quantity: number;
+}
+
+/** Products the area holds (quantity > 0), joined with product data and sorted by name. */
+export function listAreaStock(state: PharmacyState, area: Area): AreaStockRow[] {
+  return state.areaStock
+    .filter((e) => e.area === area && e.quantity > 0)
+    .flatMap((e) => {
+      const product = state.products.find((p) => p.id === e.productId);
+      return product ? [{ product, quantity: e.quantity }] : [];
+    })
+    .sort((a, b) => a.product.name.localeCompare(b.product.name, "es"));
+}
+
+function applyAreaDelta(
+  state: PharmacyState,
+  area: Area,
+  productId: string,
+  delta: number,
+  movement: Pick<AreaMovement, "type" | "actor" | "reason" | "reference">,
+  ctx: CommandContext,
+): CommandResult<AreaMovement> {
+  const product = findProduct(state, productId);
+  const current = areaStockOf(state, area, productId);
+  const stockAfter = current + delta;
+  if (stockAfter < 0) {
+    throw new PharmacyError(
+      `No hay stock suficiente de ${product.name} en ${AREA_LABELS[area]} (disponible: ${current}).`,
+      "quantity",
+    );
+  }
+  const exists = state.areaStock.some((e) => e.area === area && e.productId === productId);
+  const areaStock = exists
+    ? state.areaStock.map((e) => (e.area === area && e.productId === productId ? { ...e, quantity: stockAfter } : e))
+    : [...state.areaStock, { area, productId, quantity: stockAfter }];
+  const record: AreaMovement = {
+    id: ctx.newId(),
+    area,
+    productId,
+    productName: product.name,
+    quantity: delta,
+    stockAfter,
+    createdAt: ctx.now,
+    ...movement,
+  };
+  return { state: { ...state, areaStock, areaMovements: [...state.areaMovements, record] }, value: record };
+}
+
+export function registerAreaConsumption(
+  state: PharmacyState,
+  input: AreaConsumptionInput,
+  actor: Actor,
+  ctx: CommandContext,
+): CommandResult<AreaMovement> {
+  requireRole(actor, "VETERINARIO");
+  requireArea(input.area);
+  if (!isInt(input.quantity) || input.quantity <= 0) {
+    throw new PharmacyError("La cantidad debe ser un número entero mayor a 0.", "quantity");
+  }
+  const note = input.note?.trim() || undefined;
+  return applyAreaDelta(state, input.area, input.productId, -input.quantity, { type: "CONSUMO", reason: note, actor }, ctx);
+}
+
+export function adjustAreaStock(
+  state: PharmacyState,
+  input: AreaAdjustmentInput,
+  actor: Actor,
+  ctx: CommandContext,
+): CommandResult<AreaMovement> {
+  requireRole(actor, "VETERINARIO");
+  requireArea(input.area);
+  const reason = requireText(input.reason, "El motivo del ajuste es obligatorio.", "reason");
+  if (!isInt(input.newStock) || input.newStock < 0) {
+    throw new PharmacyError("El stock debe ser un número entero mayor o igual a 0.", "newStock");
+  }
+  const delta = input.newStock - areaStockOf(state, input.area, input.productId);
+  if (delta === 0) {
+    throw new PharmacyError("El stock no cambió. Cargá el stock contado distinto al actual.", "newStock");
+  }
+  return applyAreaDelta(state, input.area, input.productId, delta, { type: "AJUSTE", reason, actor }, ctx);
 }

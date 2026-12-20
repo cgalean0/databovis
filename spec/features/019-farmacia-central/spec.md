@@ -4,7 +4,7 @@
 |---|---|
 | Estado | `implementada` |
 | Depende de | `feature/mobileUI` (navegación mobile del vet, tiers responsive de 017) |
-| Bloquea | Stock propio por área (entrega siguiente) |
+| Bloquea | — |
 | Requisitos | Auditoría de medicamentos (RNF-02), responsive (RNF-01) |
 | Rama sugerida | `feature/019-farmacia-central` |
 
@@ -28,9 +28,12 @@ Incluye:
 - Bandeja de pedidos de la farmacia con entrega parcial.
 - Vistas desktop, tablet y mobile.
 
+- Stock propio de cada área: recepción al retirar pedidos, consumo manual y ajuste por conteo (entrega 2).
+- Pestaña para pedir desde el área, con el área fijada (entrega 2).
+
 No incluye:
 
-- Stock propio de cada área (entrega siguiente).
+- Descuento automático desde los tratamientos de Guachera.
 - Lotes y vencimientos.
 - Precios o costos.
 - Login real, usuarios persistidos (feature 007).
@@ -50,6 +53,9 @@ No incluye:
 | D-07 | Compras externas: solo ingreso de mercadería. El documento de faltantes viaja a la oficina central, que compra. |
 | D-08 | Documento de faltantes en PDF y CSV. |
 | D-09 | La farmacia maneja solo cantidades, sin precio. |
+| D-10 | El stock del área sube al marcar un pedido `RETIRADO`, con lo entregado. |
+| D-11 | El stock del área baja por consumo manual que registra el veterinario; también se puede ajustar por conteo. |
+| D-12 | La sección del vet se organiza por área: Stock, Pedir (área fijada) y Pedidos del área. La farmacia ve el stock de todas las áreas en solo lectura. |
 
 ## Reglas de negocio
 
@@ -94,6 +100,15 @@ No incluye:
 - R-18: PDF: vista con formato de documento y estilos de impresión, exportada con la impresión del navegador.
 - R-19: CSV: separador `;`, BOM UTF-8, fin de línea CRLF, campos con `;`, comillas o saltos de línea entre comillas dobles. Columnas: `Código;Producto;Principio activo;Presentación;Laboratorio;Categoría;Stock actual;Stock mínimo;Cantidad a pedir`.
 
+### Stock por área
+
+- R-20: Cada área lleva su stock por producto (entero ≥ 0). Empieza vacío.
+- R-21: Al pasar un pedido a `RETIRADO` se suma al área del pedido la cantidad entregada de cada ítem y se genera un movimiento de área `RECEPCION` por ítem con cantidad > 0, con referencia al pedido.
+- R-22: Consumo: solo un `VETERINARIO`; área válida, producto con stock en el área, cantidad entera > 0 y no mayor al stock del área; nota opcional. Genera `CONSUMO` (cantidad negativa).
+- R-23: Ajuste de área: solo un `VETERINARIO`; stock contado entero ≥ 0, distinto del actual; motivo obligatorio. Genera `AJUSTE`.
+- R-24: Cada movimiento de área registra área, producto, cantidad con signo, stock resultante del área, actor, fecha y, según el tipo, referencia o nota/motivo.
+- R-25: Los datos guardados antes de esta entrega se migran agregando stock y movimientos de área vacíos, sin perder lo existente.
+
 ## Criterios de aceptación
 
 | ID | Criterio | Verificación |
@@ -110,6 +125,11 @@ No incluye:
 | AC-10 | Toda transición o movimiento registra actor, rol, fecha y área cuando aplica. | Test de reglas |
 | AC-11 | Las vistas funcionan en mobile, tablet y desktop. | Manual en los tres tiers |
 | AC-12 | Los datos sobreviven a recargar la página. | Manual |
+| AC-13 | Al marcar retirado un pedido, el stock del área sube por lo entregado. | Test de reglas + E2E |
+| AC-14 | El vet registra consumo y ajuste en el área; no puede consumir más de lo que hay. | Test de reglas + E2E |
+| AC-15 | Desde un área, la pestaña Pedir envía el pedido con esa área sin volver a elegirla. | E2E |
+| AC-16 | El encargado de farmacia ve el stock de cada área. | E2E |
+| AC-17 | Los datos de la entrega 1 siguen al actualizar (migración). | Test del adaptador |
 
 ## Contrato de API
 

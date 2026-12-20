@@ -9,7 +9,10 @@ Delivery: ask-on-risk. Test runner: `cd client && node --test src/modules/farmac
 - S4 Shortage document: "Es solo ingreso, pero que permita generar un documento el cual solo detalle lo faltante para realizar un pedido, ya que ese pedido viaja a la oficina central". Format: "Ambos, el PDF y el CSV". Rules R-05, R-16..R-19.
 - S5 Vet orders as cart: "podes realizar pedidos a la farmacia central como si fuera un carrito de compras para que la farmacia se los prepare y ellos lo pasen a retirar". "El que pide los medicamentos siempre es un Veterinario"; "Se elije en cada pedido, un veterinario puede pedir para varias areas". Partial delivery: "Si, parcial". Rules R-10..R-15.
 - S6 Platforms and persistence: "tanto para desktop, tablet y mobile"; "Solo frontend con localStorage, es un MVP. Siempre dejando todo armado para luego conectarlo con el back".
-- Out of scope (deferred): per-area stock; lots/expiry; login; backend.
+- S7 Per-area stock: "incluir en cada una de las demás areas una sección donde tengan anotado que medicamentos tienen en su propio stock". Consumption: "Consumo manual (Recommended)" — vet registers usage, plus count adjustment. Rules R-20..R-25.
+- S8 Order from the area: "la pestaña para que realicen el pedido desde el area". Area fixed in that tab. AC-15.
+- S9 Pharmacy sees all area stocks read-only (assumption from D-12, proposed and not objected). AC-16.
+- Out of scope (deferred): automatic discount from treatments; lots/expiry; login; backend.
 
 ## Tasks
 | ID | Specs | Route | Status | Commit |
@@ -19,7 +22,10 @@ Delivery: ask-on-risk. Test runner: `cd client && node --test src/modules/farmac
 | T3 Back-office products/intake/adjust/movements (U3) | S1-S3, S6 | inline | done (strict tsc + build OK; E2E covered) | 3e7b63fb |
 | T4 Shortage doc PDF+CSV (U4) | S4, S6 | inline | done (CSV tests in T1; strict tsc + build OK; doc view E2E; browser print dialog not automatable) | cfee6c48 |
 | T5 Vet cart + my orders (U5) | S2, S5, S6 | inline | done (strict tsc module OK, no new errors in VetDashboard; build OK) | 75c7b2f7 |
-| T6 Pharmacy order inbox (U6) + visual fixes from E2E | S2, S5, S6 | inline | done (E2E 15/15 headless Chrome, desktop/tablet/mobile) | U6 commit |
+| T6 Pharmacy order inbox (U6) + visual fixes from E2E | S2, S5, S6 | inline | done (E2E 15/15 headless Chrome, desktop/tablet/mobile) | f5855956 |
+| T7 Area stock domain: receive on pickup, consumption, adjust, migration (U7) | S7 | inline | done (RED: missing exports + migration TypeError; GREEN 42/42) | U7 commit |
+| T8 Vet area view: Stock / Pedir (fixed area) / Pedidos (U8) | S7, S8, S6 | inline | pending | — |
+| T9 Pharmacy read-only area stock section (U9) | S9, S6 | inline | pending | — |
 
 Route evidence: sequential dependent units on shared domain → no parallel-writer reason; all inline.
 
@@ -33,3 +39,4 @@ Route evidence: sequential dependent units on shared domain → no parallel-writ
 - L7 Visual fixes found by screenshots: mobile dialog grid overflow, tablet product actions icon-only, role switcher horizontal scroll on narrow screens, cart line stacking, compact filter selects. RoleSwitcher change touches shared component (visual only).
 - L8 Not verified: actual browser print-to-PDF dialog and CSV file download click (CSV content unit-tested).
 - L9 (2026-12-20) User: "Sí, aplicá todos los arreglos" after web-design-guidelines audit. Fixes: confirm dialogs for pickup/cancel, SegmentedControl replaces incomplete ARIA tabs, polite live region announcements, PharmacyError.field + inline field errors with focus, overscroll-contain dialogs, form autocomplete off + names, movements paged by 50, placeholders with …, translate="no" on codes, icons aria-hidden, transition-colors, curly quotes, text-balance. Evidence: 31/31 unit, strict tsc, build, E2E 23/23. Field assertions added alongside implementation (no separate RED observed).
+- L10 (2026-12-20) User: "Ahora seguí con el stock propio de cada área y además la pestaña para que realicen el pedido desde el area". Decision: consumption = "Consumo manual (Recommended)".

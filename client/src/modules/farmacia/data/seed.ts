@@ -2,7 +2,9 @@ import {
   createOrder,
   createProduct,
   emptyPharmacyState,
+  markPickedUp,
   markReady,
+  registerAreaConsumption,
   registerIntake,
   startPreparation,
   type CommandContext,
@@ -104,6 +106,36 @@ export function seedPharmacyState(): PharmacyState {
     },
     SEED_VET,
     at("2026-12-19T16:20:00.000Z"),
+  ).state;
+
+  // Already picked up, so Preparto starts with stock of its own.
+  const pickedUp = createOrder(
+    state,
+    {
+      area: "PREPARTO",
+      items: [
+        { productId: byName("Oxitocina"), quantity: 3 },
+        { productId: byName("Flunixin meglumina"), quantity: 2 },
+      ],
+    },
+    SEED_VET,
+    at("2026-12-20T07:30:00.000Z"),
+  );
+  state = pickedUp.state;
+  state = startPreparation(state, pickedUp.value.id, SEED_PHARMACIST, at("2026-12-20T07:45:00.000Z")).state;
+  state = markReady(
+    state,
+    pickedUp.value.id,
+    pickedUp.value.items.map((i) => ({ productId: i.productId, quantity: i.requestedQty })),
+    SEED_PHARMACIST,
+    at("2026-12-20T08:00:00.000Z"),
+  ).state;
+  state = markPickedUp(state, pickedUp.value.id, SEED_PHARMACIST, at("2026-12-20T08:30:00.000Z")).state;
+  state = registerAreaConsumption(
+    state,
+    { area: "PREPARTO", productId: byName("Oxitocina"), quantity: 1, note: "Vaca 2381, retención de placenta" },
+    SEED_VET,
+    at("2026-12-20T09:10:00.000Z"),
   ).state;
 
   return state;

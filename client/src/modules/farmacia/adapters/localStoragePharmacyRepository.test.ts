@@ -53,6 +53,39 @@ describe("localStorage pharmacy repository", () => {
     assert.equal(order.createdAt, "2026-12-20T12:00:00.000Z");
   });
 
+  it("migrates data saved before area stock existed without losing it", async () => {
+    const legacy: Record<string, unknown> = { ...seedPharmacyState() };
+    delete legacy.areaStock;
+    delete legacy.areaMovements;
+    const storage = memoryStorage({ [PHARMACY_STORAGE_KEY]: JSON.stringify(legacy) });
+    const repository = repo(storage);
+    const snapshot = await repository.getSnapshot();
+    assert.equal(snapshot.orders.length, (legacy.orders as unknown[]).length);
+    assert.ok(Array.isArray(snapshot.areaStock));
+    assert.ok(Array.isArray(snapshot.areaMovements));
+    // The ready seed order can be picked up and lands in its area.
+    const ready = snapshot.orders.find((o) => o.status === "LISTO_PARA_RETIRAR")!;
+    await repository.markPickedUp(ready.id, SEED_PHARMACIST);
+    const after = await repo(storage).getSnapshot();
+    assert.ok(after.areaStock.some((e) => e.area === ready.area && e.quantity > 0));
+  });
+
+  it("persists area consumption", async () => {
+    const storage = memoryStorage();
+    const repository = repo(storage);
+    const [entry] = (await repository.getSnapshot()).areaStock;
+    const movement = await repository.registerAreaConsumption(
+      { area: entry.area, productId: entry.productId, quantity: 1 },
+      SEED_VET,
+    );
+    const snapshot = await repo(storage).getSnapshot();
+    assert.equal(movement.type, "CONSUMO");
+    assert.equal(
+      snapshot.areaStock.find((e) => e.area === entry.area && e.productId === entry.productId)?.quantity,
+      entry.quantity - 1,
+    );
+  });
+
   it("propagates domain errors and leaves storage untouched", async () => {
     const storage = memoryStorage();
     const repository = repo(storage);
@@ -78,7 +111,7 @@ describe("localStorage pharmacy repository", () => {
 });
 
 describe("pharmacy seed", () => {
-  it("includes shortages, a ready order and a pending order", () => {
+  it("includes shortages, a ready, a pending and a picked-up order with area stock", () => {
     const state = seedPharmacyState();
     assert.ok(state.products.some((p) => p.stock < p.minStock));
     assert.deepEqual(
@@ -86,7 +119,15 @@ describe("pharmacy seed", () => {
       [
         ["PED-0001", "LISTO_PARA_RETIRAR"],
         ["PED-0002", "PENDIENTE"],
+        ["PED-0003", "RETIRADO"],
       ],
+    );
+    // Preparto received PED-0003 (Oxitocina 3, Flunixin 2) and used one Oxitocina.
+    const preparto = state.areaStock.filter((e) => e.area === "PREPARTO").map((e) => e.quantity);
+    assert.deepEqual(preparto, [2, 2]);
+    assert.deepEqual(
+      state.areaMovements.map((m) => m.type),
+      ["RECEPCION", "RECEPCION", "CONSUMO"],
     );
   });
 });

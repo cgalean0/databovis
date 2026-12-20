@@ -69,6 +69,13 @@ export const MOVEMENT_TYPE_LABELS: Record<MovementType, string> = {
   AJUSTE: "Ajuste",
 };
 
+export type AreaMovementType = "RECEPCION" | "CONSUMO" | "AJUSTE";
+export const AREA_MOVEMENT_TYPE_LABELS: Record<AreaMovementType, string> = {
+  RECEPCION: "Recepción",
+  CONSUMO: "Consumo",
+  AJUSTE: "Ajuste",
+};
+
 export interface Actor {
   id: string;
   name: string;
@@ -201,6 +208,43 @@ export interface ShortageDoc {
   createdAt: string;
 }
 
+export interface AreaStockEntry {
+  area: Area;
+  productId: string;
+  quantity: number;
+}
+
+export interface AreaMovement {
+  id: string;
+  area: Area;
+  productId: string;
+  productName: string;
+  type: AreaMovementType;
+  /** Signed delta applied to the area stock. */
+  quantity: number;
+  stockAfter: number;
+  /** Consumption note or adjustment reason. */
+  reason?: string;
+  reference?: MovementReference;
+  actor: Actor;
+  createdAt: string;
+}
+
+export interface AreaConsumptionInput {
+  area: Area;
+  productId: string;
+  quantity: number;
+  note?: string;
+}
+
+export interface AreaAdjustmentInput {
+  area: Area;
+  productId: string;
+  /** Physically counted stock in the area. */
+  newStock: number;
+  reason: string;
+}
+
 export interface PharmacyCounters {
   product: number;
   order: number;
@@ -213,6 +257,9 @@ export interface PharmacyState {
   intakes: PurchaseIntake[];
   orders: Order[];
   shortageDocs: ShortageDoc[];
+  /** Stock each area holds, received from picked-up orders. */
+  areaStock: AreaStockEntry[];
+  areaMovements: AreaMovement[];
   counters: PharmacyCounters;
 }
 

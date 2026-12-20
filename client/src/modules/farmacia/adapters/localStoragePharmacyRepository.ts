@@ -22,6 +22,15 @@ export interface LocalStoragePharmacyOptions {
   onExternalChange?: (notify: () => void) => () => void;
 }
 
+/** Fills collections added after the first release, so older saved data keeps working. */
+function migrate(value: PharmacyState): PharmacyState {
+  return {
+    ...value,
+    areaStock: Array.isArray(value.areaStock) ? value.areaStock : [],
+    areaMovements: Array.isArray(value.areaMovements) ? value.areaMovements : [],
+  };
+}
+
 function isPharmacyState(value: unknown): value is PharmacyState {
   if (!value || typeof value !== "object") return false;
   const v = value as Record<string, unknown>;
@@ -46,7 +55,7 @@ export function createLocalStoragePharmacyRepository(options: LocalStoragePharma
     if (raw) {
       try {
         const parsed: unknown = JSON.parse(raw);
-        if (isPharmacyState(parsed)) return parsed;
+        if (isPharmacyState(parsed)) return migrate(parsed);
       } catch {
         // Corrupt data falls back to the seed below.
       }
@@ -81,6 +90,8 @@ export function createLocalStoragePharmacyRepository(options: LocalStoragePharma
     markReady: (id, delivered, actor) => run((s, c) => rules.markReady(s, id, delivered, actor, c)),
     markPickedUp: (id, actor) => run((s, c) => rules.markPickedUp(s, id, actor, c)),
     rejectOrder: (id, reason, actor) => run((s, c) => rules.rejectOrder(s, id, reason, actor, c)),
+    registerAreaConsumption: (input, actor) => run((s, c) => rules.registerAreaConsumption(s, input, actor, c)),
+    adjustAreaStock: (input, actor) => run((s, c) => rules.adjustAreaStock(s, input, actor, c)),
   };
 }
 

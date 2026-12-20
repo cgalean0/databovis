@@ -1,5 +1,8 @@
 import type {
   Actor,
+  AreaAdjustmentInput,
+  AreaConsumptionInput,
+  AreaMovement,
   Order,
   OrderInput,
   PharmacyState,
@@ -38,4 +41,7 @@ export interface PharmacyRepository {
   markReady(orderId: string, delivered: QuantityLine[], actor: Actor): Promise<Order>;
   markPickedUp(orderId: string, actor: Actor): Promise<Order>;
   rejectOrder(orderId: string, reason: string, actor: Actor): Promise<Order>;
+
+  registerAreaConsumption(input: AreaConsumptionInput, actor: Actor): Promise<AreaMovement>;
+  adjustAreaStock(input: AreaAdjustmentInput, actor: Actor): Promise<AreaMovement>;
 }
