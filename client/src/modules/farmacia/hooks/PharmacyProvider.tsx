@@ -20,8 +20,8 @@ interface PharmacyContextValue {
 
 const PharmacyContext = createContext<PharmacyContextValue | null>(null);
 
-export function toActor(user: Pick<Usuario, "email" | "nombre" | "rol">): Actor {
-  return { id: user.email, name: user.nombre, role: user.rol };
+export function toActor(user: Pick<Usuario, "email" | "nombre" | "rol" | "areas">): Actor {
+  return { id: user.email, name: user.nombre, role: user.rol, areas: user.areas };
 }
 
 export function errorMessage(error: unknown): string {
@@ -30,7 +30,7 @@ export function errorMessage(error: unknown): string {
 
 interface PharmacyProviderProps {
   repository: PharmacyRepository;
-  user: Pick<Usuario, "email" | "nombre" | "rol">;
+  user: Pick<Usuario, "email" | "nombre" | "rol" | "areas">;
   children: ReactNode;
 }
 

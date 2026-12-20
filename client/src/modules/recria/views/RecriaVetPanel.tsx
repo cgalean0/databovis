@@ -121,7 +121,7 @@ export default function RecriaVetPanel({ currentUser, onSwitchUser, areaSelector
           ) : section === "farmacia" ? (
             <VetPharmacyOrders
               defaultArea="RECRIA"
-              user={{ email: currentUser.email, nombre: currentUser.nombre, rol: "VETERINARIO" }}
+              user={{ email: currentUser.email, nombre: currentUser.nombre, rol: "VETERINARIO", areas: currentUser.areas }}
             />
           ) : (
             <AnimalsSection

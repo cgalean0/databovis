@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { seedPharmacyState, SEED_PHARMACIST, SEED_VET } from "../data/seed.ts";
+import type { Actor } from "../domain/types.ts";
+
+// The recría vet in charge (spec 021 S5: a vet orders only for the areas in charge).
+const RECRIA_VET: Actor = { id: "vet.recria@campo.com", name: "Dra. Ana Quiroga", role: "VETERINARIO", areas: ["RECRIA"] };
 import {
   createLocalStoragePharmacyRepository,
   PHARMACY_STORAGE_KEY,
@@ -45,7 +49,7 @@ describe("localStorage pharmacy repository", () => {
     const first = repo(storage);
     const product = (await first.getSnapshot()).products[0];
     const order = await first.createOrder(
-      { area: "FEEDLOT", items: [{ productId: product.id, quantity: 1 }] },
+      { area: "GUACHERA", items: [{ productId: product.id, quantity: 1 }] },
       SEED_VET,
     );
     const snapshot = await repo(storage).getSnapshot();
@@ -84,7 +88,7 @@ describe("localStorage pharmacy repository", () => {
     const product = (await repository.getSnapshot()).products.find((p) => p.stock >= 2)!;
     const order = await repository.createOrder(
       { area: "RECRIA", items: [{ productId: product.id, quantity: 2 }] },
-      SEED_VET,
+      RECRIA_VET,
     );
     await repository.startPreparation(order.id, SEED_PHARMACIST);
     await repository.markReady(order.id, [{ productId: product.id, quantity: 2 }], SEED_PHARMACIST);

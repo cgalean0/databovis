@@ -81,6 +81,8 @@ export interface Actor {
   id: string;
   name: string;
   role: Rol;
+  /** Areas the user is assigned to (spec 020); a vet orders only for these (spec 021 S5). */
+  areas: readonly string[];
 }
 
 export interface ProductInput {

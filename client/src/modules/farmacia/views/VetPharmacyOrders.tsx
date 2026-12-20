@@ -6,13 +6,11 @@ import AreaStockPanel from "../components/AreaStockPanel";
 import { pharmacyRepository } from "../repository";
 import {
   AREA_LABELS,
-  AREAS,
   presentationLabel,
   type Area,
   type Order,
   type Product,
 } from "../domain/types";
-import { orderAreasFor } from "../domain/rules";
 import { formatDateTime } from "../utils/format";
 import {
   dangerButtonClass,
@@ -30,19 +28,22 @@ import {
 } from "../components/common";
 
 interface VetPharmacyOrdersProps {
-  user: Pick<Usuario, "email" | "nombre" | "rol">;
-  /** Area preselected when the panel opens (the vet's current area); the other areas stay orderable. */
-  defaultArea?: Area;
+  user: Pick<Usuario, "email" | "nombre" | "rol" | "areas">;
+  /** The area panel this pharmacy view lives in; the vet orders only for it (spec 021 S5). */
+  defaultArea: Area;
 }
 
 /** Vet-facing pharmacy, scoped to one area: its stock, a cart that orders for it, and its orders. */
 export default function VetPharmacyOrders({ user, defaultArea }: VetPharmacyOrdersProps) {
   return (
     <PharmacyProvider repository={pharmacyRepository} user={user}>
-      <VetPharmacyOrdersContent
-        defaultArea={defaultArea ?? AREAS[0]}
-        areas={defaultArea ? orderAreasFor(defaultArea) : AREAS}
-      />
+      {user.areas.includes(defaultArea) ? (
+        <VetPharmacyOrdersContent defaultArea={defaultArea} areas={[defaultArea]} />
+      ) : (
+        <p role="alert" className="text-sm text-muted-foreground">
+          Solo podés pedir medicamentos para las áreas que tenés a cargo.
+        </p>
+      )}
     </PharmacyProvider>
   );
 }
@@ -79,11 +80,11 @@ function VetPharmacyOrdersContent({ defaultArea, areas }: { defaultArea: Area; a
         <p className="font-mono text-[11px] tracking-widest text-muted-foreground uppercase">Farmacia</p>
         <h1 className="font-serif text-2xl text-foreground text-balance">Medicamentos de {AREA_LABELS[area]}</h1>
       </div>
-      <div className="space-y-1.5">
-        <p id="vet-area-label" className="text-xs font-semibold text-foreground">
+      <div className={areas.length > 1 ? "space-y-1.5" : "hidden"}>
+        <p id="pharmacy-area-label" className="text-xs font-semibold text-foreground">
           Área
         </p>
-        <div role="group" aria-labelledby="vet-area-label" className="flex flex-wrap gap-1.5">
+        <div role="group" aria-labelledby="pharmacy-area-label" className="flex flex-wrap gap-1.5">
           {areas.map((a) => (
             <button
               key={a}
