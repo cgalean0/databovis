@@ -1,4 +1,4 @@
-package com.databovis.gbovi.animals.internal.enums;
+package com.databovis.gbovi.animals.enums;
 
 /**
  * Suction reflex observed during the initial clinical evaluation.

@@ -1,4 +1,4 @@
-package com.databovis.gbovi.animals.internal.dtos;
+package com.databovis.gbovi.animals.dtos;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;

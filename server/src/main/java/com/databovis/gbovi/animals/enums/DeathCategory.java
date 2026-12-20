@@ -1,4 +1,4 @@
-package com.databovis.gbovi.animals.internal.enums;
+package com.databovis.gbovi.animals.enums;
 
 /**
  * Structured death-cause category recorded when a calf dies (RF-03, feature 007).

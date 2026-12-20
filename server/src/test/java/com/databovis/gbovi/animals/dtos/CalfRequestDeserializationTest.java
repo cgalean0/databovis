@@ -1,4 +1,4 @@
-package com.databovis.gbovi.animals.internal.dtos;
+package com.databovis.gbovi.animals.dtos;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -10,10 +10,10 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
-import com.databovis.gbovi.animals.internal.enums.BirthType;
-import com.databovis.gbovi.animals.internal.enums.GeneralState;
-import com.databovis.gbovi.animals.internal.enums.MucousColor;
-import com.databovis.gbovi.animals.internal.enums.SuctionReflex;
+import com.databovis.gbovi.animals.enums.BirthType;
+import com.databovis.gbovi.animals.enums.GeneralState;
+import com.databovis.gbovi.animals.enums.MucousColor;
+import com.databovis.gbovi.animals.enums.SuctionReflex;
 
 import tools.jackson.databind.json.JsonMapper;
 

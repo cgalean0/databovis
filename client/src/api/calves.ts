@@ -130,14 +130,14 @@ export function listCalves(status?: CalfStatus): Promise<CalfSummary[]> {
 }
 
 export function registerCalf(payload: CalfRequest): Promise<CalfResponse> {
-  return request<CalfResponse>("/api/v1/calves", {
+  return request<CalfResponse>("/api/v1/preparto/calves", {
     method: "POST",
     body: JSON.stringify(payload),
   });
 }
 
 export function getReadyForTransfer(): Promise<CalfSummary[]> {
-  return request<CalfSummary[]>("/api/v1/calves/ready-for-transfer");
+  return request<CalfSummary[]>("/api/v1/guachera/ready-to-admit");
 }
 
 export function getCalf(id: string): Promise<CalfResponse> {
@@ -145,21 +145,21 @@ export function getCalf(id: string): Promise<CalfResponse> {
 }
 
 export function markReady(id: string, performedBy: string): Promise<CalfResponse> {
-  return request<CalfResponse>(`/api/v1/calves/${encodeURIComponent(id)}/ready`, {
+  return request<CalfResponse>(`/api/v1/preparto/calves/${encodeURIComponent(id)}/ready`, {
     method: "POST",
     body: JSON.stringify({ performedBy }),
   });
 }
 
 export function admitCalf(id: string, body: AdmissionRequest): Promise<CalfResponse> {
-  return request<CalfResponse>(`/api/v1/calves/${encodeURIComponent(id)}/admission`, {
+  return request<CalfResponse>(`/api/v1/guachera/calves/${encodeURIComponent(id)}/admission`, {
     method: "POST",
     body: JSON.stringify(body),
   });
 }
 
 export function exitCalf(id: string, body: ExitRequest): Promise<CalfResponse> {
-  return request<CalfResponse>(`/api/v1/calves/${encodeURIComponent(id)}/exit`, {
+  return request<CalfResponse>(`/api/v1/guachera/calves/${encodeURIComponent(id)}/exit`, {
     method: "POST",
     body: JSON.stringify(body),
   });

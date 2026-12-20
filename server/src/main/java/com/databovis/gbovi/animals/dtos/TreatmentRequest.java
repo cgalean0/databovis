@@ -1,8 +1,8 @@
-package com.databovis.gbovi.animals.internal.dtos;
+package com.databovis.gbovi.animals.dtos;
 
 import java.time.LocalTime;
 
-import com.databovis.gbovi.animals.internal.enums.Drug;
+import com.databovis.gbovi.animals.enums.Drug;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;

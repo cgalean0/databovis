@@ -1,8 +1,8 @@
-package com.databovis.gbovi.animals.internal.dtos;
+package com.databovis.gbovi.animals.dtos;
 
 import java.time.LocalDateTime;
 
-import com.databovis.gbovi.animals.internal.enums.DeathCategory;
+import com.databovis.gbovi.animals.enums.DeathCategory;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 
 import jakarta.validation.constraints.AssertTrue;

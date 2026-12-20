@@ -15,13 +15,13 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.databovis.gbovi.animals.CalfStatus;
 import com.databovis.gbovi.animals.CalfSummary;
-import com.databovis.gbovi.animals.internal.dtos.AdmissionRequest;
-import com.databovis.gbovi.animals.internal.dtos.CalfEventResponse;
-import com.databovis.gbovi.animals.internal.dtos.CalfRequest;
-import com.databovis.gbovi.animals.internal.dtos.CalfResponse;
-import com.databovis.gbovi.animals.internal.dtos.DeathRequest;
-import com.databovis.gbovi.animals.internal.dtos.ExitRequest;
-import com.databovis.gbovi.animals.internal.dtos.ReadyRequest;
+import com.databovis.gbovi.animals.dtos.AdmissionRequest;
+import com.databovis.gbovi.animals.dtos.CalfEventResponse;
+import com.databovis.gbovi.animals.dtos.CalfRequest;
+import com.databovis.gbovi.animals.dtos.CalfResponse;
+import com.databovis.gbovi.animals.dtos.DeathRequest;
+import com.databovis.gbovi.animals.dtos.ExitRequest;
+import com.databovis.gbovi.animals.dtos.ReadyRequest;
 import com.databovis.gbovi.animals.internal.service.CalfService;
 
 import io.swagger.v3.oas.annotations.Operation;

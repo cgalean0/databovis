@@ -1,4 +1,4 @@
-package com.databovis.gbovi.animals.internal.enums;
+package com.databovis.gbovi.animals.enums;
 
 /**
  * Birth type code defined by RF-01: {@code A0} means the birth happened

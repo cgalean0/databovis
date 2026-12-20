@@ -1,4 +1,4 @@
-package com.databovis.gbovi.animals.internal.dtos;
+package com.databovis.gbovi.animals.dtos;
 
 import java.time.LocalDateTime;
 

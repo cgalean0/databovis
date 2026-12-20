@@ -1,10 +1,17 @@
 package com.databovis.gbovi.animals;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.stereotype.Component;
 
+import com.databovis.gbovi.animals.dtos.AdmissionRequest;
+import com.databovis.gbovi.animals.dtos.CalfRequest;
+import com.databovis.gbovi.animals.dtos.CalfResponse;
+import com.databovis.gbovi.animals.dtos.DeathRequest;
+import com.databovis.gbovi.animals.dtos.ExitRequest;
+import com.databovis.gbovi.animals.dtos.ReadyRequest;
 import com.databovis.gbovi.animals.internal.service.CalfService;
 
 /**
@@ -24,5 +31,40 @@ public class AnimalsPortAdapter implements AnimalsPort {
 	@Override
 	public Optional<CalfSummary> findById(UUID id) {
 		return calfService.findSummary(id);
+	}
+
+	@Override
+	public CalfResponse register(CalfRequest request) {
+		return calfService.register(request);
+	}
+
+	@Override
+	public List<CalfSummary> list(CalfStatus status, String q) {
+		return calfService.list(status, q);
+	}
+
+	@Override
+	public List<CalfSummary> readyForTransfer() {
+		return calfService.readyForTransfer();
+	}
+
+	@Override
+	public CalfResponse markReady(UUID id, ReadyRequest request) {
+		return calfService.markReady(id, request);
+	}
+
+	@Override
+	public CalfResponse admit(UUID id, AdmissionRequest request) {
+		return calfService.admit(id, request);
+	}
+
+	@Override
+	public CalfResponse die(UUID id, DeathRequest request) {
+		return calfService.die(id, request);
+	}
+
+	@Override
+	public CalfResponse exit(UUID id, ExitRequest request) {
+		return calfService.exit(id, request);
 	}
 }

@@ -16,12 +16,12 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
 import com.databovis.gbovi.animals.CalfStatus;
-import com.databovis.gbovi.animals.internal.enums.BirthType;
-import com.databovis.gbovi.animals.internal.enums.DeathCategory;
-import com.databovis.gbovi.animals.internal.enums.Drug;
-import com.databovis.gbovi.animals.internal.enums.GeneralState;
-import com.databovis.gbovi.animals.internal.enums.MucousColor;
-import com.databovis.gbovi.animals.internal.enums.SuctionReflex;
+import com.databovis.gbovi.animals.enums.BirthType;
+import com.databovis.gbovi.animals.enums.DeathCategory;
+import com.databovis.gbovi.animals.enums.Drug;
+import com.databovis.gbovi.animals.enums.GeneralState;
+import com.databovis.gbovi.animals.enums.MucousColor;
+import com.databovis.gbovi.animals.enums.SuctionReflex;
 import com.databovis.gbovi.animals.internal.model.Calf;
 import com.databovis.gbovi.animals.internal.model.CalfEvent;
 import com.databovis.gbovi.animals.internal.model.CalfEventType;

@@ -1,4 +1,4 @@
-package com.databovis.gbovi.animals.internal.dtos;
+package com.databovis.gbovi.animals.dtos;
 
 import java.math.BigDecimal;
 import java.util.Locale;

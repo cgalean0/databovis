@@ -1,4 +1,4 @@
-package com.databovis.gbovi.animals.internal.enums;
+package com.databovis.gbovi.animals.enums;
 
 /**
  * Mucous membrane colour observed during the initial clinical evaluation.

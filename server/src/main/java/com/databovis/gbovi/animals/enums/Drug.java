@@ -1,4 +1,4 @@
-package com.databovis.gbovi.animals.internal.enums;
+package com.databovis.gbovi.animals.enums;
 
 /**
  * Pre-parto treatments the form allows (RF-02).

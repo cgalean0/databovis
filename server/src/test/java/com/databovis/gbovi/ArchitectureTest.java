@@ -31,4 +31,28 @@ class ArchitectureTest {
             noClasses()
                     .that().resideOutsideOfPackage("..users..")
                     .should().dependOnClassesThat().resideInAPackage("..users.internal..");
+
+    @ArchTest
+    static final ArchRule preparto_internal_must_not_leak_outside_preparto =
+            noClasses()
+                    .that().resideOutsideOfPackage("..preparto..")
+                    .should().dependOnClassesThat().resideInAPackage("..preparto.internal..");
+
+    @ArchTest
+    static final ArchRule guachera_internal_must_not_leak_outside_guachera =
+            noClasses()
+                    .that().resideOutsideOfPackage("..guachera..")
+                    .should().dependOnClassesThat().resideInAPackage("..guachera.internal..");
+
+    @ArchTest
+    static final ArchRule preparto_must_not_depend_on_guachera =
+            noClasses()
+                    .that().resideInAPackage("..preparto..")
+                    .should().dependOnClassesThat().resideInAPackage("..guachera..");
+
+    @ArchTest
+    static final ArchRule guachera_may_only_use_the_public_package_of_preparto =
+            noClasses()
+                    .that().resideInAPackage("..guachera..")
+                    .should().dependOnClassesThat().resideInAPackage("..preparto.internal..");
 }
