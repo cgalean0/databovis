@@ -10,14 +10,14 @@ Delivery: ask-on-risk (forecast well over 400 lines; chain decided at publish). 
 - S5 Recría: "se debe incluir una nueva area llamada recría, la cual también lleva su propia lógica de negocio y sus operarios y veterianario a cargo." Entry: "Guachera → Recría". Scope: "Pesajes y ganancia, Sanidad, Bajas y egreso, Stock y pedidos". R-11..R-16, AC-05..AC-08.
 - S6 Identity: "Usuarios en back, sin login". D-05, AC-01.
 - S7 Farmacia stays local: "Para despues, tenerlo en cuenta cuando implementemos cada módulo del back". Areas that order: "Las 3 + Tambo/Feedlot".
-- Assumptions (proposed in spec, pending user approval): D-01 calf core + area-owned stages; D-02 guachera exit = ready for recría; D-03 keep `/api/v1/calves` compatible; D-04 in-process Spring events; D-06 roles PEON_GUACHERA, OPERARIO_RECRIA.
+- Decisions (approved by the user, L8): D-01 calf core + area-owned stages; D-02 guachera exit = ready for recría; D-03 keep `/api/v1/calves` compatible; D-04 in-process Spring events; D-06 roles PEON_GUACHERA, OPERARIO_RECRIA.
 
 ## Tasks
 | ID | Specs | Route | Status | Commit |
 |---|---|---|---|---|
-| T0 Spec + logbook | S1-S7 | inline | done | (pending) |
-| T1 E1 Areas + users back (catalog, users, assignments, GET /api/v1/users) | S2, S3, S6 | inline | pending | — |
-| T2 E1 Front user switcher by user + area-scoped module mounting | S2, S6 | inline | pending | — |
+| T0 Spec + logbook | S1-S7 | inline | done | 6c315a3e, da0762cb |
+| T1 E1 Areas + users back (catalog, users, assignments, GET /api/v1/users) | S2, S3, S6 | inline | done (RED: users package missing → GREEN 9/9; server suite 69/69) | 80e67b1a |
+| T2 E1 Front user switcher by user + area-scoped module mounting | S2, S6 | inline | done (RED: module missing → GREEN 6/6; client 56/56; build OK; browser smoke 10/10 against dev,demo server) | f6d5595a |
 | T3 E2 Client shell per area: split VetDashboard and App.tsx state into modules; vet area selector; import boundary check | S1, S2, S4 | inline | pending | — |
 | T4 E3 Server preparto/guachera modules over animals core, handoff events, area routes, architecture test | S1, S4 | inline | pending | — |
 | T5 E4 Recría back: states, readyForRecria, admission, weighings, deaths, exit | S5 | inline | pending | — |
@@ -40,4 +40,8 @@ Delivery: ask-on-risk (forecast well over 400 lines; chain decided at publish). 
 - L5 (2026-12-20) Open Q1 answer: "Esos son solo datos ficticios, ofrecelos para ingresar a recria" → D-02 confirmed for legacy EGRESADO_TRANSICION calves.
 - L6 (2026-12-20) Open Q2 answer: "Servicio / vaquillona, Feedlot" → R-15 exit destinations SERVICIO, FEEDLOT.
 - L7 (2026-12-20) Open Q3 answer: "Operarios y vet" → R-12.
-- L4 Next: open questions resolved; user approves decisions D-01..D-06 before T1.
+- L4 Open questions resolved.
+- L8 (2026-12-20) User: "Aprobar y arrancar E1" → D-01..D-06 approved.
+- L9 T1: `users` module (public Area, Role, UserSummary, UsersPort; internal StaffMember, UserDirectory with R-01..R-03 messages, UserController GET /api/v1/users and /api/v1/areas, StaffSeeder for every profile, Flyway V5). ArchitectureTest guards users.internal. Not verified: Flyway V5 against a real PostgreSQL (tests run on H2 create-drop).
+- L10 T2: client `modules/usuarios` (homeViewFor, staffLabel, loadStaff with seed fallback, useStaff external store); switcher is a user select; `onSwitchRole` → `onSwitchUser`; `Usuario` drops password and gains areas; Rol adds PEON_GUACHERA, OPERARIO_RECRIA; areas without a module open `area-pendiente`. Strict tsc: no errors in the touched identifiers (pre-existing errors in App/VetDashboard untouched).
+- L11 Next: T3 (E2 client shell per area).
