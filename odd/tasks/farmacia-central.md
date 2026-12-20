@@ -24,8 +24,8 @@ Delivery: ask-on-risk. Test runner: `cd client && node --test src/modules/farmac
 | T5 Vet cart + my orders (U5) | S2, S5, S6 | inline | done (strict tsc module OK, no new errors in VetDashboard; build OK) | 75c7b2f7 |
 | T6 Pharmacy order inbox (U6) + visual fixes from E2E | S2, S5, S6 | inline | done (E2E 15/15 headless Chrome, desktop/tablet/mobile) | f5855956 |
 | T7 Area stock domain: receive on pickup, consumption, adjust, migration (U7) | S7 | inline | done (RED: missing exports + migration TypeError; GREEN 42/42) | U7 commit |
-| T8 Vet area view: Stock / Pedir (fixed area) / Pedidos (U8) | S7, S8, S6 | inline | pending | — |
-| T9 Pharmacy read-only area stock section (U9) | S9, S6 | inline | pending | — |
+| T8 Vet area view: Stock / Pedir (fixed area) / Pedidos (U8) | S7, S8, S6 | inline | done (E2E 31/31: AC-13..AC-15) | U8 commit |
+| T9 Pharmacy read-only area stock section (U9) | S9, S6 | inline | done (E2E AC-16) | U8 commit |
 
 Route evidence: sequential dependent units on shared domain → no parallel-writer reason; all inline.
 
@@ -40,3 +40,4 @@ Route evidence: sequential dependent units on shared domain → no parallel-writ
 - L8 Not verified: actual browser print-to-PDF dialog and CSV file download click (CSV content unit-tested).
 - L9 (2026-12-20) User: "Sí, aplicá todos los arreglos" after web-design-guidelines audit. Fixes: confirm dialogs for pickup/cancel, SegmentedControl replaces incomplete ARIA tabs, polite live region announcements, PharmacyError.field + inline field errors with focus, overscroll-contain dialogs, form autocomplete off + names, movements paged by 50, placeholders with …, translate="no" on codes, icons aria-hidden, transition-colors, curly quotes, text-balance. Evidence: 31/31 unit, strict tsc, build, E2E 23/23. Field assertions added alongside implementation (no separate RED observed).
 - L10 (2026-12-20) User: "Ahora seguí con el stock propio de cada área y además la pestaña para que realicen el pedido desde el area". Decision: consumption = "Consumo manual (Recommended)".
+- L11 (2026-12-20) T7 50570f26: RED (missing exports; legacy storage TypeError) → GREEN 42/42. Seed adds PED-0003 PREPARTO picked up + one consumption. Decision: domain lets any vet cancel a pending order (spec R table says "Veterinario"); UI shows Cancel only on the vet's own orders now that area views list every vet's orders. FormDialog form gets noValidate so number min/max never preempt domain errors. Vet nav label "Pedidos a farmacia" → "Farmacia". Evidence T8/T9: strict tsc clean, build OK, E2E 31/31 (desktop, mobile 390, tablet 820). Not verified by hand: real devices.

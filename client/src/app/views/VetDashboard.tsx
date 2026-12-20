@@ -216,7 +216,7 @@ export default function VetDashboard({
     },
     { id: "clinica" as const, label: "Clínica", icon: Cross, count: null },
     { id: "litros" as const, label: "Leche", icon: Milk, count: null },
-    { id: "farmacia" as const, label: "Pedidos a farmacia", icon: Pill, count: null },
+    { id: "farmacia" as const, label: "Farmacia", icon: Pill, count: null },
     {
       id: "exportar" as const,
       label: "Exportar datos",
@@ -507,7 +507,7 @@ export default function VetDashboard({
                 className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-[#1e1b15] hover:bg-[#efe9d8]"
               >
                 <Pill size={16} />
-                Pedidos a farmacia
+                Farmacia
               </button>
               <button
                 type="button"

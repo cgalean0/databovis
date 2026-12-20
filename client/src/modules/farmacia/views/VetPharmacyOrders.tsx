@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { ChevronDown, Minus, Plus, Send, ShoppingCart, Trash2, XCircle } from "lucide-react";
 import type { Usuario } from "../../../types/ternero";
 import { PharmacyProvider, usePharmacy } from "../hooks/PharmacyProvider";
+import AreaStockPanel from "../components/AreaStockPanel";
 import { pharmacyRepository } from "../repository";
 import {
   AREA_LABELS,
@@ -19,7 +20,6 @@ import {
   FormDialog,
   inputClass,
   ConfirmDialog,
-  FieldErrorSlot,
   OrderStatusBadge,
   OrderTimeline,
   primaryButtonClass,
@@ -32,7 +32,7 @@ interface VetPharmacyOrdersProps {
   user: Pick<Usuario, "email" | "nombre" | "rol">;
 }
 
-/** Vet-facing pharmacy: catalog + cart with a destination area, and the vet's own orders. */
+/** Vet-facing pharmacy, scoped to one area: its stock, a cart that orders for it, and its orders. */
 export default function VetPharmacyOrders({ user }: VetPharmacyOrdersProps) {
   return (
     <PharmacyProvider repository={pharmacyRepository} user={user}>
@@ -43,14 +43,18 @@ export default function VetPharmacyOrders({ user }: VetPharmacyOrdersProps) {
 
 type Cart = Record<string, number>;
 
+type AreaTab = "stock" | "pedir" | "pedidos";
+const ACTIVE_STATUSES = ["PENDIENTE", "EN_PREPARACION", "LISTO_PARA_RETIRAR"];
+
 function VetPharmacyOrdersContent() {
-  const { state, loadError, actor } = usePharmacy();
-  const [tab, setTab] = useState<"pedir" | "mis-pedidos">("pedir");
-  const myOrders = useMemo(
-    () => [...(state?.orders ?? [])].filter((o) => o.requestedBy.id === actor.id).reverse(),
-    [state, actor.id],
+  const { state, loadError } = usePharmacy();
+  const [area, setArea] = useState<Area>(AREAS[0]);
+  const [tab, setTab] = useState<AreaTab>("stock");
+  const areaOrders = useMemo(
+    () => [...(state?.orders ?? [])].filter((o) => o.area === area).reverse(),
+    [state, area],
   );
-  const activeCount = myOrders.filter((o) => ["PENDIENTE", "EN_PREPARACION", "LISTO_PARA_RETIRAR"].includes(o.status)).length;
+  const activeCount = areaOrders.filter((o) => ACTIVE_STATUSES.includes(o.status)).length;
 
   if (loadError) return <p className="text-sm text-destructive">No se pudieron cargar los datos de farmacia: {loadError}</p>;
   if (!state) return <p className="text-sm text-muted-foreground">Cargando…</p>;
@@ -58,34 +62,57 @@ function VetPharmacyOrdersContent() {
   return (
     <div className="max-w-6xl space-y-4">
       <div>
-        <p className="font-mono text-[11px] tracking-widest text-muted-foreground uppercase">Farmacia central</p>
-        <h1 className="font-serif text-2xl text-foreground text-balance">Pedidos a farmacia</h1>
+        <p className="font-mono text-[11px] tracking-widest text-muted-foreground uppercase">Farmacia</p>
+        <h1 className="font-serif text-2xl text-foreground text-balance">Medicamentos de {AREA_LABELS[area]}</h1>
+      </div>
+      <div className="space-y-1.5">
+        <p id="vet-area-label" className="text-xs font-semibold text-foreground">
+          Área
+        </p>
+        <div role="group" aria-labelledby="vet-area-label" className="flex gap-1.5 overflow-x-auto pb-1">
+          {AREAS.map((a) => (
+            <button
+              key={a}
+              type="button"
+              aria-pressed={area === a}
+              onClick={() => setArea(a)}
+              className={`tap-target shrink-0 whitespace-nowrap rounded-full border px-3 py-1.5 text-sm font-semibold transition-colors ${
+                area === a ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-foreground hover:bg-muted"
+              }`}
+            >
+              {AREA_LABELS[a]}
+            </button>
+          ))}
+        </div>
       </div>
       <SegmentedControl
-        label="Vista de pedidos"
+        label={`Secciones de ${AREA_LABELS[area]}`}
         stretch
         value={tab}
         options={[
-          { id: "pedir", label: "Nuevo pedido" },
-          { id: "mis-pedidos", label: activeCount ? `Mis pedidos (${activeCount})` : "Mis pedidos" },
+          { id: "stock", label: "Stock" },
+          { id: "pedir", label: "Pedir" },
+          { id: "pedidos", label: activeCount ? `Pedidos (${activeCount})` : "Pedidos" },
         ]}
         onChange={setTab}
       />
-      {tab === "pedir" ? <NewOrder onSent={() => setTab("mis-pedidos")} /> : <MyOrders orders={myOrders} />}
+      {tab === "stock" && <AreaStockPanel area={area} onOrder={() => setTab("pedir")} />}
+      {/* Keyed by area: switching area starts a fresh cart for it. */}
+      {tab === "pedir" && <NewOrder key={area} area={area} onSent={() => setTab("pedidos")} />}
+      {tab === "pedidos" && <AreaOrders area={area} orders={areaOrders} />}
     </div>
   );
 }
 
 // ----------------------------------------------------------------- new order
 
-function NewOrder({ onSent }: { onSent: () => void }) {
+function NewOrder({ area, onSent }: { area: Area; onSent: () => void }) {
   const { state, run, announce } = usePharmacy();
   const [query, setQuery] = useState("");
-  const [area, setArea] = useState<Area | null>(null);
   const [cart, setCart] = useState<Cart>({});
   const [notes, setNotes] = useState("");
   const [cartOpen, setCartOpen] = useState(false);
-  const { busy, error, errorField, setError, submit } = useSubmit();
+  const { busy, error, errorField, submit } = useSubmit();
 
   const products = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -109,10 +136,6 @@ function NewOrder({ onSent }: { onSent: () => void }) {
   const units = cartLines.reduce((sum, l) => sum + l.quantity, 0);
 
   const send = async () => {
-    if (!area) {
-      setError("Elegí el área destino del pedido.", "area");
-      return;
-    }
     const order = await submit(() =>
       run((repo, actor) =>
         repo.createOrder({ area, notes, items: cartLines.map((l) => ({ productId: l.product.id, quantity: l.quantity })) }, actor),
@@ -121,7 +144,6 @@ function NewOrder({ onSent }: { onSent: () => void }) {
     if (order) {
       setCart({});
       setNotes("");
-      setArea(null);
       setCartOpen(false);
       onSent();
       announce(`Pedido ${order.number} enviado a la farmacia.`);
@@ -132,7 +154,6 @@ function NewOrder({ onSent }: { onSent: () => void }) {
     <CartBody
       lines={cartLines}
       area={area}
-      onArea={setArea}
       notes={notes}
       onNotes={setNotes}
       onQty={setQty}
@@ -205,7 +226,7 @@ function NewOrder({ onSent }: { onSent: () => void }) {
           open
           onOpenChange={setCartOpen}
           title="Carrito"
-          description="Revisá el pedido, elegí el área y envialo a la farmacia."
+          description={`Revisá el pedido para ${AREA_LABELS[area]} y envialo a la farmacia.`}
           error={error}
           errorField={errorField}
           busy={busy}
@@ -252,39 +273,22 @@ function QtyStepper({ name, value, onChange }: { name: string; value: number; on
 function CartBody({
   lines,
   area,
-  onArea,
   notes,
   onNotes,
   onQty,
 }: {
   lines: { product: Product; quantity: number }[];
-  area: Area | null;
-  onArea: (area: Area) => void;
+  area: Area;
   notes: string;
   onNotes: (notes: string) => void;
   onQty: (productId: string, qty: number) => void;
 }) {
   return (
     <div className="space-y-4">
-      <fieldset>
-        <legend className="mb-1.5 text-xs font-semibold text-foreground">Área destino</legend>
-        <div className="flex flex-wrap gap-1.5">
-          {AREAS.map((a) => (
-            <button
-              key={a}
-              type="button"
-              aria-pressed={area === a}
-              onClick={() => onArea(a)}
-              className={`tap-target rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
-                area === a ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background text-foreground hover:bg-muted"
-              }`}
-            >
-              {AREA_LABELS[a]}
-            </button>
-          ))}
-        </div>
-        <FieldErrorSlot name="area" />
-      </fieldset>
+      <p className="text-sm">
+        <span className="text-xs font-semibold text-muted-foreground">Área destino</span>{" "}
+        <span className="font-semibold text-foreground">{AREA_LABELS[area]}</span>
+      </p>
 
       {lines.length === 0 ? (
         <p className="text-sm text-muted-foreground">Agregá medicamentos desde la lista.</p>
@@ -320,8 +324,8 @@ function CartBody({
 
 // ------------------------------------------------------------------ my orders
 
-function MyOrders({ orders }: { orders: Order[] }) {
-  if (orders.length === 0) return <EmptyState>Todavía no hiciste pedidos.</EmptyState>;
+function AreaOrders({ area, orders }: { area: Area; orders: Order[] }) {
+  if (orders.length === 0) return <EmptyState>Todavía no hay pedidos para {AREA_LABELS[area]}.</EmptyState>;
   return (
     <ul className="space-y-3 max-w-3xl">
       {orders.map((order) => (
@@ -332,7 +336,8 @@ function MyOrders({ orders }: { orders: Order[] }) {
 }
 
 function OrderCard({ order }: { order: Order }) {
-  const { run, announce } = usePharmacy();
+  const { run, announce, actor } = usePharmacy();
+  const mine = order.requestedBy.id === actor.id;
   const { busy, error, submit } = useSubmit();
   const [confirmingCancel, setConfirmingCancel] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
@@ -352,7 +357,7 @@ function OrderCard({ order }: { order: Order }) {
         <div>
           <p className="font-mono text-sm font-bold text-foreground" translate="no">{order.number}</p>
           <p className="text-xs text-muted-foreground">
-            {AREA_LABELS[order.area]} · {formatDateTime(order.createdAt)}
+            {mine ? "Pedido por vos" : order.requestedBy.name} · {formatDateTime(order.createdAt)}
           </p>
         </div>
         <OrderStatusBadge status={order.status} />
@@ -402,7 +407,7 @@ function OrderCard({ order }: { order: Order }) {
         >
           <ChevronDown size={14} aria-hidden="true" className={showHistory ? "rotate-180 transition-transform" : "transition-transform"} /> Historial
         </button>
-        {order.status === "PENDIENTE" && (
+        {order.status === "PENDIENTE" && mine && (
           <button type="button" className={`${dangerButtonClass} ml-auto`} disabled={busy} onClick={() => setConfirmingCancel(true)}>
             <XCircle size={15} aria-hidden="true" /> Cancelar pedido
           </button>

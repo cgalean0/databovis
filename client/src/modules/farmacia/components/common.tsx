@@ -267,6 +267,7 @@ export function FormDialog({
           <form
             ref={formRef}
             autoComplete="off"
+            noValidate
             className="min-w-0 space-y-4"
             onSubmit={(e) => {
               e.preventDefault();

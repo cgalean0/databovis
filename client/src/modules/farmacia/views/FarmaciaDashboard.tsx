@@ -7,6 +7,7 @@ import {
   PackagePlus,
   Pill,
   ShieldCheck,
+  Warehouse,
 } from "lucide-react";
 import DashboardLayout from "../../../app/components/DashboardLayout";
 import type { Rol, Usuario } from "../../../types/ternero";
@@ -19,10 +20,11 @@ import IntakesSection from "../components/IntakesSection";
 import MovementsSection from "../components/MovementsSection";
 import ShortagesSection from "../components/ShortagesSection";
 import OrdersSection from "../components/OrdersSection";
+import AreaStocksSection from "../components/AreaStocksSection";
 import ShortageDocView from "./ShortageDocView";
 import type { ShortageDoc } from "../domain/types";
 
-export type FarmaciaSection = "resumen" | "productos" | "ingresos" | "pedidos" | "faltantes" | "movimientos";
+export type FarmaciaSection = "resumen" | "productos" | "ingresos" | "pedidos" | "faltantes" | "movimientos" | "areas";
 
 const SECTIONS: { id: FarmaciaSection; label: string; icon: typeof Pill }[] = [
   { id: "resumen", label: "Resumen", icon: LayoutDashboard },
@@ -31,6 +33,7 @@ const SECTIONS: { id: FarmaciaSection; label: string; icon: typeof Pill }[] = [
   { id: "ingresos", label: "Ingresos de compra", icon: PackagePlus },
   { id: "faltantes", label: "Faltantes", icon: FileWarning },
   { id: "movimientos", label: "Movimientos", icon: ArrowLeftRight },
+  { id: "areas", label: "Stock por área", icon: Warehouse },
 ];
 
 interface FarmaciaDashboardProps {
@@ -110,6 +113,8 @@ function FarmaciaDashboardContent({ currentUser, onSwitchRole }: FarmaciaDashboa
     content = <ShortagesSection onOpenDoc={setOpenDoc} />;
   } else if (section === "movimientos") {
     content = <MovementsSection />;
+  } else if (section === "areas") {
+    content = <AreaStocksSection />;
   }
 
   if (openDoc) return <ShortageDocView doc={openDoc} onBack={() => setOpenDoc(null)} />;
