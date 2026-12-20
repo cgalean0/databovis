@@ -79,7 +79,7 @@ class RecriaRoutesIntegrationTest {
 				.andExpect(jsonPath("$[0].status").value("EGRESADO_TRANSICION"));
 
 		mvc.perform(post("/api/v1/recria/calves/{id}/admission", id).contentType(APPLICATION_JSON)
-				.content("{\"performedBy\":\"" + OPERARIO + "\"}"))
+				.content(admissionBody()))
 				.andExpect(status().isOk()).andExpect(jsonPath("$.status").value("EN_RECRIA"));
 
 		mvc.perform(get("/api/v1/recria/ready-to-admit")).andExpect(jsonPath("$", hasSize(0)));
@@ -94,7 +94,7 @@ class RecriaRoutesIntegrationTest {
 	void secondAdmission_isConflict() throws Exception {
 		String id = admittedToRecria("0000000102");
 		mvc.perform(post("/api/v1/recria/calves/{id}/admission", id).contentType(APPLICATION_JSON)
-				.content("{\"performedBy\":\"" + OPERARIO + "\"}"))
+				.content(admissionBody()))
 				.andExpect(status().isConflict()).andExpect(jsonPath("$.status").value(409))
 				.andExpect(jsonPath("$.message").value(containsString("Recría")));
 	}
@@ -106,9 +106,9 @@ class RecriaRoutesIntegrationTest {
 				.content("{\"senasaId\":\"0000000103\",\"admissionWeightKg\":41.5,\"performedBy\":\"vet@campo.com\"}"))
 				.andExpect(status().isOk());
 		mvc.perform(post("/api/v1/recria/calves/{id}/admission", id).contentType(APPLICATION_JSON)
-				.content("{\"performedBy\":\"" + OPERARIO + "\"}")).andExpect(status().isConflict());
+				.content(admissionBody())).andExpect(status().isConflict());
 		mvc.perform(post("/api/v1/recria/calves/{id}/admission", UUID.randomUUID()).contentType(APPLICATION_JSON)
-				.content("{\"performedBy\":\"" + OPERARIO + "\"}")).andExpect(status().isNotFound());
+				.content(admissionBody())).andExpect(status().isNotFound());
 		mvc.perform(post("/api/v1/recria/calves/{id}/admission", id).contentType(APPLICATION_JSON)
 				.content("{\"performedBy\":\"no-email\"}")).andExpect(status().isBadRequest());
 	}
@@ -235,7 +235,7 @@ class RecriaRoutesIntegrationTest {
 				.content("{\"destination\":\"FEEDLOT\",\"performedBy\":\"" + OPERARIO + "\"}"))
 				.andExpect(status().isConflict());
 		mvc.perform(post("/api/v1/recria/calves/{id}/admission", id).contentType(APPLICATION_JSON)
-				.content("{\"performedBy\":\"" + OPERARIO + "\"}")).andExpect(status().isConflict());
+				.content(admissionBody())).andExpect(status().isConflict());
 		weigh(id, TODAY, "80.0", OPERARIO).andExpect(status().isConflict());
 		assertEquals(1, events.stream(CalfLeftRecria.class).count());
 	}
@@ -247,7 +247,7 @@ class RecriaRoutesIntegrationTest {
 				.content("{\"destination\":\"MATADERO\",\"performedBy\":\"" + OPERARIO + "\"}"))
 				.andExpect(status().isBadRequest());
 		mvc.perform(post("/api/v1/recria/calves/{id}/exit", id).contentType(APPLICATION_JSON)
-				.content("{\"performedBy\":\"" + OPERARIO + "\"}")).andExpect(status().isBadRequest());
+				.content(admissionBody())).andExpect(status().isBadRequest());
 		mvc.perform(get("/api/v1/recria/calves")).andExpect(jsonPath("$", hasSize(1)));
 		assertEquals(0, events.stream(CalfLeftRecria.class).count());
 	}
@@ -285,6 +285,12 @@ class RecriaRoutesIntegrationTest {
 
 	// --- helpers -----------------------------------------------------------------
 
+	private String admissionBody() throws Exception {
+		String pens = mvc.perform(get("/api/v1/recria/pens")).andReturn().getResponse().getContentAsString();
+		String penId = JsonPath.read(pens, "$[2].id");
+		return "{\"penId\":\"" + penId + "\",\"performedBy\":\"" + OPERARIO + "\"}";
+	}
+
 	private long arrivals() throws Exception {
 		return Long.parseLong(mvc.perform(get("/api/v1/recria/arrivals/count")).andExpect(status().isOk())
 				.andReturn().getResponse().getContentAsString());
@@ -299,7 +305,7 @@ class RecriaRoutesIntegrationTest {
 	private String admittedToRecria(String senasaId) throws Exception {
 		String id = calfExitedFromGuachera(senasaId);
 		mvc.perform(post("/api/v1/recria/calves/{id}/admission", id).contentType(APPLICATION_JSON)
-				.content("{\"performedBy\":\"" + OPERARIO + "\"}")).andExpect(status().isOk());
+				.content(admissionBody())).andExpect(status().isOk());
 		return id;
 	}
 

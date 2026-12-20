@@ -7,6 +7,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -16,6 +17,15 @@ import com.databovis.gbovi.animals.CalfSummary;
 import com.databovis.gbovi.animals.dtos.CalfResponse;
 import com.databovis.gbovi.animals.dtos.DeathRequest;
 import com.databovis.gbovi.recria.internal.RecriaDtos.AdmissionRequest;
+import com.databovis.gbovi.recria.internal.RecriaDtos.DietChangeResponse;
+import com.databovis.gbovi.recria.internal.RecriaDtos.DietRequest;
+import com.databovis.gbovi.recria.internal.RecriaDtos.DietResponse;
+import com.databovis.gbovi.recria.internal.RecriaDtos.MoveRequest;
+import com.databovis.gbovi.recria.internal.RecriaDtos.PenDietRequest;
+import com.databovis.gbovi.recria.internal.RecriaDtos.PenMoveResponse;
+import com.databovis.gbovi.recria.internal.RecriaDtos.PenResponse;
+import com.databovis.gbovi.recria.internal.RecriaDtos.ReadingRequest;
+import com.databovis.gbovi.recria.internal.RecriaDtos.ReadingResponse;
 import com.databovis.gbovi.recria.internal.RecriaDtos.ExitRequest;
 import com.databovis.gbovi.recria.internal.RecriaDtos.RecriaCalfResponse;
 import com.databovis.gbovi.recria.internal.RecriaDtos.WeighingRequest;
@@ -32,9 +42,12 @@ class RecriaController {
 
 	private final RecriaService service;
 
+	private final PenService penService;
+
 	private final RecriaArrivals arrivals;
 
-	RecriaController(RecriaService service, RecriaArrivals arrivals) {
+	RecriaController(RecriaService service, PenService penService, RecriaArrivals arrivals) {
+		this.penService = penService;
 		this.service = service;
 		this.arrivals = arrivals;
 	}
@@ -56,7 +69,54 @@ class RecriaController {
 
 	@PostMapping("/calves/{id}/admission")
 	CalfResponse admit(@PathVariable UUID id, @Valid @RequestBody AdmissionRequest request) {
-		return service.admit(id, request.performedBy());
+		return service.admit(id, request.penId(), request.performedBy());
+	}
+
+	@PostMapping("/calves/{id}/pen")
+	RecriaCalfResponse move(@PathVariable UUID id, @Valid @RequestBody MoveRequest request) {
+		return service.move(id, request.penId(), request.performedBy());
+	}
+
+	@GetMapping("/calves/{id}/pen-moves")
+	List<PenMoveResponse> penMoves(@PathVariable UUID id) {
+		return penService.movesOf(id);
+	}
+
+	@GetMapping("/pens")
+	List<PenResponse> pens() {
+		return penService.listPens();
+	}
+
+	@GetMapping("/diets")
+	List<DietResponse> diets() {
+		return penService.listDiets();
+	}
+
+	@PostMapping("/diets")
+	@ResponseStatus(HttpStatus.CREATED)
+	DietResponse createDiet(@Valid @RequestBody DietRequest request) {
+		return penService.createDiet(request);
+	}
+
+	@PutMapping("/pens/{penId}/diet")
+	PenResponse assignDiet(@PathVariable UUID penId, @Valid @RequestBody PenDietRequest request) {
+		return penService.assignDiet(penId, request);
+	}
+
+	@GetMapping("/pens/{penId}/diet-changes")
+	List<DietChangeResponse> dietChanges(@PathVariable UUID penId) {
+		return penService.dietChanges(penId);
+	}
+
+	@PostMapping("/pens/{penId}/readings")
+	@ResponseStatus(HttpStatus.CREATED)
+	ReadingResponse addReading(@PathVariable UUID penId, @Valid @RequestBody ReadingRequest request) {
+		return penService.addReading(penId, request);
+	}
+
+	@GetMapping("/pens/{penId}/readings")
+	List<ReadingResponse> readings(@PathVariable UUID penId) {
+		return penService.readings(penId);
 	}
 
 	@PostMapping("/calves/{id}/weighings")
