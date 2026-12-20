@@ -9,6 +9,7 @@ const ROLES: { id: Rol; label: string }[] = [
   { id: "PARTERO", label: "Partero" },
   { id: "VETERINARIO", label: "Veterinario" },
   { id: "ADMIN", label: "Administrador" },
+  { id: "ENCARGADO_FARMACIA", label: "Farmacia" },
 ];
 
 export default function RoleSwitcher({ active, onChange }: RoleSwitcherProps) {

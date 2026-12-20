@@ -1,0 +1,115 @@
+import { useState, type ReactNode } from "react";
+import {
+  ArrowLeftRight,
+  ClipboardList,
+  FileWarning,
+  LayoutDashboard,
+  PackagePlus,
+  Pill,
+  ShieldCheck,
+} from "lucide-react";
+import DashboardLayout from "../../../app/components/DashboardLayout";
+import type { Rol, Usuario } from "../../../types/ternero";
+import { computeShortages } from "../domain/shortages";
+import { PharmacyProvider, usePharmacy } from "../hooks/PharmacyProvider";
+import { pharmacyRepository } from "../repository";
+import PharmacySummary from "../components/PharmacySummary";
+
+export type FarmaciaSection = "resumen" | "productos" | "ingresos" | "pedidos" | "faltantes" | "movimientos";
+
+const SECTIONS: { id: FarmaciaSection; label: string; icon: typeof Pill }[] = [
+  { id: "resumen", label: "Resumen", icon: LayoutDashboard },
+  { id: "pedidos", label: "Pedidos", icon: ClipboardList },
+  { id: "productos", label: "Productos", icon: Pill },
+  { id: "ingresos", label: "Ingresos de compra", icon: PackagePlus },
+  { id: "faltantes", label: "Faltantes", icon: FileWarning },
+  { id: "movimientos", label: "Movimientos", icon: ArrowLeftRight },
+];
+
+interface FarmaciaDashboardProps {
+  currentUser: Usuario;
+  onSwitchRole: (rol: Rol) => void;
+}
+
+export default function FarmaciaDashboard({ currentUser, onSwitchRole }: FarmaciaDashboardProps) {
+  return (
+    <PharmacyProvider repository={pharmacyRepository} user={currentUser}>
+      <FarmaciaDashboardContent currentUser={currentUser} onSwitchRole={onSwitchRole} />
+    </PharmacyProvider>
+  );
+}
+
+function FarmaciaDashboardContent({ currentUser, onSwitchRole }: FarmaciaDashboardProps) {
+  const [section, setSection] = useState<FarmaciaSection>("resumen");
+  const { state, loadError } = usePharmacy();
+
+  const counts: Partial<Record<FarmaciaSection, number>> = state
+    ? {
+        pedidos: state.orders.filter((o) => o.status === "PENDIENTE" || o.status === "EN_PREPARACION").length,
+        faltantes: computeShortages(state.products).length,
+      }
+    : {};
+  const current = SECTIONS.find((s) => s.id === section) ?? SECTIONS[0];
+
+  const renderNavigation = (closeMenu: () => void) => (
+    <>
+      <nav className="flex-1 overflow-y-auto min-h-0 p-3 space-y-0.5" aria-label="Secciones de farmacia">
+        <p className="font-mono text-[11px] tracking-widest text-white/30 uppercase mb-1.5 px-3">Farmacia central</p>
+        {SECTIONS.map(({ id, label, icon: Icon }) => (
+          <button
+            key={id}
+            type="button"
+            aria-current={section === id ? "page" : undefined}
+            onClick={() => {
+              closeMenu();
+              setSection(id);
+            }}
+            className={`tap-target w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all ${
+              section === id
+                ? "bg-accent/20 text-accent-foreground shadow-sm"
+                : "text-white/60 hover:text-white/90 hover:bg-white/5"
+            }`}
+          >
+            <Icon size={16} />
+            <span className="flex-1 text-left">{label}</span>
+            {counts[id] ? <span className="text-xs font-mono font-bold text-white/50">{counts[id]}</span> : null}
+          </button>
+        ))}
+      </nav>
+      <div className="px-4 py-3.5 border-t border-white/10 flex-shrink-0">
+        <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-white/5">
+          <ShieldCheck size={13} className="text-white/50" />
+          <span className="text-xs text-white/70">{currentUser.nombre}</span>
+        </div>
+      </div>
+    </>
+  );
+
+  let content: ReactNode;
+  if (loadError) {
+    content = <p className="text-sm text-destructive">No se pudieron cargar los datos de farmacia: {loadError}</p>;
+  } else if (!state) {
+    content = <p className="text-sm text-muted-foreground">Cargando…</p>;
+  } else if (section === "resumen") {
+    content = <PharmacySummary state={state} onNavigate={setSection} />;
+  } else {
+    content = <p className="text-sm text-muted-foreground">Sección en construcción.</p>;
+  }
+
+  return (
+    <DashboardLayout
+      role="ENCARGADO_FARMACIA"
+      menuLabel="farmacia"
+      onSwitchRole={onSwitchRole}
+      renderNavigation={renderNavigation}
+    >
+      <div className="flex-1 min-w-0 flex flex-col min-h-0">
+        <header className="bg-card border-b border-border px-4 md:px-6 py-3 sticky top-0 z-10">
+          <p className="font-mono text-[11px] tracking-widest text-muted-foreground uppercase">Farmacia central</p>
+          <h1 className="font-serif text-xl text-foreground leading-tight">{current.label}</h1>
+        </header>
+        <main className="flex-1 overflow-y-auto px-4 md:px-6 py-5 md:py-6">{content}</main>
+      </div>
+    </DashboardLayout>
+  );
+}

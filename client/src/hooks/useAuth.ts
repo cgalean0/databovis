@@ -6,6 +6,7 @@ const ROLE_TO_VIEW: Record<Rol, View> = {
   PARTERO: "partero-dashboard",
   VETERINARIO: "vet-dashboard",
   ADMIN: "admin-dashboard",
+  ENCARGADO_FARMACIA: "farmacia-dashboard",
 };
 
 const DEFAULT_ROLE: Rol = "PARTERO";

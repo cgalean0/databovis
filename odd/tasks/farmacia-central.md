@@ -14,8 +14,8 @@ Delivery: ask-on-risk. Test runner: `cd client && node --test src/modules/farmac
 ## Tasks
 | ID | Specs | Route | Status | Commit |
 |---|---|---|---|---|
-| T1 Domain types + rules + tests (U1) | S1-S5 | inline | pending | — |
-| T2 Port, localStorage adapter, seed, provider, role/view (U2) | S3, S6 | inline | pending | — |
+| T1 Domain types + rules + tests (U1) | S1-S5 | inline | done (RED: module missing → GREEN 26/26) | 9aefcaeb |
+| T2 Port, localStorage adapter, seed, provider, role/view (U2) | S3, S6 | inline | done (adapter tests 5/5, build OK, strict tsc OK) | U2 commit |
 | T3 Back-office products/intake/adjust/movements (U3) | S1-S3, S6 | inline | pending | — |
 | T4 Shortage doc PDF+CSV (U4) | S4, S6 | inline | pending | — |
 | T5 Vet cart + my orders (U5) | S2, S5, S6 | inline | pending | — |
@@ -27,3 +27,5 @@ Route evidence: sequential dependent units on shared domain → no parallel-writ
 - L1 (2026-12-20) User request: "Bien, lo primero es que necesito un módulo que se encargue del stock de la farmacia dentro del campo, es decir, llevar el stock de qué y cuantos medicamentos tengo hoy en stock. Además necesito mantener una auditoría sobre quien solicita los medicamentos, para que area (Guachera, Preparto, Tambo1, Tambo2, Feedlot), qué se llevo, etc. Todo esto finalmente debe estar administrado por una persona encargada de esa area, quien será la encargada de recibir pedidos de compras externas, dar de alta productos y mantener todo el stock actualizado. Luego ademas, es incluir en cada una de las demás areas una sección donde tengan anotado que medicamentos tienen en su propio stock y podes realizar pedidos a la farmacia central como si fuera un carrito de compras para que la farmacia se los prepare y ellos lo pasen a retirar."
 - L2 Decisions D-01..D-09 (see spec). First delivery = "back-office mas pedidos". Branch from feature/mobileUI: "Sacalo de feature/mobileUI yo luego acomodo tood".
 - L3 Known pre-existing failure on base: `src/utils/mobileTratamientos.test.ts` imports missing export `countTimelineEvents` (018 PR 2 incomplete). Not in scope.
+- L4 T1 committed 9aefcaeb; RDD assess medium/under_budget (pending boundary 9aedf9cd).
+- L5 Type check: repo has no tsc; strict tsc run from scratchpad over src/modules/farmacia (typescript in scratch dir, React types from pnpm store). Clean for T2.

@@ -27,6 +27,7 @@ import {
 
 // Vet combined view (renders both preparto and guachera sub-views)
 import VetDashboard from "./views/VetDashboard";
+import { FarmaciaDashboard } from "../modules/farmacia";
 
 // Guachera module
 import {
@@ -461,6 +462,11 @@ export default function App() {
         setImportError={setImportError}
       />
     );
+  }
+
+  // ── FARMACIA DASHBOARD ────────────────────────────────────────
+  if (view === "farmacia-dashboard") {
+    return <FarmaciaDashboard currentUser={currentUser} onSwitchRole={switchRole} />;
   }
 
   // ── ADMIN REPORT (PDF Preview) ─────────────────────────────────

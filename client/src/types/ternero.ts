@@ -94,4 +94,5 @@ export type View =
   | "vet-dashboard"
   | "vet-detail"
   | "admin-dashboard"
-  | "admin-report";
+  | "admin-report"
+  | "farmacia-dashboard";
