@@ -65,6 +65,38 @@ class AlertsIntegrationTest {
 		clock.set(NOW);
 	}
 
+	// --- Request errors and the one-open-alert guarantee (verifier B1, B2) ----------
+
+	@Test
+	void invalidRequests_areBadRequest_withTheApiErrorShape() throws Exception {
+		String calf = calfInRecria("0000000390");
+		mvc.perform(post("/api/v1/alerts").contentType(APPLICATION_JSON)
+				.content("{\"calfId\":\"" + calf + "\",\"symptoms\":[\"XYZ\"],\"performedBy\":\"" + OPERARIO + "\"}"))
+				.andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").value("La solicitud no es válida."));
+		mvc.perform(post("/api/v1/alerts").contentType(APPLICATION_JSON).content("{not json"))
+				.andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").value("La solicitud no es válida."));
+		mvc.perform(get("/api/v1/alerts").param("area", "FOO"))
+				.andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").value("Parámetro inválido: area."));
+		mvc.perform(post("/api/v1/alerts/not-a-uuid/seen").contentType(APPLICATION_JSON)
+				.content("{\"performedBy\":\"" + VET_RECRIA + "\"}"))
+				.andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").value("Parámetro inválido: id."));
+		mvc.perform(post("/api/v1/alerts").contentType(APPLICATION_JSON)
+				.content("{\"calfId\":\"" + calf + "\",\"symptoms\":[\"NO_COME\"],\"performedBy\":\"\"}"))
+				.andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").isString());
+		assertEquals(0, jdbc.queryForObject("select count(*) from calf_alert", Integer.class));
+	}
+
+	@Test
+	void sA1_isGuaranteedByTheDatabase_notOnlyByTheCheck() throws Exception {
+		String calf = calfInRecria("0000000391");
+		create(calf, "[\"NO_COME\"]", null, OPERARIO).andExpect(status().isCreated());
+		// A concurrent create that slipped past the existence check must still fail on insert.
+		org.junit.jupiter.api.Assertions.assertThrows(org.springframework.dao.DataIntegrityViolationException.class,
+				() -> jdbc.update("insert into calf_alert (id, area, calf_id, open_calf_id, status, reported_by, reported_at) "
+						+ "values (?, 'RECRIA', ?, ?, 'ABIERTA', ?, ?)", java.util.UUID.randomUUID(), java.util.UUID.fromString(calf),
+						java.util.UUID.fromString(calf), OPERARIO, NOW));
+	}
+
 	// --- Creation (R-01..R-03, AC-01, AC-02) ---------------------------------------
 
 	@Test

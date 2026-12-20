@@ -7,6 +7,9 @@ import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
@@ -79,9 +82,33 @@ final class AlertExceptions {
 			return build(HttpStatus.BAD_REQUEST, ex, request);
 		}
 
+		/** Bean validation on the body: the first field message, as the other modules do. */
+		@ExceptionHandler(MethodArgumentNotValidException.class)
+		ResponseEntity<ApiError> invalidBody(MethodArgumentNotValidException ex, HttpServletRequest request) {
+			String message = ex.getBindingResult().getFieldErrors().stream().findFirst()
+					.map(e -> e.getDefaultMessage()).orElse("La solicitud no es válida.");
+			return build(HttpStatus.BAD_REQUEST, message, request);
+		}
+
+		/** Malformed JSON or an unknown enum value (e.g. a symptom). */
+		@ExceptionHandler(HttpMessageNotReadableException.class)
+		ResponseEntity<ApiError> unreadable(HttpMessageNotReadableException ex, HttpServletRequest request) {
+			return build(HttpStatus.BAD_REQUEST, "La solicitud no es válida.", request);
+		}
+
+		/** A path or query parameter of the wrong type (e.g. {@code area=FOO}, a non-UUID id). */
+		@ExceptionHandler(MethodArgumentTypeMismatchException.class)
+		ResponseEntity<ApiError> typeMismatch(MethodArgumentTypeMismatchException ex, HttpServletRequest request) {
+			return build(HttpStatus.BAD_REQUEST, "Parámetro inválido: " + ex.getName() + ".", request);
+		}
+
 		private ResponseEntity<ApiError> build(HttpStatus status, RuntimeException ex, HttpServletRequest request) {
+			return build(status, ex.getMessage(), request);
+		}
+
+		private ResponseEntity<ApiError> build(HttpStatus status, String message, HttpServletRequest request) {
 			return ResponseEntity.status(status).body(
-					new ApiError(ex.getMessage(), status.value(), LocalDateTime.now(clock), request.getRequestURI()));
+					new ApiError(message, status.value(), LocalDateTime.now(clock), request.getRequestURI()));
 		}
 	}
 }

@@ -685,3 +685,62 @@ Cada corral guarda `location`, un contorno GeoJSON opcional. La vista satelital 
 
 Arreglos encontrados al probar: los historiales mostraban el email en lugar del nombre (ahora usan el directorio de `usuarios`), y en mobile el detalle de corral, animal y sanidad quedaba cortado a la derecha porque la grilla no tenía columna definida (`grid-cols-1`, que en Tailwind 4 es `minmax(0,1fr)`).
 
+## 14. Feature 022: alertas de ternero enfermo desde los peones
+
+Pedido del usuario: "Los peones tendran acciones muy acotadas pero especificas por su area. El peon de recría puede crear una alerta de ternero enfermo para que al veterinario se le notifique. En guachera tambien". Spec: `spec/features/022-alertas-peones/spec.md`.
+
+### 14.1 Cómo viaja una alerta
+
+```mermaid
+sequenceDiagram
+    participant P as Peón (guachera) u operario (recría)
+    participant S as Server (alerts)
+    participant V as Vet a cargo del área
+    P->>S: POST /alerts {ternero, síntomas, observación}
+    S->>S: ¿es personal del área? ¿el ternero está en su área? ¿no tiene otra alerta abierta?
+    S-->>P: 201 ABIERTA
+    loop cada 15 s (y al volver a la pestaña)
+        V->>S: GET /alerts?area=…&open=true
+    end
+    S-->>V: contador + lista
+    V->>S: POST /alerts/{id}/seen → VISTA
+    V->>S: POST /alerts/{id}/close {nota} → CERRADA
+    P->>S: GET /alerts?reportedBy=… (Mis alertas, con la nota)
+```
+
+```mermaid
+stateDiagram-v2
+    [*] --> ABIERTA: el peón avisa
+    ABIERTA --> VISTA: la vet la marca vista
+    ABIERTA --> CERRADA: la vet la cierra con nota
+    VISTA --> CERRADA: la vet la cierra con nota
+    CERRADA --> [*]
+```
+
+### 14.2 Qué hace cada parte
+
+| Parte | Qué hace |
+|---|---|
+| Módulo `alerts` (server) | Módulo nuevo, sin API pública hacia otros módulos. Usa `AnimalsPort` para saber en qué área está el ternero (`EN_GUACHERA` → Guachera, `EN_RECRIA` → Recría) y `UsersPort` para los permisos. Guarda una copia de caravana y SENASA en la alerta, así la lista no consulta `animals` en cada pedido. |
+| `V8__calf_alerts.sql` | Tabla de alertas y de sus síntomas. No toca datos existentes. |
+| Permisos | Crear: el peón de guachera para terneros en guachera, el operario de recría para terneros en recría. Ver y cerrar: la vet a cargo del área de la alerta. ArchUnit suma tres reglas: nadie depende de `alerts`, y `alerts` usa solo la API pública de los otros módulos. |
+| Módulo `alertas` (cliente) | Formulario "Avisar ternero enfermo" (ternero, síntomas, observación), "Mis alertas" con estado y nota de cierre, y la bandeja de la vet con "Marcar vista", "Cerrar" e "Ir al animal". |
+| Peón de guachera | Deja la vista "Módulo en preparación": su pantalla nueva tiene solo el aviso y sus alertas. |
+| Operario de recría | Suma la misma sección a su pantalla. |
+| Paneles de la vet | Guachera y Recría suman "Alertas" con contador, primero en el menú. "Ir al animal" abre el detalle del ternero de la alerta. |
+| Consulta periódica | Cada 15 segundos, sin pedidos superpuestos. Con la pestaña oculta no consulta, y al volver consulta enseguida. |
+
+### 14.3 Verificación
+
+| Chequeo | Resultado |
+|---|---|
+| Suite del server | 141/141 (19 de alertas, escritos RED primero, y 3 reglas nuevas de ArchUnit) |
+| Tests del cliente | 127/127 (19 nuevos) |
+| Build y chequeo de tipos estricto | OK sobre los archivos nuevos y tocados. Guachera sigue con los mismos 44 errores de tipos previos (código legado), ninguno nuevo. |
+| Migraciones en PostgreSQL 16 real | V1 a V8 aplicadas, validación de esquema OK |
+| Prueba en el navegador | 22/22: el operario alerta CAR-A0010 (sin síntomas y "Otro" sin observación se rechazan; una segunda alerta del mismo ternero también); la Dra. Quiroga la ve con contador 1 sin recargar; la marca vista, "Ir al animal" abre CAR-A0010; cerrar sin nota se rechaza, con "tratado con Florfenicol" queda cerrada y el operario la ve con la nota; el peón de guachera tiene su pantalla en mobile, alerta un ternero de guachera y el Dr. Villalba la ve en Guachera y no en Recría; la Dra. Quiroga recibe 403 sobre una alerta de Guachera; sin errores de página. |
+
+Arreglos que pidió el verificador independiente: (1) los errores de pedido (síntoma desconocido, JSON roto, `area=FOO`, id que no es UUID) caían en el manejador global de inventario y devolvían 404 o 500; ahora `alerts` los responde con 400 y el formato `ApiError` ("La solicitud no es válida.", "Parámetro inválido: area."). (2) "Una alerta abierta por ternero" era solo un chequeo previo y dos avisos simultáneos podían duplicarla; ahora la columna única `open_calf_id` (el ternero mientras la alerta no está cerrada, null al cerrarla) lo garantiza en la base, y el choque se responde con el mismo 409.
+
+Arreglos encontrados al probar: "Ir al animal" solo cambiaba de sección; ahora abre el ternero (`initialSelectedId` en `AnimalsSection` de recría, `initialDetailId` en `HistorialClinico` de guachera). La bandeja no se actualizaba al volver a la pestaña hasta el siguiente ciclo de 15 s; ahora consulta apenas la pestaña vuelve a estar visible.
+

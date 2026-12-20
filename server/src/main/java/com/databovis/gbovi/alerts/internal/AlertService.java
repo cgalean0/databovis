@@ -9,6 +9,7 @@ import java.util.UUID;
 
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -62,8 +63,14 @@ class AlertService {
 		if (alerts.existsByCalfIdAndStatusNot(calf.id(), AlertStatus.CERRADA)) {
 			throw new AlertConflictException("Este ternero ya tiene una alerta abierta.");
 		}
-		return toResponse(alerts.save(new CalfAlert(area, calf.id(), calf.caravana(), calf.senasaId(), symptoms, note,
-				request.performedBy(), LocalDateTime.now(clock))));
+		try {
+			return toResponse(alerts.saveAndFlush(new CalfAlert(area, calf.id(), calf.caravana(), calf.senasaId(), symptoms,
+					note, request.performedBy(), LocalDateTime.now(clock))));
+		}
+		catch (DataIntegrityViolationException raced) {
+			// Another create for the same calf won the race (unique open_calf_id).
+			throw new AlertConflictException("Este ternero ya tiene una alerta abierta.");
+		}
 	}
 
 	@Transactional(readOnly = true)

@@ -41,6 +41,14 @@ class CalfAlert {
 	@Column(name = "calf_id", nullable = false, updatable = false)
 	private UUID calfId;
 
+	/**
+	 * The calf id while the alert is not closed, null once closed. Unique, so the
+	 * database itself keeps one non-closed alert per calf (S-A1) even when two
+	 * creates race past the service check. Nulls never collide.
+	 */
+	@Column(name = "open_calf_id", unique = true)
+	private UUID openCalfId;
+
 	private String caravana;
 
 	@Column(name = "senasa_id")
@@ -84,6 +92,7 @@ class CalfAlert {
 			String reportedBy, LocalDateTime reportedAt) {
 		this.area = area;
 		this.calfId = calfId;
+		this.openCalfId = calfId;
 		this.caravana = caravana;
 		this.senasaId = senasaId;
 		this.symptoms = EnumSet.copyOf(symptoms);
@@ -101,6 +110,7 @@ class CalfAlert {
 
 	void close(String by, LocalDateTime at, String closingNote) {
 		this.status = AlertStatus.CERRADA;
+		this.openCalfId = null;
 		this.closedBy = by;
 		this.closedAt = at;
 		this.closingNote = closingNote;

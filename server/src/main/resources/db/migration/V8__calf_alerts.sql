@@ -8,6 +8,8 @@ CREATE TABLE calf_alert (
     id           UUID          PRIMARY KEY,
     area         VARCHAR(16)   NOT NULL,
     calf_id      UUID          NOT NULL,
+    -- calf_id while the alert is not closed, NULL once closed: one open alert per calf (S-A1).
+    open_calf_id UUID          UNIQUE,
     caravana     VARCHAR(255),
     senasa_id    VARCHAR(255),
     note         VARCHAR(500),
