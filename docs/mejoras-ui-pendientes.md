@@ -103,7 +103,7 @@ Propuesta transversal: un `Field` compartido. Farmacia ya tiene uno bueno: etiqu
 | M-08 | Media | Navegación sin URL: el botón Atrás de Android sale de la app, y recargar pierde la sección y el animal abierto | todos los paneles (`useState`) |
 | M-09 | Media | Carga lenta en 3G: todas las vistas se importan juntas (incluido Recharts); el dashboard de admin tiene un bloque `{false && …}` muerto con gráficos | `app/App.tsx:2-8`, `AdminDashboard.tsx:210` |
 | M-10 | Media | Pesaje de muchos animales: lista → animal → tipear → volver, y el foco no vuelve al peso | `recria/components/WeighingForm.tsx:29-51` |
-| M-11 | Media | Selector de ternero sin búsqueda en la alerta (incómodo con más de 30 animales); pedidos de farmacia solo con "+" (24 toques para pedir 24) | `AlertForm.tsx:66-81`, `VetPharmacyOrders.tsx:280-307` |
+| M-11 | Media | Pedidos de farmacia solo con "+" (24 toques para pedir 24). El selector de ternero de los peones pasa a U-02 | `AlertForm.tsx:66-81`, `VetPharmacyOrders.tsx:280-307` |
 | M-12 | Media | Acciones del animal ("Registrar baja", "Egresar") al final de una página larga | `recria/components/RecriaAnimalDetail.tsx:117` |
 | M-13 | Media | El carrito de farmacia del vet se pierde al cambiar de pestaña | `preparto/views/PrePartoVetPanel.tsx:67-81` |
 | M-14 | Media | El aviso de "usuarios locales" (directorio de respaldo) se oculta en el celular | `RoleSwitcher.tsx` |
@@ -122,7 +122,7 @@ Propuesta transversal: un `Field` compartido. Farmacia ya tiene uno bueno: etiqu
 
 | Paso | Qué | Esfuerzo | Por qué primero |
 |---|---|---|---|
-| 1 | D-01 a D-04 y D-07: sacar o marcar los datos inventados y distinguir error de "vacío" | Bajo | Hoy se pueden tomar decisiones clínicas con información falsa |
+| 1 | D-01 a D-04 y D-07: sacar o marcar los datos inventados y distinguir error de "vacío"; V-01/V-02; U-01 (paginación) y U-02 (número del ternero en los peones) | Medio | Hoy se pueden tomar decisiones clínicas con información falsa |
 | 2 | F-01 + F-02: contador de alertas en la barra inferior del celular, solo las ABIERTA | Bajo | Sin esto, el aviso del peón puede pasar inadvertido |
 | 3 | R-01 + R-03: timeout y mensajes en español con paso siguiente | Bajo | Evita botones colgados con mala señal |
 | 4 | X-01 a X-03: confirmación en eliminar protocolo, separar egreso y muerte, confirmar salir del parto | Bajo-medio | Riesgo de pérdida por un toque equivocado |
@@ -171,3 +171,18 @@ Guías de `responsive-design` que aplican directo:
 - **Viewport height:** `h-screen` → `h-dvh` (ya listado como M-06).
 
 Paso extra en el orden sugerido: V-01 y V-02 son de esfuerzo bajo y entran junto con el paso 1.
+
+## 11. Arreglos pedidos por el usuario (2026-12-20)
+
+Requisitos definidos por el usuario sobre la base de esta auditoría. Textos originales:
+
+> "todas las tablas que listen los animales deben ser paginadas, no se deben mostrar todos por cantidad"
+
+> "en los peones, debe ser un campo para ingresar el número del ternero, mas no buscarlo el a mano."
+
+| ID | Prioridad | Arreglo | Dónde aplica | Notas de implementación |
+|---|---|---|---|---|
+| U-01 | Alta | **Paginar toda lista o tabla de animales.** Nunca mostrar todos los animales de una vez, sin importar la cantidad | Animales de guachera (lista y tablet), Etapas, Litros, Reportes, Exportar datos; Animales y "Listos para ingresar" de recría; animales de un corral (`PenDetail`); `VetIngresos` y "Mis Registros" del partero; tablas de admin (`AdminDashboard.tsx:454, 554, 650`); cola de traslado | Hoy solo `HistorialClinico` pagina (`PAGE_SIZE = 5`, en el cliente). El servidor devuelve la lista completa (`GET /api/v1/calves` sin `page`/`size`, `api/calves.ts:127`); la paginación real debe ser en el servidor con `Pageable` (como ya hace inventario) y un componente `Pagination` compartido en el cliente, con "Mostrando 1–20 de 143". Conservar la página al volver del detalle. Se complementa con M-03 (tarjetas en móvil) y R-07 (N+1) |
+| U-02 | Alta | **Los peones ingresan el número del ternero en un campo**, en lugar de elegirlo de una lista | Formulario de alerta (`AlertForm.tsx:66`, hoy un `<select>` con todos los terneros), pesaje, lectura y tratamiento del operario de recría (`RecriaOperatorEntry`, que hoy muestra la lista de animales para elegir) | Campo con `inputMode="numeric"`, foco automático y teclado numérico. Al escribir, validar contra el servidor y mostrar el ternero encontrado (caravana, sexo, corral) para confirmar antes de enviar; si no existe: "No encontramos el ternero 1234 en tu área". Definir qué número se tipea (caravana, botón o los últimos dígitos) y aceptar el formato con o sin guion. El escáner de caravana (botón ya presente en Animales) puede llenar el mismo campo |
+
+Ambos entran en el paso 1 del orden sugerido, junto con los datos inventados y V-01/V-02.
