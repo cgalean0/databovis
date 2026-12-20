@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import type { Ternero } from "../types";
+import { DEFAULT_CLINICAL_AREA, filterByArea, stampArea, type ClinicalArea } from "../app/data/clinicalAreas";
 import type {
   AnimalLocalEdits,
   ClinicalAnimalData,
@@ -204,8 +205,13 @@ export function useClinicalLocalStore() {
     writeStorage(STORAGE_KEYS.animalEdits, animalEdits);
   }, [animalEdits]);
 
+  // Treatments are filtered by the area that recorded them (default GUACHERA), so each
+  // area's views show only its own records even when a calf moved between areas.
   const getClinica = useCallback(
-    (terneroId: string): ClinicalAnimalData => clinicaByTernero[terneroId] ?? emptyClinica(terneroId),
+    (terneroId: string, area: ClinicalArea = DEFAULT_CLINICAL_AREA): ClinicalAnimalData => {
+      const data = clinicaByTernero[terneroId] ?? emptyClinica(terneroId);
+      return { ...data, tratamientos: filterByArea(data.tratamientos, area) };
+    },
     [clinicaByTernero]
   );
 
@@ -220,11 +226,11 @@ export function useClinicalLocalStore() {
   );
 
   const addTratamientos = useCallback(
-    (terneroId: string, records: TratamientoRecord[]) => {
+    (terneroId: string, records: TratamientoRecord[], area: ClinicalArea = DEFAULT_CLINICAL_AREA) => {
       if (records.length === 0) return;
       mutateAnimalClinica(terneroId, (c) => ({
         ...c,
-        tratamientos: [...c.tratamientos, ...records],
+        tratamientos: [...c.tratamientos, ...stampArea(records, area)],
       }));
     },
     [mutateAnimalClinica]

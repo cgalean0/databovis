@@ -190,3 +190,26 @@ describe("area stock", () => {
     });
   });
 });
+
+describe("RECRIA area", () => {
+  it("runs an order end to end: create, prepare, deliver, pick up, consume", () => {
+    const c = ctx();
+    const product = createProduct(emptyPharmacyState(), { ...INPUT, initialStock: 10 }, PHARMACIST, c);
+    const order = createOrder(product.state, { area: "RECRIA", items: [{ productId: product.value.id, quantity: 4 }] }, VET, c);
+    assert.equal(order.value.area, "RECRIA");
+    let state = startPreparation(order.state, order.value.id, PHARMACIST, c).state;
+    state = markReady(state, order.value.id, [{ productId: product.value.id, quantity: 4 }], PHARMACIST, c).state;
+    state = markPickedUp(state, order.value.id, PHARMACIST, c).state;
+    assert.equal(areaStockOf(state, "RECRIA", product.value.id), 4);
+    assert.equal(areaStockOf(state, "GUACHERA", product.value.id), 0);
+    state = registerAreaConsumption(state, { area: "RECRIA", productId: product.value.id, quantity: 1, note: "Neumonía" }, VET, c).state;
+    assert.equal(areaStockOf(state, "RECRIA", product.value.id), 3);
+    assert.deepEqual(listAreaStock(state, "RECRIA").map((r) => r.quantity), [3]);
+  });
+
+  it("is a labeled pharmacy area next to the existing ones", async () => {
+    const { AREAS, AREA_LABELS } = await import("./types.ts");
+    assert.equal(AREA_LABELS.RECRIA, "Recría");
+    assert.deepEqual([...AREAS], ["GUACHERA", "PREPARTO", "TAMBO_1", "TAMBO_2", "FEEDLOT", "RECRIA"]);
+  });
+});

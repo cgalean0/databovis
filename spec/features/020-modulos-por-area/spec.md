@@ -160,14 +160,14 @@ Ganancia diaria = (peso − peso anterior) / días entre pesajes, 2 decimales. A
 
 ## Entregas (orden propuesto)
 
-| # | Entrega | Lado |
-|---|---|---|
-| E1 | Áreas y usuarios: catálogo, `users` con asignaciones, `GET /api/v1/users`; el selector elige usuario | back + front |
-| E2 | Shell por área: módulos `preparto`, `guachera`, `farmacia`, `administracion` con entrada propia; se desarma `VetDashboard` y el estado global de `App.tsx`; selector de área del vet | front |
-| E3 | Server por áreas: paquetes `preparto` y `guachera` sobre el núcleo `animals`, eventos de handoff, rutas por área compatibles | back |
-| E4 | Recría back: `EN_RECRIA`, `EGRESADO_RECRIA`, ingreso, pesajes, bajas, egreso | back |
-| E5 | Recría front: módulo `recria` (listos para ingresar, animales, pesajes, bajas, egreso) | front |
-| E6 | Recría sanidad, stock y pedidos: tratamientos con área, `RECRIA` en farmacia | back + front |
+| # | Entrega | Lado | Estado |
+|---|---|---|---|
+| E1 | Áreas y usuarios: catálogo, `users` con asignaciones, `GET /api/v1/users`; el selector elige usuario | back + front | Hecha |
+| E2 | Shell por área: módulos `preparto`, `guachera`, `farmacia`, `administracion` con entrada propia; se desarma `VetDashboard` y el estado global de `App.tsx`; selector de área del vet | front | Hecha |
+| E3 | Server por áreas: paquetes `preparto` y `guachera` sobre el núcleo `animals`, eventos de handoff, rutas por área compatibles | back | Hecha |
+| E4 | Recría back: `EN_RECRIA`, `EGRESADO_RECRIA`, ingreso, pesajes, bajas, egreso | back | Hecha |
+| E5 | Recría front: módulo `recria` (listos para ingresar, animales, pesajes, bajas, egreso) | front | Hecha |
+| E6 | Recría sanidad, stock y pedidos: tratamientos con área, `RECRIA` en farmacia | front (el back de sanidad y farmacia queda local) | Hecha |
 
 ## Criterios de aceptación
 

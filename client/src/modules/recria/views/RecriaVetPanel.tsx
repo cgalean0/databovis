@@ -1,20 +1,22 @@
 import { useState, type ReactNode } from "react";
-import { Cross, LogOut, PackagePlus, PawPrint } from "lucide-react";
+import { Cross, LogOut, PackagePlus, PawPrint, Pill, Stethoscope } from "lucide-react";
 import VetLayout, { type VetNavItem } from "../../../app/components/VetLayout";
 import DeathFormModal from "../../../app/components/DeathFormModal";
 import { useDeathRegistration } from "../../../hooks/useDeathRegistration";
 import type { Usuario } from "../../../types";
 import { formatAnimalId } from "../../../utils/ids";
+import { VetPharmacyOrders } from "../../farmacia";
 import { registerRecriaDeath } from "../adapters/recriaApi.ts";
 import AdmitDialog from "../components/AdmitDialog";
 import AnimalsSection from "../components/AnimalsSection";
 import LiveMessage from "../components/LiveMessage";
 import ReadyToAdmitList from "../components/ReadyToAdmitList";
+import SanidadSection from "../components/SanidadSection";
 import RecriaExitDialog from "../components/RecriaExitDialog";
 import type { ReadyCalf, RecriaCalf } from "../domain/types.ts";
 import { useRecriaArea } from "../hooks/useRecriaArea";
 
-type RecriaSection = "listos" | "animales";
+type RecriaSection = "listos" | "animales" | "sanidad" | "farmacia";
 
 const ACTION =
   "inline-flex min-h-11 items-center gap-2 rounded-lg border px-4 text-sm font-semibold touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
@@ -48,6 +50,8 @@ export default function RecriaVetPanel({ currentUser, onSwitchUser, areaSelector
   const navItems: VetNavItem[] = [
     { id: "listos", label: "Listos para ingresar", icon: PackagePlus, count: area.ready.length },
     { id: "animales", label: "Animales", icon: PawPrint, count: area.animals.length },
+    { id: "sanidad", label: "Sanidad", icon: Stethoscope },
+    { id: "farmacia", label: "Farmacia", icon: Pill },
   ];
 
   const sidebarSummary = (
@@ -84,7 +88,7 @@ export default function RecriaVetPanel({ currentUser, onSwitchUser, areaSelector
         panelTitle="Panel Veterinario"
         userName={currentUser.nombre}
         navItems={navItems}
-        bottomItemIds={["listos", "animales"]}
+        bottomItemIds={["listos", "animales", "sanidad"]}
         activeId={section}
         onSelect={select}
         onSwitchUser={onSwitchUser}
@@ -106,6 +110,19 @@ export default function RecriaVetPanel({ currentUser, onSwitchUser, areaSelector
               ) : null}
               <ReadyToAdmitList ready={area.ready} loading={area.loading} onAdmit={setAdmitting} />
             </section>
+          ) : section === "sanidad" ? (
+            <SanidadSection
+              animals={area.animals}
+              loading={area.loading}
+              error={area.error}
+              responsable={currentUser.email}
+              onMessage={setMessage}
+            />
+          ) : section === "farmacia" ? (
+            <VetPharmacyOrders
+              defaultArea="RECRIA"
+              user={{ email: currentUser.email, nombre: currentUser.nombre, rol: "VETERINARIO" }}
+            />
           ) : (
             <AnimalsSection
               animals={area.animals}

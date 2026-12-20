@@ -493,9 +493,71 @@ sequenceDiagram
 
 ### 8.6 Pendiente para E6
 
-La pestaña de farmacia de Recría (pedidos y stock con `RECRIA` como área) no está: es la entrega E6.
+Sanidad y farmacia de Recría quedaron para la entrega E6 (sección 9).
 
-## 9. Cómo se verificó
+## 9. Entrega E6: Sanidad, stock y pedidos de Recría
+
+Cierra la feature: el vet de recría ahora pide medicamentos a la farmacia, tiene stock propio y registra tratamientos. El operario no cambia: sigue sin acciones de farmacia ni de sanidad (solo el vet).
+
+### 9.1 Qué se agregó
+
+| Parte | Qué hace |
+|---|---|
+| `RECRIA` en farmacia | Es un área más de `AREAS` (etiqueta "Recría"). Pedidos, stock por área, consumo y ajuste ya se indexan por área, así que no hubo que tocar reglas. "Stock por área" del encargado la muestra sola. |
+| Sección "Farmacia" del panel | Reusa `VetPharmacyOrders` (API pública del módulo `farmacia`) con `defaultArea="RECRIA"`. |
+| `orderAreasFor(area)` (dominio de `farmacia`) | Decide para qué áreas puede pedir cada panel (R-10): su propia área más Tambo 1, Tambo 2 y Feedlot, que no tienen módulo. Así ningún panel pide en nombre de otra área productiva: el panel de Recría ofrece Recría, Tambo 1, Tambo 2 y Feedlot, y lo mismo vale para Preparto y Guachera. |
+| Sección "Sanidad" del panel | Lista de animales de recría; al elegir uno, se registra un tratamiento (medicamento, dosis, vía, frecuencia, motivo, observaciones) o se aplica un protocolo, y se ve su historial clínico de recría. |
+
+Datos guardados: `farmacia` no necesita migración, porque el stock por área es una lista de entradas `{area, producto, cantidad}` y una entrada de `RECRIA` aparece recién con la primera recepción. Un test carga datos viejos sin ninguna entrada de recría y completa un pedido hasta el stock.
+
+### 9.2 Un pedido de Recría a Farmacia, de punta a punta
+
+```mermaid
+sequenceDiagram
+    participant V as Vet de recría
+    participant F as farmacia (pedidos)
+    participant E as Encargado de farmacia
+    participant S as Stock de Recría
+    V->>F: crear pedido (área RECRIA)
+    F-->>V: PED-xxxx pendiente
+    E->>F: iniciar preparación
+    E->>F: marcar listo con cantidades entregadas
+    E->>F: marcar retirado
+    F->>S: recepción de lo entregado en RECRIA
+    V->>S: registrar consumo (tratamiento)
+    S-->>V: stock de Recría descontado
+```
+
+### 9.3 Cómo se etiquetan los registros clínicos por área
+
+```mermaid
+flowchart LR
+    G[Guachera registra tratamiento] -->|area GUACHERA| ST[(useClinicalLocalStore)]
+    R[Recría registra tratamiento] -->|area RECRIA| ST
+    L[Registros viejos sin area] -->|cuentan como GUACHERA| ST
+    ST -->|getClinica id GUACHERA| GV[Vistas de guachera]
+    ST -->|getClinica id RECRIA| RV[Historial de recría]
+```
+
+- El registro de tratamiento tiene un campo opcional `area`. Si falta (datos guardados antes de E6), cuenta como `GUACHERA`: no hace falta reescribir nada.
+- `getClinica(id)` filtra por área (por defecto Guachera), de modo que un ternero que pasó a recría conserva su historial de guachera aparte y las vistas de guachera nunca muestran lo de recría.
+- Las funciones puras viven en `app/data/clinicalAreas.ts` y las usa el store compartido `hooks/useClinicalLocalStore`.
+- Aplicar un protocolo crea un registro por fármaco, con fecha de fin según la duración, etiquetado `RECRIA`.
+
+### 9.4 Alcance de sanidad
+
+Se reusó el store y los protocolos de guachera. No se reusaron `ClinicalEventModal` ni `HistorialClinico`: son de 1.100 líneas cada uno y están atados al modelo de ternero de guachera (etapas, vacunas, evaluaciones). Quedó un subconjunto limpio: tratamientos manuales, protocolos aplicados e historial por animal. Los protocolos se siguen editando en la sección "Clínica" de guachera.
+
+### 9.5 Verificación de E6
+
+| Chequeo | Resultado |
+|---|---|
+| Tests de dominio y adaptador del cliente | Nuevos: pedido de `RECRIA` de punta a punta, etiquetas de área, datos viejos sin `RECRIA`, filtro por área y armado de tratamientos |
+| Build del cliente | OK |
+| Tests del cliente tras E6 | 89/89 (incluye `orderAreasFor`, escrito RED primero) |
+| Prueba en el navegador (E6) | 20/20: la vet de recría pide Florfenicol con destino Recría (opciones: Recría, Tambo 1, Tambo 2, Feedlot); la farmacia lo ve con su área, lo prepara, lo entrega y lo marca retirado → 2 unidades en el stock de Recría; "Stock por área" muestra Recría; en Sanidad se registra un tratamiento a CAR-A0010, aparece en "Historial clínico en Recría" y queda guardado con `area: RECRIA`; mobile sin desborde; sin errores de página. |
+
+## 10. Cómo se verificó
 
 | Chequeo | Resultado |
 |---|---|
@@ -508,13 +570,19 @@ La pestaña de farmacia de Recría (pedidos y stock con `RECRIA` como área) no 
 
 No verificado: las migraciones V5 y V6 contra un PostgreSQL real (los tests usan H2).
 
-## 10. Lo que sigue
+## 11. Lo que sigue
 
 | Entrega | Contenido |
 |---|---|
 | E4 | **Hecha**: Recría en el server (sección 7). |
 | E5 | **Hecha**: módulo `recria` en el cliente (sección 8). |
-| E6 | Sanidad de recría (tratamientos con área), stock propio y pedidos a farmacia (`RECRIA` como área de farmacia). |
+| E6 | **Hecha**: sanidad, stock y pedidos de Recría (sección 9). La feature 020 está completa. |
+
+Pendientes de seguimiento:
+
+- Sanidad de recría reusa el store de guachera pero no su modal clínico ni su historial completo (vacunas, evaluaciones, comportamiento). Si recría los necesita, hay que extraer esas piezas a un lugar compartido.
+- El historial clínico y los pedidos de farmacia siguen en `localStorage` (farmacia queda local a propósito, para el back más adelante).
+- Las rutas y la autenticación por rol de sanidad de recría no existen en el server: hoy es solo del cliente.
 
 Pendientes menores:
 
