@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { usePharmacy } from "../hooks/PharmacyProvider";
 import { AREA_LABELS, AREAS, MOVEMENT_TYPE_LABELS, type Area, type MovementType, type StockMovement } from "../domain/types";
 import { formatDateTime } from "../utils/format";
-import { EmptyState, inputClass, SearchInput } from "./common";
+import { EmptyState, compactInputClass, SearchInput } from "./common";
 
 const TYPES: MovementType[] = ["INGRESO", "EGRESO_PEDIDO", "AJUSTE"];
 
@@ -39,7 +39,7 @@ export default function MovementsSection() {
     <div className="space-y-4 max-w-6xl">
       <div className="flex flex-wrap gap-2">
         <SearchInput value={query} onChange={setQuery} placeholder="Buscar producto o usuario" />
-        <select aria-label="Filtrar por tipo" className={`${inputClass} w-auto`} value={type} onChange={(e) => setType(e.target.value as MovementType | "")}>
+        <select aria-label="Filtrar por tipo" className={`${compactInputClass}`} value={type} onChange={(e) => setType(e.target.value as MovementType | "")}>
           <option value="">Todos los tipos</option>
           {TYPES.map((t) => (
             <option key={t} value={t}>
@@ -47,7 +47,7 @@ export default function MovementsSection() {
             </option>
           ))}
         </select>
-        <select aria-label="Filtrar por área" className={`${inputClass} w-auto`} value={area} onChange={(e) => setArea(e.target.value as Area | "")}>
+        <select aria-label="Filtrar por área" className={`${compactInputClass}`} value={area} onChange={(e) => setArea(e.target.value as Area | "")}>
           <option value="">Todas las áreas</option>
           {AREAS.map((a) => (
             <option key={a} value={a}>

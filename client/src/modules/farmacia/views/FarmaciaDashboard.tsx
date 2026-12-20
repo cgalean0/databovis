@@ -18,6 +18,7 @@ import ProductsSection from "../components/ProductsSection";
 import IntakesSection from "../components/IntakesSection";
 import MovementsSection from "../components/MovementsSection";
 import ShortagesSection from "../components/ShortagesSection";
+import OrdersSection from "../components/OrdersSection";
 import ShortageDocView from "./ShortageDocView";
 import type { ShortageDoc } from "../domain/types";
 
@@ -99,6 +100,8 @@ function FarmaciaDashboardContent({ currentUser, onSwitchRole }: FarmaciaDashboa
     content = <p className="text-sm text-muted-foreground">Cargando…</p>;
   } else if (section === "resumen") {
     content = <PharmacySummary state={state} onNavigate={setSection} />;
+  } else if (section === "pedidos") {
+    content = <OrdersSection />;
   } else if (section === "productos") {
     content = <ProductsSection />;
   } else if (section === "ingresos") {
@@ -107,8 +110,6 @@ function FarmaciaDashboardContent({ currentUser, onSwitchRole }: FarmaciaDashboa
     content = <ShortagesSection onOpenDoc={setOpenDoc} />;
   } else if (section === "movimientos") {
     content = <MovementsSection />;
-  } else {
-    content = <p className="text-sm text-muted-foreground">Sección en construcción.</p>;
   }
 
   if (openDoc) return <ShortageDocView doc={openDoc} onBack={() => setOpenDoc(null)} />;

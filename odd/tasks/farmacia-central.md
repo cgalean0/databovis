@@ -16,10 +16,10 @@ Delivery: ask-on-risk. Test runner: `cd client && node --test src/modules/farmac
 |---|---|---|---|---|
 | T1 Domain types + rules + tests (U1) | S1-S5 | inline | done (RED: module missing → GREEN 26/26) | 9aefcaeb |
 | T2 Port, localStorage adapter, seed, provider, role/view (U2) | S3, S6 | inline | done (adapter tests 5/5, build OK, strict tsc OK) | aca50c38 |
-| T3 Back-office products/intake/adjust/movements (U3) | S1-S3, S6 | inline | done (strict tsc + build OK; manual check pending at close) | 3e7b63fb |
-| T4 Shortage doc PDF+CSV (U4) | S4, S6 | inline | done (CSV tests in T1; strict tsc + build OK; manual print check pending) | cfee6c48 |
-| T5 Vet cart + my orders (U5) | S2, S5, S6 | inline | done (strict tsc module OK, no new errors in VetDashboard; build OK) | U5 commit |
-| T6 Pharmacy order inbox (U6) | S2, S5, S6 | inline | pending | — |
+| T3 Back-office products/intake/adjust/movements (U3) | S1-S3, S6 | inline | done (strict tsc + build OK; E2E covered) | 3e7b63fb |
+| T4 Shortage doc PDF+CSV (U4) | S4, S6 | inline | done (CSV tests in T1; strict tsc + build OK; doc view E2E; browser print dialog not automatable) | cfee6c48 |
+| T5 Vet cart + my orders (U5) | S2, S5, S6 | inline | done (strict tsc module OK, no new errors in VetDashboard; build OK) | 75c7b2f7 |
+| T6 Pharmacy order inbox (U6) + visual fixes from E2E | S2, S5, S6 | inline | done (E2E 15/15 headless Chrome, desktop/tablet/mobile) | U6 commit |
 
 Route evidence: sequential dependent units on shared domain → no parallel-writer reason; all inline.
 
@@ -29,3 +29,6 @@ Route evidence: sequential dependent units on shared domain → no parallel-writ
 - L3 Known pre-existing failure on base: `src/utils/mobileTratamientos.test.ts` imports missing export `countTimelineEvents` (018 PR 2 incomplete). Not in scope.
 - L4 T1 committed 9aefcaeb; RDD assess medium/under_budget (pending boundary 9aedf9cd).
 - L5 Type check: repo has no tsc; strict tsc run from scratchpad over src/modules/farmacia (typescript in scratch dir, React types from pnpm store). Clean for T2.
+- L6 E2E (headless Chrome via puppeteer-core in scratchpad, vite preview): 15/15 PASS covering AC-01, AC-02, AC-03, AC-06 (doc view), AC-07, AC-08 (partial 4 requested -> 3 delivered, stock 18 -> 15), AC-10, vet cancel, tablet no overflow. Console only shows /api 404/500 (no backend running; pre-existing app calls).
+- L7 Visual fixes found by screenshots: mobile dialog grid overflow, tablet product actions icon-only, role switcher horizontal scroll on narrow screens, cart line stacking, compact filter selects. RoleSwitcher change touches shared component (visual only).
+- L8 Not verified: actual browser print-to-PDF dialog and CSV file download click (CSV content unit-tested).

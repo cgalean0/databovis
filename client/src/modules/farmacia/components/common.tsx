@@ -9,10 +9,14 @@ import {
   DialogTitle,
 } from "../../../app/components/ui/dialog";
 import { errorMessage } from "../hooks/PharmacyProvider";
-import { ORDER_STATUS_LABELS, type OrderStatus } from "../domain/types";
+import { ORDER_STATUS_LABELS, type Order, type OrderStatus } from "../domain/types";
+import { formatDateTime } from "../utils/format";
 
 export const inputClass =
   "w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 disabled:opacity-60";
+
+/** Same look as inputClass but sized to its content (filters in toolbars). */
+export const compactInputClass = inputClass.replace("w-full ", "w-auto ");
 
 export const primaryButtonClass =
   "tap-target inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-colors";
@@ -132,12 +136,12 @@ export function FormDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className={`max-h-[90vh] overflow-y-auto w-[calc(100%-2rem)] bg-card border-border rounded-2xl p-5 ${
+        className={`max-h-[90vh] overflow-y-auto overflow-x-hidden grid-cols-[minmax(0,1fr)] w-[calc(100%-2rem)] bg-card border-border rounded-2xl p-5 ${
           wide ? "max-w-2xl sm:max-w-2xl" : "max-w-md sm:max-w-md"
         }`}
       >
         <form
-          className="space-y-4"
+          className="min-w-0 space-y-4"
           onSubmit={(e) => {
             e.preventDefault();
             onSubmit();
@@ -166,4 +170,21 @@ export function FormDialog({
 /** Parses an integer form value; returns NaN for empty or non-integer input so domain rules reject it. */
 export function parseIntInput(value: string): number {
   return /^\s*-?\d+\s*$/.test(value) ? Number(value) : Number.NaN;
+}
+
+export function OrderTimeline({ order }: { order: Order }) {
+  return (
+    <ol className="space-y-1.5 border-l-2 border-border pl-3">
+      {order.events.map((event) => (
+        <li key={event.id} className="text-xs">
+          <span className="font-semibold text-foreground">{ORDER_STATUS_LABELS[event.to]}</span>
+          <span className="text-muted-foreground">
+            {" "}
+            · {event.actor.name} · {formatDateTime(event.at)}
+          </span>
+          {event.note && <p className="text-muted-foreground">{event.note}</p>}
+        </li>
+      ))}
+    </ol>
+  );
 }

@@ -6,7 +6,6 @@ import { pharmacyRepository } from "../repository";
 import {
   AREA_LABELS,
   AREAS,
-  ORDER_STATUS_LABELS,
   presentationLabel,
   type Area,
   type Order,
@@ -20,6 +19,7 @@ import {
   FormDialog,
   inputClass,
   OrderStatusBadge,
+  OrderTimeline,
   primaryButtonClass,
   SearchInput,
   useSubmit,
@@ -189,10 +189,13 @@ function NewOrder({ onSent }: { onSent: () => void }) {
             onClick={() => setCartOpen(true)}
             className="tap-target flex w-full items-center justify-between rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground shadow-lg"
           >
-            <span className="flex items-center gap-2">
-              <ShoppingCart size={18} /> Carrito · {cartLines.length} productos ({units} u.)
+            <span className="flex min-w-0 items-center gap-2">
+              <ShoppingCart size={18} className="shrink-0" />
+              <span className="truncate">
+                {cartLines.length} {cartLines.length === 1 ? "producto" : "productos"} · {units} u.
+              </span>
             </span>
-            <span>Ver y enviar</span>
+            <span className="shrink-0 whitespace-nowrap">Ver y enviar</span>
           </button>
         </div>
       )}
@@ -219,13 +222,18 @@ function QtyStepper({ name, value, onChange }: { name: string; value: number; on
     "tap-target grid size-9 place-items-center rounded-lg border border-border bg-background text-foreground hover:bg-muted disabled:opacity-40";
   if (value === 0) {
     return (
-      <button type="button" aria-label={`Agregar ${name}`} className={`${button} w-auto px-3 gap-1 flex`} onClick={() => onChange(1)}>
-        <Plus size={15} /> <span className="text-xs font-semibold">Agregar</span>
+      <button
+        type="button"
+        aria-label={`Agregar ${name}`}
+        className="tap-target inline-flex h-9 shrink-0 items-center gap-1 rounded-lg border border-border bg-background px-3 text-xs font-semibold text-foreground hover:bg-muted"
+        onClick={() => onChange(1)}
+      >
+        <Plus size={15} /> Agregar
       </button>
     );
   }
   return (
-    <div className="flex items-center gap-1.5" role="group" aria-label={`Cantidad de ${name}`}>
+    <div className="flex shrink-0 items-center gap-1.5" role="group" aria-label={`Cantidad de ${name}`}>
       <button type="button" aria-label={`Quitar uno de ${name}`} className={button} onClick={() => onChange(value - 1)}>
         <Minus size={15} />
       </button>
@@ -280,9 +288,9 @@ function CartBody({
       ) : (
         <ul className="divide-y divide-border rounded-lg border border-border">
           {lines.map(({ product, quantity }) => (
-            <li key={product.id} className="flex items-center gap-2 px-3 py-2">
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium text-foreground">{product.name}</p>
+            <li key={product.id} className="flex flex-wrap items-center justify-end gap-2 px-3 py-2">
+              <div className="min-w-0 basis-full">
+                <p className="text-sm font-medium text-foreground">{product.name}</p>
                 <p className="text-[11px] text-muted-foreground">{presentationLabel(product)}</p>
               </div>
               <QtyStepper name={product.name} value={quantity} onChange={(qty) => onQty(product.id, qty)} />
@@ -396,22 +404,5 @@ function OrderCard({ order }: { order: Order }) {
       {showHistory && <OrderTimeline order={order} />}
       <ErrorText message={error} />
     </li>
-  );
-}
-
-export function OrderTimeline({ order }: { order: Order }) {
-  return (
-    <ol className="space-y-1.5 border-l-2 border-border pl-3">
-      {order.events.map((event) => (
-        <li key={event.id} className="text-xs">
-          <span className="font-semibold text-foreground">{ORDER_STATUS_LABELS[event.to]}</span>
-          <span className="text-muted-foreground">
-            {" "}
-            · {event.actor.name} · {formatDateTime(event.at)}
-          </span>
-          {event.note && <p className="text-muted-foreground">{event.note}</p>}
-        </li>
-      ))}
-    </ol>
   );
 }

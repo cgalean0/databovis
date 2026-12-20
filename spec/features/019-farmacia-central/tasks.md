@@ -16,19 +16,19 @@
 
 ## 3. Frontend
 
-- [ ] U1 — Dominio: tipos, reglas de productos, movimientos, ingresos, pedidos, faltantes y CSV.
-- [ ] U2 — Puerto `PharmacyRepository`, adaptador `localStorage`, seed, provider, rol `ENCARGADO_FARMACIA` y vista `farmacia-dashboard`.
-- [ ] U3 — Back-office: productos (alta, edición, activar), ingreso de compras, ajustes, movimientos.
-- [ ] U4 — Documento de faltantes: armado, registro, PDF imprimible y CSV.
-- [ ] U5 — Vet: catálogo, carrito con área destino, mis pedidos, cancelar.
-- [ ] U6 — Farmacia: bandeja de pedidos, preparar, entrega parcial, listo, retirado, rechazar.
+- [x] U1 — Dominio: tipos, reglas de productos, movimientos, ingresos, pedidos, faltantes y CSV.
+- [x] U2 — Puerto `PharmacyRepository`, adaptador `localStorage`, seed, provider, rol `ENCARGADO_FARMACIA` y vista `farmacia-dashboard`.
+- [x] U3 — Back-office: productos (alta, edición, activar), ingreso de compras, ajustes, movimientos.
+- [x] U4 — Documento de faltantes: armado, registro, PDF imprimible y CSV.
+- [x] U5 — Vet: catálogo, carrito con área destino, mis pedidos, cancelar.
+- [x] U6 — Farmacia: bandeja de pedidos, preparar, entrega parcial, listo, retirado, rechazar.
 
 ## 4. Tests
 
-- [ ] Reglas R-01..R-19 cubiertas con `node --test`.
-- [ ] Recorrido manual AC-01..AC-12 en mobile, tablet y desktop.
+- [x] Reglas R-01..R-19 cubiertas con `node --test` (31 tests: dominio, CSV, adaptador y seed).
+- [x] Recorrido E2E en Chrome headless (mobile, tablet y desktop): 15/15. Falta probar a mano el diálogo de impresión a PDF y la descarga del CSV.
 
 ## 5. Cierre
 
-- [ ] `pnpm build` OK.
-- [ ] Spec en estado `implementada`.
+- [x] `pnpm build` OK.
+- [x] Spec en estado `implementada`.

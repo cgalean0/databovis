@@ -17,6 +17,7 @@ import {
   Field,
   FormDialog,
   inputClass,
+  compactInputClass,
   parseIntInput,
   primaryButtonClass,
   SearchInput,
@@ -66,7 +67,7 @@ export default function ProductsSection() {
           aria-label="Filtrar por categoría"
           value={category}
           onChange={(e) => setCategory(e.target.value as ProductCategory | "")}
-          className={`${inputClass} w-auto`}
+          className={`${compactInputClass}`}
         >
           <option value="">Todas las categorías</option>
           {PRODUCT_CATEGORIES.map((c) => (
@@ -105,7 +106,7 @@ export default function ProductsSection() {
               <tbody className="divide-y divide-border">
                 {products.map((p) => (
                   <tr key={p.id} className={p.active ? "" : "opacity-55"}>
-                    <td className="px-4 py-2.5 font-mono text-xs text-muted-foreground">{p.code}</td>
+                    <td className="px-4 py-2.5 font-mono text-xs text-muted-foreground whitespace-nowrap">{p.code}</td>
                     <td className="px-4 py-2.5">
                       <p className="font-medium text-foreground">{p.name}</p>
                       <p className="text-xs text-muted-foreground">
@@ -188,16 +189,18 @@ function RowActions({
 }) {
   const iconButton =
     "tap-target inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-foreground hover:bg-muted disabled:opacity-50";
+  // Mobile cards and wide desktop show labels; the tablet table shows icons only.
+  const labelClass = "md:hidden xl:inline";
   return (
-    <div className="flex flex-wrap justify-end gap-1">
-      <button type="button" className={iconButton} onClick={onEdit}>
-        <Pencil size={14} /> Editar
+    <div className="flex justify-end gap-1">
+      <button type="button" className={iconButton} onClick={onEdit} aria-label={`Editar ${product.name}`} title="Editar">
+        <Pencil size={14} /> <span className={labelClass}>Editar</span>
       </button>
-      <button type="button" className={iconButton} onClick={onAdjust} disabled={!product.active}>
-        <SlidersHorizontal size={14} /> Ajustar
+      <button type="button" className={iconButton} onClick={onAdjust} disabled={!product.active} aria-label={`Ajustar stock de ${product.name}`} title="Ajustar stock">
+        <SlidersHorizontal size={14} /> <span className={labelClass}>Ajustar</span>
       </button>
-      <button type="button" className={iconButton} onClick={onToggle} disabled={busy}>
-        <Power size={14} /> {product.active ? "Desactivar" : "Activar"}
+      <button type="button" className={iconButton} onClick={onToggle} disabled={busy} aria-label={`${product.active ? "Desactivar" : "Activar"} ${product.name}`} title={product.active ? "Desactivar" : "Activar"}>
+        <Power size={14} /> <span className={labelClass}>{product.active ? "Desactivar" : "Activar"}</span>
       </button>
     </div>
   );

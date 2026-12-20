@@ -18,7 +18,7 @@ export default function RoleSwitcher({ active, onChange }: RoleSwitcherProps) {
       aria-label="Cambiar de rol"
       className="flex-shrink-0 bg-[#1A3010] border-b border-white/10"
     >
-      <div className="mx-auto flex max-w-5xl items-center gap-1 px-3 py-1.5">
+      <div className="mx-auto flex max-w-5xl items-center gap-1 overflow-x-auto px-3 py-1.5">
         <span className="mr-2 font-mono text-[11px] uppercase tracking-widest text-white/35">
           Vista
         </span>
@@ -28,7 +28,7 @@ export default function RoleSwitcher({ active, onChange }: RoleSwitcherProps) {
             type="button"
             onClick={() => onChange(id)}
             aria-current={active === id ? "page" : undefined}
-            className={`tap-target rounded-md px-3 py-1.5 text-xs font-semibold transition-all ${
+            className={`tap-target shrink-0 whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-semibold transition-all ${
               active === id
                 ? "bg-white/15 text-white shadow-sm"
                 : "text-white/55 hover:bg-white/5 hover:text-white/85"

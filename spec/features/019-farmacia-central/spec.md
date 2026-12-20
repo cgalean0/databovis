@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Estado | `en curso` |
+| Estado | `implementada` |
 | Depende de | `feature/mobileUI` (navegación mobile del vet, tiers responsive de 017) |
 | Bloquea | Stock propio por área (entrega siguiente) |
 | Requisitos | Auditoría de medicamentos (RNF-02), responsive (RNF-01) |
