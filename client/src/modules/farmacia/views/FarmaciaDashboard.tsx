@@ -6,6 +6,7 @@ import {
   LayoutDashboard,
   PackagePlus,
   Pill,
+  Scale,
   ShieldCheck,
   Warehouse,
 } from "lucide-react";
@@ -21,10 +22,12 @@ import MovementsSection from "../components/MovementsSection";
 import ShortagesSection from "../components/ShortagesSection";
 import OrdersSection from "../components/OrdersSection";
 import AreaStocksSection from "../components/AreaStocksSection";
+import BalancesSection from "../components/BalancesSection";
+import BalanceReportView from "./BalanceReportView";
 import ShortageDocView from "./ShortageDocView";
-import type { ShortageDoc } from "../domain/types";
+import type { Balance, ShortageDoc } from "../domain/types";
 
-export type FarmaciaSection = "resumen" | "productos" | "ingresos" | "pedidos" | "faltantes" | "movimientos" | "areas";
+export type FarmaciaSection = "resumen" | "productos" | "ingresos" | "pedidos" | "faltantes" | "movimientos" | "areas" | "balance";
 
 const SECTIONS: { id: FarmaciaSection; label: string; icon: typeof Pill }[] = [
   { id: "resumen", label: "Resumen", icon: LayoutDashboard },
@@ -34,6 +37,7 @@ const SECTIONS: { id: FarmaciaSection; label: string; icon: typeof Pill }[] = [
   { id: "faltantes", label: "Faltantes", icon: FileWarning },
   { id: "movimientos", label: "Movimientos", icon: ArrowLeftRight },
   { id: "areas", label: "Stock por área", icon: Warehouse },
+  { id: "balance", label: "Balance", icon: Scale },
 ];
 
 interface FarmaciaDashboardProps {
@@ -52,6 +56,7 @@ export default function FarmaciaDashboard({ currentUser, onSwitchRole }: Farmaci
 function FarmaciaDashboardContent({ currentUser, onSwitchRole }: FarmaciaDashboardProps) {
   const [section, setSection] = useState<FarmaciaSection>("resumen");
   const [openDoc, setOpenDoc] = useState<ShortageDoc | null>(null);
+  const [openReport, setOpenReport] = useState<Balance | null>(null);
   const { state, loadError } = usePharmacy();
 
   const counts: Partial<Record<FarmaciaSection, number>> = state
@@ -115,8 +120,11 @@ function FarmaciaDashboardContent({ currentUser, onSwitchRole }: FarmaciaDashboa
     content = <MovementsSection />;
   } else if (section === "areas") {
     content = <AreaStocksSection />;
+  } else if (section === "balance") {
+    content = <BalancesSection onOpenReport={setOpenReport} />;
   }
 
+  if (openReport) return <BalanceReportView balance={openReport} onBack={() => setOpenReport(null)} />;
   if (openDoc) return <ShortageDocView doc={openDoc} onBack={() => setOpenDoc(null)} />;
 
   return (

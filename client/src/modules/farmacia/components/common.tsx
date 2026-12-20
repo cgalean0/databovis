@@ -51,6 +51,11 @@ interface FieldErrorState {
 /** Error of the enclosing FormDialog, so fields can render it inline. */
 const FieldErrorContext = createContext<FieldErrorState>({ field: null, message: null });
 
+/** Makes a form error available to Field / FieldErrorSlot outside FormDialog. */
+export function FieldErrorProvider({ field, message, children }: FieldErrorState & { children: ReactNode }) {
+  return <FieldErrorContext.Provider value={{ field, message }}>{children}</FieldErrorContext.Provider>;
+}
+
 /**
  * Renders the form error inline when it belongs to `name` and moves focus to
  * `focusId` (the control) or to the message itself.

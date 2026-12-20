@@ -27,8 +27,8 @@ Delivery: ask-on-risk. Test runner: `cd client && node --test src/modules/farmac
 | T7 Area stock domain: receive on pickup, consumption, adjust, migration (U7) | S7 | inline | done (RED: missing exports + migration TypeError; GREEN 42/42) | 50570f26 |
 | T8 Vet area view: Stock / Pedir (fixed area) / Pedidos (U8) | S7, S8, S6 | inline | done (E2E 31/31: AC-13..AC-15) | 94e7b09f |
 | T9 Pharmacy read-only area stock section (U9) | S9, S6 | inline | done (E2E AC-16) | 94e7b09f |
-| T10 Balance domain: open, counts, close with adjustments, period summary, CSV, migration (U10) | S10 | inline | done (RED: missing module + migration; caught cursor bug; GREEN 50/50) | U10 commit |
-| T11 Balance UI: section, count sheet, printable report (U11) | S10, S6 | inline | pending | — |
+| T10 Balance domain: open, counts, close with adjustments, period summary, CSV, migration (U10) | S10 | inline | done (RED: missing module + migration; caught cursor bug; GREEN 50/50) | 19896db4 |
+| T11 Balance UI: section, count sheet, printable report (U11) | S10, S6 | inline | done (E2E 41/41: AC-18..AC-21, mobile) | U11 commit |
 
 Route evidence: sequential dependent units on shared domain → no parallel-writer reason; all inline.
 
@@ -47,3 +47,4 @@ Route evidence: sequential dependent units on shared domain → no parallel-writ
 - L12 (2026-12-20) RDD: assess high_risk; user granted review (lenses risk, reliability) over 9cec709e..94e7b09f; approved and acknowledged, lineage review-e5b234f441461a6c. Non-blocking advisories: cart resets on area switch (by design, key={area}); adjustAreaStock role check untested; nav label rename; noValidate on shared FormDialog; R1-001 at VetPharmacyOrders.tsx:410 (cancel confirm).
 - L13 (2026-12-20) User: "El registro de ingreso de compra se encuentra roto, el campo de elegir el nombre del producto que ingreso y la cantida". Reproduced in Chrome: product select 30px wide, qty 653px — `w-24` lost against `w-full` from inputClass. Fix: sizedInputClass (no width) for intake and shortage qty inputs; intake row stacks on mobile. E2E 32/32 with new width check.
 - L14 (2026-12-20) User: "También pongamos la opcion de realizar balance, de tal manera que todos los meses a fin de mes o cuando sea se pueda realizar un balance de los productos". Decision: "Conteo + reporte (Recommended)".
+- L15 (2026-12-20) T10 19896db4: RED (missing module, migration) → GREEN; the test caught a period-cursor bug (next balance counted the previous balance adjustments). T11: balance section with count sheet (partial save, only-pending filter, inline count errors), close confirm with differences, discard, printable report + CSV. Initial stock of a new product (INITIAL_STOCK_REASON) now counts as opening, not adjustment (RED 2 → GREEN 50/50). Evidence: strict tsc clean, build OK, E2E 41/41 incl. reload persistence, close blocked with uncounted, stock = count, mobile 390 no overflow. Not verified: real print dialog / CSV click. Assumption: balance covers central pharmacy only (not area stocks).

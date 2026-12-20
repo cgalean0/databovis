@@ -135,6 +135,9 @@ function replaceOrder(state: PharmacyState, order: Order): PharmacyState {
 }
 
 /** Applies a signed delta to a product and returns the movement that records it. */
+/** Reason of the adjustment that loads a new product's stock; balances treat it as opening stock. */
+export const INITIAL_STOCK_REASON = "Stock inicial";
+
 export function applyDelta(
   state: PharmacyState,
   product: Product,
@@ -189,7 +192,7 @@ export function createProduct(
     counters: { ...state.counters, product: counter },
   };
   if (initialStock > 0) {
-    next = applyDelta(next, product, initialStock, { type: "AJUSTE", reason: "Stock inicial", actor }, ctx).state;
+    next = applyDelta(next, product, initialStock, { type: "AJUSTE", reason: INITIAL_STOCK_REASON, actor }, ctx).state;
   }
   return { state: next, value: findProduct(next, product.id) };
 }

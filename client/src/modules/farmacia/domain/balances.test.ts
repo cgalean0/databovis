@@ -144,15 +144,15 @@ describe("balance", () => {
 
     const [florLine, flunLine] = value.lines;
     assert.deepEqual(florLine.summary, {
-      opening: 0,
+      opening: 10, // the product's initial stock counts as opening, not as an adjustment
       intakes: 5,
       orders: 3,
-      adjustments: 9, // initial stock 10, then -1 broken bottle
+      adjustments: -1, // broken bottle
       system: 11,
       counted: 9,
       difference: -2,
     });
-    assert.deepEqual(flunLine.summary, { opening: 0, intakes: 0, orders: 0, adjustments: 4, system: 4, counted: 4, difference: 0 });
+    assert.deepEqual(flunLine.summary, { opening: 4, intakes: 0, orders: 0, adjustments: 0, system: 4, counted: 4, difference: 0 });
     assert.equal(openBalanceOf(closed), undefined);
   });
 
@@ -227,7 +227,7 @@ describe("balance", () => {
     const { value } = closeBalance(counted, opened.value.id, PHARMACIST, ctx());
     const csv = balanceToCsv(value);
     assert.ok(csv.startsWith("\uFEFFCódigo;Producto;Presentación;Stock inicial;Ingresos;Egresos;Ajustes;Stock sistema;Contado;Diferencia\r\n"));
-    assert.ok(csv.includes("MED-0001;Florfenicol 30%;Frasco 100 ml;0;5;3;9;11;9;-2\r\n"));
-    assert.ok(csv.endsWith("MED-0002;Flunixin;Frasco 100 ml;0;0;0;4;4;4;0\r\n"));
+    assert.ok(csv.includes("MED-0001;Florfenicol 30%;Frasco 100 ml;10;5;3;-1;11;9;-2\r\n"));
+    assert.ok(csv.endsWith("MED-0002;Flunixin;Frasco 100 ml;4;0;0;0;4;4;0\r\n"));
   });
 });

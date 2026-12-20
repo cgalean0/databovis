@@ -3,6 +3,7 @@ import {
   applyDelta,
   findProduct,
   formatNumber,
+  INITIAL_STOCK_REASON,
   PharmacyError,
   requireRole,
   type CommandContext,
@@ -97,7 +98,8 @@ function summarize(period: StockMovement[], productId: string, system: number, c
   let orders = 0;
   let adjustments = 0;
   for (const m of period) {
-    if (m.productId !== productId) continue;
+    // A new product's initial stock is part of the opening figure, not an adjustment.
+    if (m.productId !== productId || (m.type === "AJUSTE" && m.reason === INITIAL_STOCK_REASON)) continue;
     if (m.type === "INGRESO") intakes += m.quantity;
     else if (m.type === "EGRESO_PEDIDO") orders -= m.quantity;
     else adjustments += m.quantity;
