@@ -1,0 +1,29 @@
+# Farmacia central (feature 019)
+Objective: frontend-only pharmacy MVP (back-office + vet orders). Branch: `feature/019-farmacia-central` (from `feature/mobileUI`, user rebases later).
+Delivery: ask-on-risk. Test runner: `cd client && node --test src/modules/farmacia/domain/*.test.ts`; build `pnpm build`. Formal rules R-01..R-19 and AC-01..AC-12: `spec/features/019-farmacia-central/spec.md`.
+
+## Specs
+- S1 Central pharmacy stock: "llevar el stock de qué y cuantos medicamentos tengo hoy en stock". Total per product, integer units by presentation ("Solo total por producto", "Por presentación con enteros"). No price ("la farmacia maneja solo cantidades"). Rules R-01..R-08.
+- S2 Audit: "mantener una auditoría sobre quien solicita los medicamentos, para que area (Guachera, Preparto, Tambo1, Tambo2, Feedlot), qué se llevo, etc." Rules R-07, R-14, AC-10.
+- S3 Pharmacy manager: "administrado por una persona encargada de esa area, quien será la encargada de recibir pedidos de compras externas, dar de alta productos y mantener todo el stock actualizado". Role ENCARGADO_FARMACIA in mock switcher, no login ("agregar el rol de ENCARGADO_FARMACIA mas no implementar aún el login"). Rules R-01..R-04, R-09.
+- S4 Shortage document: "Es solo ingreso, pero que permita generar un documento el cual solo detalle lo faltante para realizar un pedido, ya que ese pedido viaja a la oficina central". Format: "Ambos, el PDF y el CSV". Rules R-05, R-16..R-19.
+- S5 Vet orders as cart: "podes realizar pedidos a la farmacia central como si fuera un carrito de compras para que la farmacia se los prepare y ellos lo pasen a retirar". "El que pide los medicamentos siempre es un Veterinario"; "Se elije en cada pedido, un veterinario puede pedir para varias areas". Partial delivery: "Si, parcial". Rules R-10..R-15.
+- S6 Platforms and persistence: "tanto para desktop, tablet y mobile"; "Solo frontend con localStorage, es un MVP. Siempre dejando todo armado para luego conectarlo con el back".
+- Out of scope (deferred): per-area stock; lots/expiry; login; backend.
+
+## Tasks
+| ID | Specs | Route | Status | Commit |
+|---|---|---|---|---|
+| T1 Domain types + rules + tests (U1) | S1-S5 | inline | pending | — |
+| T2 Port, localStorage adapter, seed, provider, role/view (U2) | S3, S6 | inline | pending | — |
+| T3 Back-office products/intake/adjust/movements (U3) | S1-S3, S6 | inline | pending | — |
+| T4 Shortage doc PDF+CSV (U4) | S4, S6 | inline | pending | — |
+| T5 Vet cart + my orders (U5) | S2, S5, S6 | inline | pending | — |
+| T6 Pharmacy order inbox (U6) | S2, S5, S6 | inline | pending | — |
+
+Route evidence: sequential dependent units on shared domain → no parallel-writer reason; all inline.
+
+## Log
+- L1 (2026-12-20) User request: "Bien, lo primero es que necesito un módulo que se encargue del stock de la farmacia dentro del campo, es decir, llevar el stock de qué y cuantos medicamentos tengo hoy en stock. Además necesito mantener una auditoría sobre quien solicita los medicamentos, para que area (Guachera, Preparto, Tambo1, Tambo2, Feedlot), qué se llevo, etc. Todo esto finalmente debe estar administrado por una persona encargada de esa area, quien será la encargada de recibir pedidos de compras externas, dar de alta productos y mantener todo el stock actualizado. Luego ademas, es incluir en cada una de las demás areas una sección donde tengan anotado que medicamentos tienen en su propio stock y podes realizar pedidos a la farmacia central como si fuera un carrito de compras para que la farmacia se los prepare y ellos lo pasen a retirar."
+- L2 Decisions D-01..D-09 (see spec). First delivery = "back-office mas pedidos". Branch from feature/mobileUI: "Sacalo de feature/mobileUI yo luego acomodo tood".
+- L3 Known pre-existing failure on base: `src/utils/mobileTratamientos.test.ts` imports missing export `countTimelineEvents` (018 PR 2 incomplete). Not in scope.

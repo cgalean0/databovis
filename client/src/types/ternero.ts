@@ -1,6 +1,6 @@
 import type { PrePartoMedicacion } from "../app/data/clinicalTypes";
 
-export type Rol = "PARTERO" | "VETERINARIO" | "ADMIN";
+export type Rol = "PARTERO" | "VETERINARIO" | "ADMIN" | "ENCARGADO_FARMACIA";
 export type Sexo = "M" | "H";
 export type EstadoGeneral = "Estable" | "Deprimido" | "Crítico";
 export type ColorMucosas = "Rosado" | "Pálido" | "Cianótico" | "Ictérico";
