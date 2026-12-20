@@ -37,7 +37,7 @@ interface VetPharmacyOrdersProps {
 export default function VetPharmacyOrders({ user, defaultArea }: VetPharmacyOrdersProps) {
   return (
     <PharmacyProvider repository={pharmacyRepository} user={user}>
-      {user.areas.includes(defaultArea) ? (
+      {(user.areas as readonly string[]).includes(defaultArea) ? (
         <VetPharmacyOrdersContent defaultArea={defaultArea} areas={[defaultArea]} />
       ) : (
         <p role="alert" className="text-sm text-muted-foreground">

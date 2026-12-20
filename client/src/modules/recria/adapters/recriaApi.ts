@@ -1,7 +1,12 @@
 import { ApiRequestError, request, type CalfResponse, type DeathRequest } from "../../../api/calves.ts";
 import type {
+  Diet,
+  DietChange,
   ExitDestinationCode,
+  Pen,
+  PenMove,
   ReadyCalf,
+  Reading,
   RecriaCalf,
   Weighing,
 } from "../domain/types.ts";
@@ -14,8 +19,8 @@ export function listReadyToAdmit(): Promise<ReadyCalf[]> {
   return request<ReadyCalf[]>(`${BASE}/ready-to-admit`);
 }
 
-export function admitToRecria(id: string, performedBy: string): Promise<RecriaCalf> {
-  return request<RecriaCalf>(`${calf(id)}/admission`, post({ performedBy }));
+export function admitToRecria(id: string, penId: string, performedBy: string): Promise<RecriaCalf> {
+  return request<RecriaCalf>(`${calf(id)}/admission`, post({ penId, performedBy }));
 }
 
 export function listRecriaCalves(): Promise<RecriaCalf[]> {
@@ -46,6 +51,63 @@ export function exitRecria(
   performedBy: string,
 ): Promise<RecriaCalf> {
   return request<RecriaCalf>(`${calf(id)}/exit`, post({ destination, performedBy }));
+}
+
+const pen = (id: string) => `${BASE}/pens/${encodeURIComponent(id)}`;
+
+export function listPens(): Promise<Pen[]> {
+  return request<Pen[]>(`${BASE}/pens`);
+}
+
+export function listDiets(): Promise<Diet[]> {
+  return request<Diet[]>(`${BASE}/diets`);
+}
+
+export interface DietPayload {
+  name: string;
+  kgPerAnimalPerDay: number;
+  performedBy: string;
+}
+
+export function createDiet(payload: DietPayload): Promise<Diet> {
+  return request<Diet>(`${BASE}/diets`, post(payload));
+}
+
+export interface DietChangePayload {
+  dietId: string;
+  kgPerAnimalPerDay: number;
+  reason: string;
+  performedBy: string;
+}
+
+export function changePenDiet(penId: string, payload: DietChangePayload): Promise<Pen> {
+  return request<Pen>(`${pen(penId)}/diet`, { method: "PUT", body: JSON.stringify(payload) });
+}
+
+export function listDietChanges(penId: string): Promise<DietChange[]> {
+  return request<DietChange[]>(`${pen(penId)}/diet-changes`);
+}
+
+export interface ReadingPayload {
+  score: number;
+  note?: string;
+  performedBy: string;
+}
+
+export function registerReading(penId: string, payload: ReadingPayload): Promise<Reading> {
+  return request<Reading>(`${pen(penId)}/readings`, post(payload));
+}
+
+export function listReadings(penId: string): Promise<Reading[]> {
+  return request<Reading[]>(`${pen(penId)}/readings`);
+}
+
+export function moveCalfToPen(id: string, penId: string, performedBy: string): Promise<RecriaCalf> {
+  return request<RecriaCalf>(`${calf(id)}/pen`, post({ penId, performedBy }));
+}
+
+export function listPenMoves(id: string): Promise<PenMove[]> {
+  return request<PenMove[]>(`${calf(id)}/pen-moves`);
 }
 
 /** Server messages (400/403/409) are shown verbatim; anything else is a connection problem. */
