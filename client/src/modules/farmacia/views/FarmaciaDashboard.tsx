@@ -17,6 +17,9 @@ import PharmacySummary from "../components/PharmacySummary";
 import ProductsSection from "../components/ProductsSection";
 import IntakesSection from "../components/IntakesSection";
 import MovementsSection from "../components/MovementsSection";
+import ShortagesSection from "../components/ShortagesSection";
+import ShortageDocView from "./ShortageDocView";
+import type { ShortageDoc } from "../domain/types";
 
 export type FarmaciaSection = "resumen" | "productos" | "ingresos" | "pedidos" | "faltantes" | "movimientos";
 
@@ -44,6 +47,7 @@ export default function FarmaciaDashboard({ currentUser, onSwitchRole }: Farmaci
 
 function FarmaciaDashboardContent({ currentUser, onSwitchRole }: FarmaciaDashboardProps) {
   const [section, setSection] = useState<FarmaciaSection>("resumen");
+  const [openDoc, setOpenDoc] = useState<ShortageDoc | null>(null);
   const { state, loadError } = usePharmacy();
 
   const counts: Partial<Record<FarmaciaSection, number>> = state
@@ -99,11 +103,15 @@ function FarmaciaDashboardContent({ currentUser, onSwitchRole }: FarmaciaDashboa
     content = <ProductsSection />;
   } else if (section === "ingresos") {
     content = <IntakesSection />;
+  } else if (section === "faltantes") {
+    content = <ShortagesSection onOpenDoc={setOpenDoc} />;
   } else if (section === "movimientos") {
     content = <MovementsSection />;
   } else {
     content = <p className="text-sm text-muted-foreground">Sección en construcción.</p>;
   }
+
+  if (openDoc) return <ShortageDocView doc={openDoc} onBack={() => setOpenDoc(null)} />;
 
   return (
     <DashboardLayout
