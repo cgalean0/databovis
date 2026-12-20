@@ -111,7 +111,7 @@ function IntakeFormDialog({ products, onClose }: { products: Product[]; onClose:
         </div>
         <div className="sm:col-span-2">
           <Field label="N.º de remito o factura" htmlFor="in-doc" name="documentNumber">
-            <input id="in-doc" name="in-doc" className={inputClass} value={documentNumber} onChange={(e) => setDocumentNumber(e.target.value)} />
+            <input id="in-doc" name="in-doc" spellCheck={false} translate="no" className={inputClass} value={documentNumber} onChange={(e) => setDocumentNumber(e.target.value)} />
           </Field>
         </div>
         <Field label="Fecha de recepción" htmlFor="in-date" name="receivedAt">

@@ -50,6 +50,14 @@ function VetPharmacyOrdersContent() {
   const { state, loadError } = usePharmacy();
   const [area, setArea] = useState<Area>(AREAS[0]);
   const [tab, setTab] = useState<AreaTab>("stock");
+  // One cart per area, held here so switching area or tab never loses it.
+  const [carts, setCarts] = useState<Partial<Record<Area, Cart>>>({});
+  const [notesByArea, setNotesByArea] = useState<Partial<Record<Area, string>>>({});
+  const cart = carts[area] ?? {};
+  const cartUnits = Object.values(cart).reduce((sum, qty) => sum + qty, 0);
+  const setCart = (update: Cart | ((current: Cart) => Cart)) =>
+    setCarts((all) => ({ ...all, [area]: typeof update === "function" ? update(all[area] ?? {}) : update }));
+  const setNotes = (notes: string) => setNotesByArea((all) => ({ ...all, [area]: notes }));
   const areaOrders = useMemo(
     () => [...(state?.orders ?? [])].filter((o) => o.area === area).reverse(),
     [state, area],
@@ -69,7 +77,7 @@ function VetPharmacyOrdersContent() {
         <p id="vet-area-label" className="text-xs font-semibold text-foreground">
           Área
         </p>
-        <div role="group" aria-labelledby="vet-area-label" className="flex gap-1.5 overflow-x-auto pb-1">
+        <div role="group" aria-labelledby="vet-area-label" className="flex flex-wrap gap-1.5">
           {AREAS.map((a) => (
             <button
               key={a}
@@ -81,6 +89,12 @@ function VetPharmacyOrdersContent() {
               }`}
             >
               {AREA_LABELS[a]}
+              {Object.keys(carts[a] ?? {}).length > 0 && (
+                <>
+                  <span aria-hidden="true" className="ml-1.5 inline-block size-2 rounded-full bg-amber-500 align-middle" />
+                  <span className="sr-only"> (carrito con productos)</span>
+                </>
+              )}
             </button>
           ))}
         </div>
@@ -91,14 +105,23 @@ function VetPharmacyOrdersContent() {
         value={tab}
         options={[
           { id: "stock", label: "Stock" },
-          { id: "pedir", label: "Pedir" },
+          { id: "pedir", label: cartUnits ? `Pedir (${cartUnits})` : "Pedir" },
           { id: "pedidos", label: activeCount ? `Pedidos (${activeCount})` : "Pedidos" },
         ]}
         onChange={setTab}
       />
       {tab === "stock" && <AreaStockPanel area={area} onOrder={() => setTab("pedir")} />}
-      {/* Keyed by area: switching area starts a fresh cart for it. */}
-      {tab === "pedir" && <NewOrder key={area} area={area} onSent={() => setTab("pedidos")} />}
+      {tab === "pedir" && (
+        <NewOrder
+          key={area}
+          area={area}
+          cart={cart}
+          setCart={setCart}
+          notes={notesByArea[area] ?? ""}
+          setNotes={setNotes}
+          onSent={() => setTab("pedidos")}
+        />
+      )}
       {tab === "pedidos" && <AreaOrders area={area} orders={areaOrders} />}
     </div>
   );
@@ -106,11 +129,18 @@ function VetPharmacyOrdersContent() {
 
 // ----------------------------------------------------------------- new order
 
-function NewOrder({ area, onSent }: { area: Area; onSent: () => void }) {
+interface NewOrderProps {
+  area: Area;
+  cart: Cart;
+  setCart: (update: Cart | ((current: Cart) => Cart)) => void;
+  notes: string;
+  setNotes: (notes: string) => void;
+  onSent: () => void;
+}
+
+function NewOrder({ area, cart, setCart, notes, setNotes, onSent }: NewOrderProps) {
   const { state, run, announce } = usePharmacy();
   const [query, setQuery] = useState("");
-  const [cart, setCart] = useState<Cart>({});
-  const [notes, setNotes] = useState("");
   const [cartOpen, setCartOpen] = useState(false);
   const { busy, error, errorField, submit } = useSubmit();
 

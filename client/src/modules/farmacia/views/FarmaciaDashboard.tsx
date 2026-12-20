@@ -24,6 +24,7 @@ import OrdersSection from "../components/OrdersSection";
 import AreaStocksSection from "../components/AreaStocksSection";
 import BalancesSection from "../components/BalancesSection";
 import BalanceReportView from "./BalanceReportView";
+import { ConfirmDialog } from "../components/common";
 import ShortageDocView from "./ShortageDocView";
 import type { Balance, ShortageDoc } from "../domain/types";
 
@@ -57,7 +58,11 @@ function FarmaciaDashboardContent({ currentUser, onSwitchRole }: FarmaciaDashboa
   const [section, setSection] = useState<FarmaciaSection>("resumen");
   const [openDoc, setOpenDoc] = useState<ShortageDoc | null>(null);
   const [openReport, setOpenReport] = useState<Balance | null>(null);
-  const { state, loadError } = usePharmacy();
+  const { state, loadError, hasUnsavedChanges } = usePharmacy();
+  // Navigation that would drop unsaved edits waits here until the user confirms.
+  const [pendingLeave, setPendingLeave] = useState<(() => void) | null>(null);
+  const guarded = (action: () => void) => (hasUnsavedChanges ? setPendingLeave(() => action) : action());
+  const goTo = (id: FarmaciaSection) => guarded(() => setSection(id));
 
   const counts: Partial<Record<FarmaciaSection, number>> = state
     ? {
@@ -78,7 +83,7 @@ function FarmaciaDashboardContent({ currentUser, onSwitchRole }: FarmaciaDashboa
             aria-current={section === id ? "page" : undefined}
             onClick={() => {
               closeMenu();
-              setSection(id);
+              goTo(id);
             }}
             className={`tap-target w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
               section === id
@@ -107,7 +112,7 @@ function FarmaciaDashboardContent({ currentUser, onSwitchRole }: FarmaciaDashboa
   } else if (!state) {
     content = <p className="text-sm text-muted-foreground">Cargando…</p>;
   } else if (section === "resumen") {
-    content = <PharmacySummary state={state} onNavigate={setSection} />;
+    content = <PharmacySummary state={state} onNavigate={goTo} />;
   } else if (section === "pedidos") {
     content = <OrdersSection />;
   } else if (section === "productos") {
@@ -131,7 +136,7 @@ function FarmaciaDashboardContent({ currentUser, onSwitchRole }: FarmaciaDashboa
     <DashboardLayout
       role="ENCARGADO_FARMACIA"
       menuLabel="farmacia"
-      onSwitchRole={onSwitchRole}
+      onSwitchRole={(rol) => guarded(() => onSwitchRole(rol))}
       renderNavigation={renderNavigation}
     >
       <div className="flex-1 min-w-0 flex flex-col min-h-0">
@@ -141,6 +146,20 @@ function FarmaciaDashboardContent({ currentUser, onSwitchRole }: FarmaciaDashboa
         </header>
         <main className="flex-1 overflow-y-auto px-4 md:px-6 py-5 md:py-6">{content}</main>
       </div>
+      {pendingLeave && (
+        <ConfirmDialog
+          title="¿Salir sin guardar el conteo?"
+          description="Hay cantidades del balance que no guardaste. Volvé y tocá “Guardar avance”, o salí y se pierden."
+          confirmLabel="Salir sin guardar"
+          tone="danger"
+          onClose={() => setPendingLeave(null)}
+          onConfirm={() => {
+            const leave = pendingLeave;
+            setPendingLeave(null);
+            leave();
+          }}
+        />
+      )}
     </DashboardLayout>
   );
 }

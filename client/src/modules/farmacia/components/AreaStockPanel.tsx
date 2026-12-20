@@ -79,10 +79,20 @@ export default function AreaStockPanel({ area, readOnly, onOrder }: AreaStockPan
                     </p>
                     {!readOnly && (
                       <div className="flex basis-full justify-end gap-2 sm:basis-auto">
-                        <button type="button" className={secondaryButtonClass} onClick={() => setConsuming(product)}>
+                        <button
+                          type="button"
+                          aria-label={`Registrar consumo de ${product.name}`}
+                          className={secondaryButtonClass}
+                          onClick={() => setConsuming(product)}
+                        >
                           <PackageMinus size={15} aria-hidden="true" /> Consumo
                         </button>
-                        <button type="button" className={secondaryButtonClass} onClick={() => setAdjusting(product)}>
+                        <button
+                          type="button"
+                          aria-label={`Ajustar stock de ${product.name}`}
+                          className={secondaryButtonClass}
+                          onClick={() => setAdjusting(product)}
+                        >
                           <ClipboardCheck size={15} aria-hidden="true" /> Ajustar
                         </button>
                       </div>
@@ -136,7 +146,7 @@ function AreaMovementRow({ movement: m }: { movement: AreaMovement }) {
         )}{" "}
         · {m.actor.name} · {formatDateTime(m.createdAt)}
       </p>
-      {m.reason && <p className="text-xs text-muted-foreground">{m.reason}</p>}
+      {m.reason && <p className="text-xs text-muted-foreground break-words">{m.reason}</p>}
     </li>
   );
 }

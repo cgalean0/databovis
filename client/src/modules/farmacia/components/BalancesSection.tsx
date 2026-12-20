@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ClipboardList, FileDown, FileText, Save, Scale, Trash2 } from "lucide-react";
 import { usePharmacy } from "../hooks/PharmacyProvider";
 import { balanceToCsv, openBalanceOf } from "../domain/balances";
@@ -108,12 +108,17 @@ export default function BalancesSection({ onOpenReport }: BalancesSectionProps) 
 // ----------------------------------------------------------------- count sheet
 
 function CountSheet({ balance, onClosed }: { balance: Balance; onClosed: (balance: Balance) => void }) {
-  const { state, run, announce } = usePharmacy();
+  const { state, run, announce, setHasUnsavedChanges } = usePharmacy();
   const { busy, error, errorField, submit } = useSubmit();
   const [draft, setDraft] = useState<Record<string, string>>(() =>
     Object.fromEntries(balance.lines.map((l) => [l.productId, l.counted === null ? "" : String(l.counted)])),
   );
   const [dirty, setDirty] = useState(false);
+  // Lets the dashboard and the browser warn before leaving with unsaved counts.
+  useEffect(() => {
+    setHasUnsavedChanges(dirty);
+    return () => setHasUnsavedChanges(false);
+  }, [dirty, setHasUnsavedChanges]);
   const [query, setQuery] = useState("");
   const [onlyPending, setOnlyPending] = useState(false);
   const [confirming, setConfirming] = useState<"close" | "discard" | null>(null);
@@ -156,6 +161,7 @@ function CountSheet({ balance, onClosed }: { balance: Balance; onClosed: (balanc
     });
     setConfirming(null);
     if (closed) {
+      setDirty(false);
       announce(`Balance ${closed.number} cerrado.`);
       onClosed(closed);
     }
@@ -164,6 +170,7 @@ function CountSheet({ balance, onClosed }: { balance: Balance; onClosed: (balanc
   const discard = async () => {
     const discarded = await submit(() => run((repo, actor) => repo.discardBalance(balance.id, actor)));
     setConfirming(null);
+    if (discarded) setDirty(false);
     if (discarded) announce(`Balance ${discarded.number} descartado.`);
   };
 
@@ -180,7 +187,7 @@ function CountSheet({ balance, onClosed }: { balance: Balance; onClosed: (balanc
           </p>
         </div>
         <p className="text-sm" aria-live="polite">
-          <span className="font-mono font-bold">{balance.lines.length - pending}</span>
+          <span className="font-mono font-bold tabular-nums">{balance.lines.length - pending}</span>
           <span className="text-muted-foreground"> de {balance.lines.length} contados</span>
           {differences > 0 && <span className="ml-2 font-semibold text-amber-700">· {differences} con diferencia</span>}
         </p>
@@ -206,7 +213,7 @@ function CountSheet({ balance, onClosed }: { balance: Balance; onClosed: (balanc
             const counted = countedOf(line.productId);
             const diff = counted === null || Number.isNaN(counted) ? null : counted - system;
             return (
-              <li key={line.productId} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:px-5">
+              <li key={line.productId} className="[content-visibility:auto] [contain-intrinsic-size:auto_4.5rem] flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:px-5">
                 <div className="min-w-0 flex-1 basis-48">
                   <label htmlFor={id} className="block font-medium text-foreground">
                     {line.name}
@@ -224,7 +231,7 @@ function CountSheet({ balance, onClosed }: { balance: Balance; onClosed: (balanc
                     name={id}
                     inputMode="numeric"
                     autoComplete="off"
-                    placeholder="Contado"
+                    placeholder="Ej.: 12"
                     aria-invalid={errorField === `count.${line.productId}` || undefined}
                     aria-describedby={errorField === `count.${line.productId}` ? `${id}-error` : undefined}
                     className={`${sizedInputClass} w-24 shrink-0 text-right font-mono`}
@@ -238,9 +245,9 @@ function CountSheet({ balance, onClosed }: { balance: Balance; onClosed: (balanc
                     className={`w-14 text-right font-mono text-sm font-bold tabular-nums ${
                       diff === null ? "text-muted-foreground" : diff === 0 ? "text-emerald-700" : "text-amber-700"
                     }`}
-                    aria-label={diff === null ? "Sin contar" : `Diferencia ${diff}`}
                   >
-                    {diff === null ? "—" : diff > 0 ? `+${diff}` : diff}
+                    <span aria-hidden="true">{diff === null ? "—" : diff > 0 ? `+${diff}` : diff}</span>
+                    <span className="sr-only">{diff === null ? "Sin contar" : `Diferencia ${diff}`}</span>
                   </span>
                 </div>
                 <div className="basis-full empty:hidden">

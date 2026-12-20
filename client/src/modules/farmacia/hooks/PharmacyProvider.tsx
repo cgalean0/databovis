@@ -13,6 +13,9 @@ interface PharmacyContextValue {
   run: <T>(command: Command<T>) => Promise<T>;
   /** Announces a completed action to screen readers (polite live region). */
   announce: (message: string) => void;
+  /** True while a screen holds edits that are not persisted yet (navigation should confirm first). */
+  hasUnsavedChanges: boolean;
+  setHasUnsavedChanges: (value: boolean) => void;
 }
 
 const PharmacyContext = createContext<PharmacyContextValue | null>(null);
@@ -35,6 +38,7 @@ export function PharmacyProvider({ repository, user, children }: PharmacyProvide
   const [state, setState] = useState<PharmacyState | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [announcement, setAnnouncement] = useState("");
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const actor = useMemo(() => toActor(user), [user]);
 
   const refresh = useCallback(async () => {
@@ -66,7 +70,18 @@ export function PharmacyProvider({ repository, user, children }: PharmacyProvide
     window.setTimeout(() => setAnnouncement(message), 50);
   }, []);
 
-  const value = useMemo(() => ({ state, loadError, actor, run, announce }), [state, loadError, actor, run, announce]);
+  // Closing or reloading the tab with unsaved edits asks the browser to confirm.
+  useEffect(() => {
+    if (!hasUnsavedChanges) return;
+    const handler = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener("beforeunload", handler);
+    return () => window.removeEventListener("beforeunload", handler);
+  }, [hasUnsavedChanges]);
+
+  const value = useMemo(
+    () => ({ state, loadError, actor, run, announce, hasUnsavedChanges, setHasUnsavedChanges }),
+    [state, loadError, actor, run, announce, hasUnsavedChanges],
+  );
   return (
     <PharmacyContext.Provider value={value}>
       {children}
