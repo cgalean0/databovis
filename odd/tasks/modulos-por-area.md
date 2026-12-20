@@ -24,7 +24,7 @@ Delivery: ask-on-risk (forecast well over 400 lines; chain decided at publish). 
 | T8 Explanatory document of the changes with diagrams | S8 | inline | done (7 mermaid diagrams render with mermaid-cli) | (this commit) |
 | T5 E4 Recría back: states, readyForRecria, admission, weighings, deaths, exit | S5 | delegated (context backstop) | done (RED: recria classes missing → GREEN; server 102/102; client 58/58; build; demo API smoke) | bb8bd44d |
 | T6 E5 Recría front module | S5, S2 | delegated (context backstop) | done (RED: recria rules missing + routing 2 fails → GREEN; client 78/78; build; 10 mermaid charts; browser E2E 19/19) | 5099424b |
-| T7 E6 Recría health, stock and orders (RECRIA in farmacia) | S5, S7 | delegated (context backstop) | in progress | — |
+| T7 E6 Recría health, stock and orders (RECRIA in farmacia) | S5, S7 | delegated (context backstop) | done (RED: RECRIA area rejected + orderAreasFor missing → GREEN; client 89/89; build; 12 mermaid charts; browser E2E 20/20) | 4513355a |
 
 ## Log
 - L1 (2026-12-20) User request verbatim: "Hay un cambio importante que debemos hacer y debemos hacerlo ya. Así que vamos a especificar dicho cambio." then:
@@ -62,3 +62,5 @@ Delivery: ask-on-risk (forecast well over 400 lines; chain decided at publish). 
 - L24 T6 (5099424b): client module `recria` (domain rules + validateWeighing, recriaApi adapter, useRecriaArea/useWeighings, RecriaVetPanel, RecriaOperatorEntry); `vetAreasOf` includes RECRIA; OPERARIO_RECRIA → `recria-operario`. Parent E2E 19/19 (first run failed in the parent's script: CSS uppercase labels; app was fine). Open follow-up: weighing dated before the recría admission is accepted (rule not specified).
 - L25 Next: T7 (E6 recría health, stock and orders).
 - L26 (2026-12-20) User: "Seguí" → E6 authorized (frontend skills + docs as before).
+- L27 T7 (4513355a): RECRIA added to farmacia AREAS (no migration: area stock keyed by area; legacy-data adapter test); recría panel gets "Farmacia" (VetPharmacyOrders defaultArea RECRIA) and "Sanidad" (treatment form, protocol apply, history) with clinical records tagged by area (legacy records without area = GUACHERA). Health is a subset: guachera's ClinicalEventModal/HistorialClinico (vaccines, evaluations, behavior) not reused, protocol editing stays in guachera Clínica. Parent fix found in E2E: area panels could order for other productive areas → `orderAreasFor(home)` = own area + Tambo 1/2 + Feedlot (RED → GREEN), applied to the three panels.
+- L28 Close: all tasks T0-T8 done. Follow-ups for the user: PEON_GUACHERA actions; weighing dated before recría admission; admin extra fetches; "Alta de alta" label; V5/V6 on real PostgreSQL; recría health beyond treatments. Push/PR are the user's decision (branch well over 400 lines; delivery strategy ask-on-risk → ask chain strategy at publish).
