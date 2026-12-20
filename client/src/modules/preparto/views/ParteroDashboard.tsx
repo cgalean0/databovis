@@ -150,12 +150,17 @@ export default function ParteroDashboard({
                   <div className="flex items-start justify-between mb-1">
                     <div>
                       {t.caravana && t.senasaId && (
-                        <p className="font-semibold font-mono text-base text-foreground">
-                          Caravana: {formatAnimalId(t.caravana)}
-                        </p>
+                        <div className="flex items-center gap-2">
+                          <span className="font-bold text-xs font-mono text-muted-foreground">
+                            Caravana
+                          </span>
+                          <span className="font-mono font-bold text-foreground text-[32px]">
+                               {formatAnimalId(t.caravana)}
+                          </span>
+                        </div>
                       )}
                       <p className="text-sm text-muted-foreground">
-                        Btn: {t.senasaId ? formatAnimalId(t.senasaId) : "—"}
+                        Btn: {t.senasaId ? `03201-${t.senasaId}` : "—"}
                       </p>
                     </div>
                     <div className="flex items-center gap-2">
@@ -174,9 +179,17 @@ export default function ParteroDashboard({
                     <span className="flex items-center gap-1">
                       <Weight size={11} /> {t.peso} kg
                     </span>
-                    <span>{t.sexo === "M" ? "Macho" : "Hembra"}</span>
-                  </div>
-                  <div className="flex items-center gap-2 pt-2 border-t border-border">
+
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                        t.sexo === "H"
+                          ? "bg-pink-100 text-pink-800"
+                          : "bg-blue-100 text-blue-800"
+                      }`}
+                    >
+                      {t.sexo === "H" ? "Hembra" : "Macho"}
+                    </span>                  </div>
+                  <div className="flex justify-center items-center gap-2 pt-2 border-t border-border">
                     {t.estadoPreparto !== "LISTO" &&
                       t.estadoPreparto !== "INGRESADO" && (
                         <button

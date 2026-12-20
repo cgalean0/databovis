@@ -208,9 +208,6 @@ export default function PrePartoForm({
             <p className="font-mono text-xs tracking-[0.2em] uppercase text-primary-foreground/50">
               Nuevo registro
             </p>
-            <h1 className="font-serif font-bold text-lg text-primary-foreground leading-tight">
-              Pre-Parto — Ternero Recién Nacido
-            </h1>
           </div>
         </div>
       </header>
