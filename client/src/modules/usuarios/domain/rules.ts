@@ -21,6 +21,14 @@ export const ROLE_LABELS: Record<Rol, string> = {
  * The module a user opens (R-04). Areas whose module is not built yet
  * (guachera operators and recría, spec 020 E2/E5) open a pending-area view.
  */
+/** Productive areas whose vet panel exists today, in display order. */
+const VET_PANEL_AREAS: readonly AreaCode[] = ["PREPARTO", "GUACHERA"];
+
+/** Areas a vet can open in the vet shell: assigned and with a built module (R-04). */
+export function vetAreasOf(user: StaffUser): AreaCode[] {
+  return VET_PANEL_AREAS.filter((area) => user.areas.includes(area));
+}
+
 export function homeViewFor(user: StaffUser): View {
   switch (user.rol) {
     case "PARTERO":
@@ -30,7 +38,7 @@ export function homeViewFor(user: StaffUser): View {
     case "ENCARGADO_FARMACIA":
       return "farmacia-dashboard";
     case "VETERINARIO":
-      return user.areas.some((a) => a === "PREPARTO" || a === "GUACHERA")
+      return vetAreasOf(user).length > 0
         ? "vet-dashboard"
         : "area-pendiente";
     default:

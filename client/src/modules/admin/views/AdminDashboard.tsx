@@ -8,7 +8,7 @@ import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
 } from "recharts";
 
-import type { Ternero } from "../../../types";
+import type { Ternero, View } from "../../../types";
 import DashboardLayout from "../../../app/components/DashboardLayout";
 import { fmtShort, diasEnGuachera } from "../../../utils/dates";
 import { isDeslechado } from "../../../utils/stages";
@@ -19,7 +19,7 @@ import AdminHealthPanel from "../components/AdminHealthPanel";
 interface AdminDashboardProps {
   currentUser: { email: string; nombre: string } | null;
   onSwitchUser: (email: string) => void;
-  setView: (v: string) => void;
+  setView: (v: View) => void;
 
   // Navigation
   adminArea: "dashboard" | "preparto" | "guachera" | "feedlot" | "tambo";

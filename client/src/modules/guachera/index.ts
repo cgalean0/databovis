@@ -12,3 +12,5 @@ export { default as ExitDialog } from "./components/ExitDialog";
 export { default as GuacheraEtapas } from "./views/GuacheraEtapas";
 export { default as GuacheraLitros } from "./views/GuacheraLitros";
 export { default as GuacheraReportes } from "./views/GuacheraReportes";
+export { default as GuacheraVetPanel } from "./views/GuacheraVetPanel";
+export { useGuacheraArea } from "./hooks/useGuacheraArea";

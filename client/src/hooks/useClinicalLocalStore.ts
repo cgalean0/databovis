@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import type { Ternero } from "../../../types";
+import type { Ternero } from "../types";
 import type {
   AnimalLocalEdits,
   ClinicalAnimalData,
@@ -9,7 +9,7 @@ import type {
   ProtocoloSanitario,
   TratamientoRecord,
   VacunaRecord,
-} from "../../../app/data/clinicalTypes";
+} from "../app/data/clinicalTypes";
 
 const STORAGE_KEYS = {
   clinica: "databovis.guachera.clinica.v1",

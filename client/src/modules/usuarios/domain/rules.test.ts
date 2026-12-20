@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { homeViewFor, staffLabel, AREA_LABELS } from "./rules.ts";
+import { homeViewFor, staffLabel, vetAreasOf, AREA_LABELS } from "./rules.ts";
 import { loadStaff } from "../adapters/staffDirectory.ts";
 import { SEED_STAFF } from "../data/seed.ts";
 import type { StaffUser } from "./types.ts";
@@ -66,4 +66,12 @@ test("the local seed mirrors the server seed: seven users, two vets", () => {
     vets.map((v) => v.areas),
     [["PREPARTO", "GUACHERA"], ["RECRIA"]]
   );
+});
+
+test("a vet panel offers only the assigned areas that have a module (R-04)", () => {
+  assert.deepEqual(vetAreasOf(user("VETERINARIO", ["PREPARTO", "GUACHERA"])), ["PREPARTO", "GUACHERA"]);
+  assert.deepEqual(vetAreasOf(user("VETERINARIO", ["GUACHERA", "PREPARTO"])), ["PREPARTO", "GUACHERA"]);
+  assert.deepEqual(vetAreasOf(user("VETERINARIO", ["GUACHERA"])), ["GUACHERA"]);
+  assert.deepEqual(vetAreasOf(user("VETERINARIO", ["GUACHERA", "RECRIA"])), ["GUACHERA"]);
+  assert.deepEqual(vetAreasOf(user("VETERINARIO", ["RECRIA"])), []);
 });

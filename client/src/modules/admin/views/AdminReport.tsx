@@ -2,11 +2,11 @@ import {
   AlertTriangle, ArrowLeft, Download, RefreshCw,
 } from "lucide-react";
 
-import type { Ternero } from "../../../types";
+import type { Ternero, View } from "../../../types";
 
 interface AdminReportProps {
   currentUser: { email: string; nombre: string } | null;
-  setView: (v: string) => void;
+  setView: (v: View) => void;
   ingresados: Ternero[];
 }
 

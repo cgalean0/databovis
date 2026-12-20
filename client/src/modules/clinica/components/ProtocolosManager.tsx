@@ -6,7 +6,7 @@ import type {
   ProtocoloSanitario,
   ViaMedicamento,
 } from "../../../app/data/clinicalTypes";
-import { nextClinicalId } from "../../guachera/hooks/useClinicalLocalStore";
+import { nextClinicalId } from "../../../hooks/useClinicalLocalStore";
 
 interface ProtocolosManagerProps {
   protocolos: ProtocoloSanitario[];

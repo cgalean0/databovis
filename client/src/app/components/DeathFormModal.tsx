@@ -1,12 +1,12 @@
 import { useRef, useState, type FormEvent } from "react";
-import { CAUSAS_MUERTE, type CausaMuerte } from "../../../types/ternero";
+import { CAUSAS_MUERTE, type CausaMuerte } from "../../types/ternero";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
-} from "../../../app/components/ui/dialog";
+} from "./ui/dialog";
 
 interface DeathTernero {
   id: string;

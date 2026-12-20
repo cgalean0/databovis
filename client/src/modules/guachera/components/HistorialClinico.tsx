@@ -31,7 +31,7 @@ import type { ExitReadiness } from "../hooks/useGuacheraState";
 import {
   nextClinicalId,
   useClinicalLocalStore,
-} from "../hooks/useClinicalLocalStore";
+} from "../../../hooks/useClinicalLocalStore";
 import ClinicalEventModal, {
   type ClinicalEditTarget,
 } from "./ClinicalEventModal";

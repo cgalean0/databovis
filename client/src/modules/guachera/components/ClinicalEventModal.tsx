@@ -15,7 +15,7 @@ import type {
   VacunaRecord,
   ViaMedicamento,
 } from "../../../app/data/clinicalTypes";
-import { nextClinicalId } from "../hooks/useClinicalLocalStore";
+import { nextClinicalId } from "../../../hooks/useClinicalLocalStore";
 import {
   Dialog,
   DialogContent,

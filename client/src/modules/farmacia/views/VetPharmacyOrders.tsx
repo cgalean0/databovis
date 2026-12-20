@@ -30,13 +30,15 @@ import {
 
 interface VetPharmacyOrdersProps {
   user: Pick<Usuario, "email" | "nombre" | "rol">;
+  /** Area preselected when the panel opens (the vet's current area); the other areas stay orderable. */
+  defaultArea?: Area;
 }
 
 /** Vet-facing pharmacy, scoped to one area: its stock, a cart that orders for it, and its orders. */
-export default function VetPharmacyOrders({ user }: VetPharmacyOrdersProps) {
+export default function VetPharmacyOrders({ user, defaultArea = AREAS[0] }: VetPharmacyOrdersProps) {
   return (
     <PharmacyProvider repository={pharmacyRepository} user={user}>
-      <VetPharmacyOrdersContent />
+      <VetPharmacyOrdersContent defaultArea={defaultArea} />
     </PharmacyProvider>
   );
 }
@@ -46,9 +48,9 @@ type Cart = Record<string, number>;
 type AreaTab = "stock" | "pedir" | "pedidos";
 const ACTIVE_STATUSES = ["PENDIENTE", "EN_PREPARACION", "LISTO_PARA_RETIRAR"];
 
-function VetPharmacyOrdersContent() {
+function VetPharmacyOrdersContent({ defaultArea }: { defaultArea: Area }) {
   const { state, loadError } = usePharmacy();
-  const [area, setArea] = useState<Area>(AREAS[0]);
+  const [area, setArea] = useState<Area>(defaultArea);
   const [tab, setTab] = useState<AreaTab>("stock");
   // One cart per area, held here so switching area or tab never loses it.
   const [carts, setCarts] = useState<Partial<Record<Area, Cart>>>({});

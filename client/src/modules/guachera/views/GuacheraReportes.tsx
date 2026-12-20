@@ -33,9 +33,8 @@ interface GuacheraReportesProps {
   setGuacheraView: (v: "panel" | "gestion-etapas" | "litros" | "exportar") => void;
   exportSexFilter: "todos" | "M" | "H";
   setExportSexFilter: (v: "todos" | "M" | "H") => void;
-  exportSeleccion: Set<number>;
-  setExportSeleccion: React.Dispatch<React.SetStateAction<Set<number>>>;
-  exportedDeslechados: Set<number>;
+  exportSeleccion: Set<string>;
+  setExportSeleccion: React.Dispatch<React.SetStateAction<Set<string>>>;
   exportarDeslechado: (t: Ternero) => void;
   exportarSeleccionados: () => void;
   handleImport: (e: React.ChangeEvent<HTMLInputElement>) => void;

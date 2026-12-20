@@ -12,7 +12,7 @@ import {
   exitCalf as exitCalfRequest,
 } from "../../../api/calves";
 import { toTernero } from "../../../api/adapters";
-import { mergeAnimalEdits, readAnimalEdits } from "./useClinicalLocalStore";
+import { mergeAnimalEdits, readAnimalEdits } from "../../../hooks/useClinicalLocalStore";
 import type { AnimalLocalEdits } from "../../../app/data/clinicalTypes";
 
 export interface ExitReadiness {
@@ -33,25 +33,15 @@ function daysSince(admittedAt: string | null): number {
 export interface UseGuacheraStateParams {
   serverTerneros: Ternero[];
   setServerTerneros: React.Dispatch<React.SetStateAction<Ternero[]>>;
-  selected: Ternero | null;
-  setSelected: (t: Ternero | null) => void;
   pesosGuachera: PesosGuachera[];
-  setPesosGuachera: React.Dispatch<React.SetStateAction<PesosGuachera[]>>;
   currentUser: { email: string; nombre: string } | null;
-  setView: (v: string) => void;
-  vetAction: (id: string, action: "LISTO" | "NO_LISTO" | "INGRESADO", pesoIngreso?: number) => void;
 }
 
 export function useGuacheraState({
   serverTerneros,
   setServerTerneros,
-  selected,
-  setSelected,
   pesosGuachera,
-  setPesosGuachera,
   currentUser,
-  setView,
-  vetAction,
 }: UseGuacheraStateParams) {
   // ── Guachera-specific UI state ────────────────────────────────
   const [confirmChange, setConfirmChange] = useState<{
@@ -286,7 +276,6 @@ export function useGuacheraState({
             ? prev.map((t) => (t.id === ternero.id ? { ...t, ...ternero } : t))
             : [ternero, ...prev]
         );
-        setSelected((prev) => (prev && prev.id === ternero.id ? { ...prev, ...ternero } : prev));
         return true;
       } catch (err) {
         if (err instanceof ApiRequestError) {
@@ -299,7 +288,7 @@ export function useGuacheraState({
         setExitingId(null);
       }
     },
-    [currentUser, setServerTerneros, setSelected]
+    [currentUser, setServerTerneros]
   );
 
   const clearExitError = useCallback(() => setExitError(null), []);

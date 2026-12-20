@@ -17,9 +17,10 @@ import {
 interface VetDetailProps {
   selected: Ternero;
   onBack: () => void;
-  onVetAction: (id: string, action: "LISTO" | "NO_LISTO" | "INGRESADO", pesoIngreso?: number) => void;
-  ingresoPesoModal: { terneroId: string; sexo: Sexo } | null;
-  setIngresoPesoModal: (m: { terneroId: string; sexo: Sexo } | null) => void;
+  /** Omit when admission is not done from this view (it lives in the Guachera panel, R-08). */
+  onVetAction?: (id: string, action: "LISTO" | "NO_LISTO" | "INGRESADO", pesoIngreso?: number) => void;
+  ingresoPesoModal?: { terneroId: string; sexo: Sexo } | null;
+  setIngresoPesoModal?: (m: { terneroId: string; sexo: Sexo } | null) => void;
 }
 
 function InfoRow({ label, value }: { label: string; value: string | React.ReactNode }) {
@@ -114,8 +115,8 @@ export default function VetDetail({
   selected,
   onBack,
   onVetAction,
-  ingresoPesoModal,
-  setIngresoPesoModal,
+  ingresoPesoModal = null,
+  setIngresoPesoModal = () => {},
 }: VetDetailProps) {
   const t = selected;
   const hoursOld = Math.floor((Date.now() - new Date(t.fechaNacimiento).getTime()) / 3_600_000);
@@ -239,13 +240,18 @@ export default function VetDetail({
         </section>
 
         <div className="flex gap-3 pt-1">
-          {t.estadoPreparto === "LISTO" && (
+          {t.estadoPreparto === "LISTO" && !onVetAction && (
+            <div className="flex-1 text-center py-4 text-muted-foreground text-sm font-medium bg-muted rounded-xl">
+              Listo: se ingresa desde el panel de Guachera
+            </div>
+          )}
+          {t.estadoPreparto === "LISTO" && onVetAction && (
             <button
               onClick={() => {
                 if (t.sexo === "H") {
                   setIngresoPesoModal({ terneroId: t.id, sexo: t.sexo });
                 } else {
-                  onVetAction(t.id, "INGRESADO");
+                  onVetAction?.(t.id, "INGRESADO");
                 }
               }}
               className="flex-1 bg-primary text-primary-foreground py-4 rounded-xl font-semibold hover:bg-primary/90 active:scale-[0.99] transition-all"
@@ -265,11 +271,11 @@ export default function VetDetail({
           )}
         </div>
 
-        {ingresoPesoModal && (
+        {ingresoPesoModal && onVetAction && (
           <PesoIngresoModal
             terneroId={ingresoPesoModal.terneroId}
             onConfirm={(id, peso) => {
-              onVetAction(id, "INGRESADO", peso);
+              onVetAction?.(id, "INGRESADO", peso);
               setIngresoPesoModal(null);
             }}
             onCancel={() => setIngresoPesoModal(null)}
