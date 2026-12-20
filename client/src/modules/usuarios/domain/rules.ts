@@ -26,8 +26,8 @@ export function vetAreasOf(user: StaffUser): AreaCode[] {
 }
 
 /**
- * The module a user opens (R-04). Roles whose module is not built yet
- * (guachera operators, spec 020) open a pending-area view.
+ * The module a user opens (R-04). The guachera peón opens the alert screen
+ * (spec 022); roles with no module yet open a pending-area view.
  */
 export function homeViewFor(user: StaffUser): View {
   switch (user.rol) {
@@ -39,6 +39,8 @@ export function homeViewFor(user: StaffUser): View {
       return "farmacia-dashboard";
     case "OPERARIO_RECRIA":
       return "recria-operario";
+    case "PEON_GUACHERA":
+      return "guachera-peon";
     case "VETERINARIO":
       return vetAreasOf(user).length > 0
         ? "vet-dashboard"

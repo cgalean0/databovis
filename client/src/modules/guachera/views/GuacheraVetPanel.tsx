@@ -9,12 +9,14 @@ import {
   Home,
   Milk,
   Pill,
+  Siren,
   type LucideIcon,
 } from "lucide-react";
 import type { Usuario } from "../../../types";
 import VetLayout, { type VetNavItem } from "../../../app/components/VetLayout";
 import DeathFormModal from "../../../app/components/DeathFormModal";
 import { useDeathRegistration } from "../../../hooks/useDeathRegistration";
+import { AlertInbox, useOpenAlerts } from "../../alertas";
 import { ClinicaView } from "../../clinica";
 import { VetPharmacyOrders } from "../../farmacia";
 import { useGuacheraArea } from "../hooks/useGuacheraArea";
@@ -31,11 +33,12 @@ type GuacheraSection =
   | "litros"
   | "exportar"
   | "alertas"
+  | "alertas-peones"
   | "reportes"
   | "farmacia";
 type GuacheraView = "litros" | "exportar" | "panel" | "tratamientos-hoy" | "gestion-etapas";
 
-const BOTTOM_ITEMS: string[] = ["guachera", "historial-clinico", "clinica", "litros"];
+const BOTTOM_ITEMS: string[] = ["alertas-peones", "guachera", "historial-clinico", "clinica", "litros"];
 
 interface ComingSoonProps {
   icon: LucideIcon;
@@ -72,17 +75,22 @@ export default function GuacheraVetPanel({
   areaSelector,
 }: GuacheraVetPanelProps) {
   const [section, setSection] = useState<GuacheraSection>("guachera");
+  // Calf opened from an alert's "Ir al animal"; plain navigation clears it.
+  const [focusCalfId, setFocusCalfId] = useState<string | null>(null);
   const [view, setView] = useState<GuacheraView>("panel");
   const [overviewView, setOverviewView] = useState<"etapa" | "semana">("etapa");
 
   const area = useGuacheraArea(currentUser);
   const { ingresados, refresh } = area;
+  const peonAlerts = useOpenAlerts("GUACHERA");
+  const [alertMessage, setAlertMessage] = useState<string | null>(null);
   const death = useDeathRegistration({
     performedBy: currentUser.email,
     onRegistered: refresh,
   });
 
   const navItems: VetNavItem[] = [
+    { id: "alertas-peones", label: "Alertas", icon: Siren, count: peonAlerts.alerts.length },
     { id: "guachera", label: "Guachera", icon: Home, count: ingresados.length },
     { id: "historial-clinico", label: "Animales", icon: Heart },
     { id: "clinica", label: "Clínica", icon: Cross },
@@ -114,7 +122,11 @@ export default function GuacheraVetPanel({
         navItems={navItems}
         bottomItemIds={BOTTOM_ITEMS}
         activeId={section}
-        onSelect={(id) => setSection(id as GuacheraSection)}
+        onSelect={(id) => {
+          setAlertMessage(null);
+          setFocusCalfId(null);
+          setSection(id as GuacheraSection);
+        }}
         onSwitchUser={onSwitchUser}
         areaSelector={areaSelector}
         sidebarSummary={sidebarSummary}
@@ -122,6 +134,7 @@ export default function GuacheraVetPanel({
       >
         {section === "historial-clinico" ? (
           <HistorialClinico
+            initialDetailId={focusCalfId}
             userNombre={currentUser.nombre}
             ingresadosTerneros={area.guacheraHistorico}
             exitReadiness={area.exitReadiness}
@@ -134,6 +147,33 @@ export default function GuacheraVetPanel({
             onRequestDeath={death.openDeathForm}
             setServerTerneros={area.setTerneros}
           />
+        ) : null}
+
+        {section === "alertas-peones" ? (
+          <div className="mx-auto max-w-5xl">
+            <div role="status" aria-live="polite" className={alertMessage ? "mb-4" : undefined}>
+              {alertMessage ? (
+                <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+                  {alertMessage}
+                </p>
+              ) : null}
+            </div>
+            <AlertInbox
+              alerts={peonAlerts.alerts}
+              loading={peonAlerts.loading}
+              error={peonAlerts.error}
+              performedBy={currentUser.email}
+              onChanged={async (text) => {
+                await peonAlerts.refresh();
+                setAlertMessage(text);
+              }}
+              // Guachera's animals list has no external selection: open its section.
+              onGoToAnimal={(alert) => {
+                setFocusCalfId(alert.calfId);
+                setSection("historial-clinico");
+              }}
+            />
+          </div>
         ) : null}
 
         {section === "farmacia" ? (

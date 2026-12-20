@@ -83,6 +83,8 @@ function getPageTokens(current: number, total: number): PageToken[] {
 
 interface HistorialClinicoProps {
   userNombre: string;
+  /** Calf to open on mount, e.g. from an alert's "Ir al animal" (spec 022 R-06). */
+  initialDetailId?: string | null;
   ingresadosTerneros?: Ternero[];
   exitReadiness?: Record<string, ExitReadiness>;
   exitReadinessLoading?: boolean;
@@ -97,6 +99,7 @@ interface HistorialClinicoProps {
 
 export default function HistorialClinico({
   userNombre,
+  initialDetailId = null,
   ingresadosTerneros,
   exitReadiness = {},
   exitReadinessLoading = false,
@@ -120,7 +123,7 @@ export default function HistorialClinico({
     "activos" | "egresados" | "todos"
   >("activos");
   const [expandedId, setExpandedId] = useState<string | null>(null);
-  const [detailId, setDetailId] = useState<string | null>(null);
+  const [detailId, setDetailId] = useState<string | null>(initialDetailId);
   type MobileSubView = "detail" | "events" | "treatments";
   const [mobileSubView, setMobileSubView] = useState<MobileSubView>("detail");
   //const [showAllEvents, setShowAllEvents] = useState(false);
