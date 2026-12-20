@@ -87,6 +87,45 @@ Pedido del usuario (verbatim): "El veterinario solo podrá pedir medicamentos pa
 - **R-12** La vista de pedidos del panel de un área ofrece solo esa área: no se muestran opciones de otras áreas.
 - **AC-08** El Dr. Villalba (a cargo de Preparto y Guachera) pide para Guachera; un pedido suyo para Recría, Feedlot, Tambo 1 o Tambo 2 se rechaza. En el panel de Recría, la vet de recría ve solo "Medicamentos de Recría", sin selector de área.
 
+## Contrato de la API (servidor `recria`)
+
+Todas las rutas bajo `/api/v1/recria`. Las escrituras llevan `performedBy` (email), igual que el resto de recría, y se autorizan con `UsersPort` como los pesajes: personal de RECRIA. "Solo vet" = rol `VETERINARIO` con área `RECRIA`. Otra persona recibe 403.
+
+| Método y ruta | Quién | Cuerpo | Respuesta |
+|---|---|---|---|
+| `GET /pens` | todos | — | `PenResponse[]` ordenados por número |
+| `GET /diets` | todos | — | `DietResponse[]` ordenadas por nombre |
+| `POST /diets` | solo vet | `{name, kgPerAnimalPerDay, performedBy}` | 201 `DietResponse` |
+| `PUT /pens/{penId}/diet` | solo vet | `{dietId, kgPerAnimalPerDay, reason, performedBy}` | `PenResponse` |
+| `GET /pens/{penId}/diet-changes` | todos | — | `DietChangeResponse[]`, más reciente primero |
+| `POST /pens/{penId}/readings` | operario y vet de recría | `{score, note?, performedBy}` | 201 `ReadingResponse` |
+| `GET /pens/{penId}/readings` | todos | — | `ReadingResponse[]`, más reciente primero |
+| `POST /calves/{id}/admission` | como hoy | `{penId, performedBy}` (`penId` nuevo, obligatorio) | como hoy |
+| `POST /calves/{id}/pen` | solo vet | `{penId, performedBy}` | `RecriaCalfResponse` |
+| `GET /calves/{id}/pen-moves` | todos | — | `PenMoveResponse[]`, más reciente primero |
+
+Formas:
+
+- `PenResponse {id, number, name, location: string|null, diet: {id, name}|null, kgPerAnimalPerDay: number|null, animals: number, dailyRationKg: number, lastReading: ReadingResponse|null}`. `location` es un GeoJSON Polygon como texto, opcional, para la futura vista satelital; esta feature no lo edita. `dailyRationKg = kgPerAnimalPerDay × animals` (0 sin dieta o sin animales).
+- `DietResponse {id, name, kgPerAnimalPerDay}`: los kg de la dieta son el valor sugerido al asignarla; la ración vigente vive en el corral.
+- `DietChangeResponse {id, penId, fromDietName|null, fromKg|null, toDietName, toKg, reason|null, changedBy, changedAt}`.
+- `ReadingResponse {id, penId, score, note|null, recordedBy, recordedAt}`.
+- `PenMoveResponse {id, calfId, fromPenNumber|null, toPenNumber, movedBy, movedAt}`. El ingreso con corral registra el primer movimiento (`fromPenNumber` null).
+- `RecriaCalfResponse` suma `penId|null` y `penNumber|null` (null para estadías previas a esta feature: "Sin corral").
+
+Mensajes de error (400 salvo indicación):
+
+- Ingreso sin corral: "Elegí el corral del animal."
+- Corral inexistente: 404 "No existe el corral."
+- Mover al mismo corral: "El animal ya está en ese corral."
+- Lectura fuera de 1 a 5: "La lectura debe ser un número del 1 al 5."
+- Dieta sin nombre: "El nombre de la dieta es obligatorio."
+- kg no mayor a 0: "Los kg por animal por día deben ser mayores a 0."
+- Cambio de ración sin motivo, cuando el corral ya tenía dieta: "Indicá el motivo del cambio." (la primera asignación no pide motivo).
+- Dieta inexistente: 404 "No existe la dieta."
+
+Datos: migración Flyway `V7__recria_pens.sql` con las tablas y los 12 corrales ("Corral 1" … "Corral 12", sin dieta). El seeder de demo asigna los terneros de demo en recría a corrales y crea dos dietas de ejemplo solo en el perfil `demo`.
+
 ## Preguntas abiertas
 
 1. ~~Quién carga la lectura~~ Resuelta: operario y vet.

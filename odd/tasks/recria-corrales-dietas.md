@@ -15,8 +15,8 @@ Delivery: ask-on-risk. Test runners: client `cd client && node --test src/module
 |---|---|---|---|---|
 | T0 Spec + logbook | S1-S6 | inline | in progress | — |
 | T1 Pharmacy: order only for areas in charge (domain rule + UI) | S5 | inline | done (RED: vet ordered for RECRIA/FEEDLOT → GREEN; client 89/89; build; browser 5/5) | bd8d6e87 |
-| T2 Server: pens, diets, readings, pen moves in `recria` | S1-S3 | pending route | pending | — |
-| T3 Client: pens view, admission with pen, move, diets, readings | S1-S4 | pending route | pending | — |
+| T2 Server: pens, diets, readings, pen moves in `recria` | S1-S3 | delegated (parallel with T3, disjoint surfaces) | in progress | — |
+| T3 Client: pens view, admission with pen, move, diets, readings | S1-S4 | delegated (parallel with T2, disjoint surfaces) | in progress | — |
 | T4 Docs | S6 | — | pending | — |
 
 ## Log
@@ -24,3 +24,4 @@ Delivery: ask-on-risk. Test runners: client `cd client && node --test src/module
 - L2 Answers: "Lectura del 1 al 5"; "Solo nombre y kg totales"; "Lo decide el vet a mano"; "1 = vacío, 5 = lleno"; "Al ingresar + mover (Recommended)"; "Operario y vet (Recommended)"; plano "A definir…" (satellite view later); "El vet las da de alta".
 - L3 Pharmacy request (S5) verbatim above. Consequence noted: orders for Tambo 1/Tambo 2/Feedlot are no longer possible for anyone (no vet in charge); existing seed order for TAMBO_1 moves to GUACHERA.
 - L4 T1 (bd8d6e87): Actor gets `areas`; createOrder rejects areas not in charge ("Solo podés pedir medicamentos para las áreas que tenés a cargo."); VetPharmacyOrders orders only for its panel area, no selector; orderAreasFor removed; duplicate id `vet-area-label` renamed in the pharmacy view (found in browser check). Doc section 12 added.
+- L5 (2026-12-20) User on GPS view proposal (contour as GeoJSON now, satellite map as a later feature): "Perfecto, mandale gas". API contract added to spec 021; T2 and T3 launched in parallel against it.
