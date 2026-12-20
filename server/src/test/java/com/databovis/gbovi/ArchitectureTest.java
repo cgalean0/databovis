@@ -55,4 +55,29 @@ class ArchitectureTest {
             noClasses()
                     .that().resideInAPackage("..guachera..")
                     .should().dependOnClassesThat().resideInAPackage("..preparto.internal..");
+
+    @ArchTest
+    static final ArchRule recria_internal_must_not_leak_outside_recria =
+            noClasses()
+                    .that().resideOutsideOfPackage("..recria..")
+                    .should().dependOnClassesThat().resideInAPackage("..recria.internal..");
+
+    @ArchTest
+    static final ArchRule preparto_and_guachera_must_not_depend_on_recria =
+            noClasses()
+                    .that().resideInAnyPackage("..preparto..", "..guachera..")
+                    .should().dependOnClassesThat().resideInAPackage("..recria..");
+
+    @ArchTest
+    static final ArchRule animals_and_users_must_not_depend_on_recria =
+            noClasses()
+                    .that().resideInAnyPackage("..animals..", "..users..")
+                    .should().dependOnClassesThat().resideInAPackage("..recria..");
+
+    @ArchTest
+    static final ArchRule recria_may_only_use_public_packages_of_other_areas =
+            noClasses()
+                    .that().resideInAPackage("..recria..")
+                    .should().dependOnClassesThat().resideInAnyPackage("..preparto..", "..guachera.internal..",
+                            "..animals.internal..", "..users.internal..", "..inventory..");
 }

@@ -305,7 +305,7 @@ sequenceDiagram
 
 `ArchitectureTest` impide que estos límites se rompan sin que nadie lo note:
 
-- Nadie fuera de `animals`, `inventory`, `users`, `preparto` o `guachera` puede usar el `internal` de esos módulos.
+- Nadie fuera de `animals`, `inventory`, `users`, `preparto`, `guachera` o `recria` puede usar el `internal` de esos módulos.
 - `preparto` **no depende** de `guachera`.
 - `guachera` solo puede usar lo **público** de `preparto`, es decir, el evento.
 
@@ -316,35 +316,120 @@ stateDiagram-v2
     [*] --> EN_PREPARTO: alta (partero)
     EN_PREPARTO --> EN_PREPARTO: marcar listo (readyByPartero)
     EN_PREPARTO --> EN_GUACHERA: ingreso (vet de guachera)
-    EN_GUACHERA --> EGRESADO_TRANSICION: egreso a las 8 semanas
+    EN_GUACHERA --> EGRESADO_TRANSICION: egreso a las 8 semanas (listo para recría)
     EN_PREPARTO --> MUERTO
     EN_GUACHERA --> MUERTO
-    EGRESADO_TRANSICION --> EN_RECRIA: ingreso (vet de recría) · E4
+    EGRESADO_TRANSICION --> EN_RECRIA: ingreso (listo para recría) · E4
     EN_RECRIA --> EGRESADO_RECRIA: egreso (Servicio / Feedlot) · E4
     EN_RECRIA --> MUERTO: baja · E4
     MUERTO --> [*]
     EGRESADO_RECRIA --> [*]
 ```
 
-Hoy (E3), el egreso de guachera sigue dejando el ternero en `EGRESADO_TRANSICION`. En E4 ese estado pasa a significar "listo para recría": el vet de recría lo ingresa y el ternero pasa a `EN_RECRIA`. Los terneros que ya están en `EGRESADO_TRANSICION` son datos ficticios y también se van a ofrecer para ingresar.
+Desde E4 el egreso de guachera sigue dejando el ternero en `EGRESADO_TRANSICION`, y ese estado significa "listo para recría" (sin una marca extra): el ingreso de recría lo pasa a `EN_RECRIA`. Así `/api/v1/calves/{id}/exit` no cambia (D-03). Los terneros que ya estaban en `EGRESADO_TRANSICION` son datos ficticios y también se ofrecen para ingresar. Los estados terminales son `MUERTO` y `EGRESADO_RECRIA`.
 
-## 7. Cómo se verificó
+
+## 7. Entrega E4: Recría en el server
+
+### 7.1 Qué se agregó
+
+| Pieza | Qué hace |
+|---|---|
+| `animals` (núcleo) | Suma los estados `EN_RECRIA` y `EGRESADO_RECRIA` y las transiciones: ingresar a recría (solo desde `EGRESADO_TRANSICION`), egresar de recría (solo desde `EN_RECRIA`) y morir desde `EN_RECRIA`. Registra cada una como evento con el autor (`RECRIA_ADMITTED`, `RECRIA_EXITED`). `MUERTO` y `EGRESADO_RECRIA` no admiten más transiciones. |
+| `AnimalsPort` | Dos métodos nuevos: `admitToRecria` y `exitRecria`. Devuelven los mismos DTO públicos de siempre. |
+| `recria` (público) | `ExitDestination` (`SERVICIO`, `FEEDLOT`) y el evento `CalfLeftRecria`. |
+| `recria.internal` | Controlador, servicio y los datos propios de la etapa: la **estadía** (`recria_stay`: ingreso, egreso, destino y autores) y los **pesajes** (`recria_weighing`). También el cálculo de ganancia diaria (`DailyGain`), el listener de `CalfLeftGuachera` y el cargador de datos demo. |
+| Migración `V6__recria.sql` | Crea las dos tablas. Los estados y tipos de evento nuevos entran en las columnas `VARCHAR` que ya existían, por eso no toca `calf`. |
+
+Recría guarda sus datos (D-01) y cambia el estado del ternero solo a través del puerto de `animals`.
+
+### 7.2 Rutas
+
+| Método y ruta | Qué hace |
+|---|---|
+| `GET /api/v1/recria/ready-to-admit` | Terneros `EGRESADO_TRANSICION`: los que salieron de guachera y esperan ingresar. |
+| `POST /api/v1/recria/calves/{id}/admission` | Body `{performedBy}`. Pasa a `EN_RECRIA`. Un segundo ingreso o un ternero en otro estado devuelve `409`. |
+| `GET /api/v1/recria/calves` | Terneros `EN_RECRIA` con `admittedAt`, `lastWeightKg`, `lastWeighedOn` y `dailyGainKg` (del último par de pesajes; `null` con menos de dos). |
+| `POST /api/v1/recria/calves/{id}/weighings` | Body `{weighedOn, weightKg, performedBy}`. `201` con el pesaje y su ganancia diaria contra el anterior. |
+| `GET /api/v1/recria/calves/{id}/weighings` | Pesajes en orden ascendente, cada uno con su ganancia. |
+| `POST /api/v1/recria/calves/{id}/death` | Mismo body de muerte que las otras áreas. Pasa a `MUERTO` y cierra la estadía en recría (sin destino). |
+| `POST /api/v1/recria/calves/{id}/exit` | Body `{destination: SERVICIO o FEEDLOT, performedBy}`. Pasa a `EGRESADO_RECRIA` y publica `CalfLeftRecria`. Un destino desconocido devuelve `400`; un segundo egreso, `409`. |
+| `GET /api/v1/recria/arrivals/count` | Cuántos avisos de egreso de guachera recibió recría desde que arrancó el server. |
+
+Los errores usan el mismo cuerpo `ApiError` que el resto.
+
+### 7.3 Reglas de pesajes y ganancia diaria
+
+| Regla | Respuesta |
+|---|---|
+| El peso debe ser mayor a 0 | `400` "El peso debe ser mayor a 0." |
+| La fecha no puede ser futura | `400` |
+| La fecha debe ser posterior al último pesaje | `409` "El pesaje debe ser posterior al último (dd/mm/aaaa)." |
+| El ternero debe estar `EN_RECRIA` | `409` |
+| Quien registra debe ser personal de Recría (operario o vet con el área `RECRIA`) | `403` "Solo el personal de Recría puede registrar pesajes." |
+
+La regla de personal (R-12) se resuelve con `UsersPort`. **No es autenticación**: la identidad sigue siendo el campo `performedBy` del body, como en el resto del sistema, hasta que llegue el login (feature 007).
+
+**Ganancia diaria** = (peso − peso anterior) / días entre ambos pesajes, redondeada a 2 decimales (mitad hacia arriba). El primer pesaje no tiene ganancia (`null`). Ejemplo (AC-07): 80 kg y, 10 días después, 95 kg → (95 − 80) / 10 = **1,5 kg/día**.
+
+### 7.4 El traspaso Guachera → Recría, de punta a punta
+
+```mermaid
+sequenceDiagram
+    participant VG as Vet de guachera
+    participant GS as guachera
+    participant AN as animals (núcleo)
+    participant RC as recria
+    participant OR as Operario o vet de recría
+    VG->>GS: POST /guachera/calves/{id}/exit
+    GS->>AN: exit → EGRESADO_TRANSICION
+    GS-->>RC: evento CalfLeftGuachera
+    Note over RC: registra el aviso (contador y log)
+    OR->>RC: GET /recria/ready-to-admit
+    RC->>AN: list EGRESADO_TRANSICION
+    OR->>RC: POST /recria/calves/{id}/admission
+    RC->>AN: admitToRecria → EN_RECRIA
+    RC->>RC: guarda la estadía
+    OR->>RC: POST /recria/calves/{id}/weighings
+    RC->>RC: valida personal, fecha y orden
+    RC-->>OR: 201 con ganancia diaria
+    OR->>RC: POST /recria/calves/{id}/exit
+    RC->>AN: exitRecria → EGRESADO_RECRIA
+    RC-->>RC: evento CalfLeftRecria
+```
+
+### 7.5 Eventos y límites
+
+- `recria` escucha `CalfLeftGuachera` (solo el paquete público de `guachera`) y publica `CalfLeftRecria(calfId, senasaId, destination, performedBy, at)` después de un egreso exitoso. Todavía no tiene consumidores.
+- ArchUnit: nadie fuera de `recria` usa `recria.internal`; `preparto` y `guachera` no dependen de `recria`; `recria` solo usa lo público de los otros módulos.
+
+### 7.6 Datos demo
+
+Con el perfil `demo`, un cargador de `recria.internal` (corre después del de `animals`) ingresa al ternero egresado más antiguo y le carga dos pesajes (74,0 kg hace 7 días y 81,0 kg hoy: ganancia 1,00). Lo hace por los mismos casos de uso que la API. Para que siga habiendo uno listo para ingresar, el demo de `animals` ahora trae dos terneros egresados (`AR001A0009` y `AR001A0010`).
+
+### 7.7 Compatibilidad
+
+- `/api/v1/calves/...` y la salida de guachera no cambian (D-03).
+- El cliente conoce los dos estados nuevos (`CalfStatus`) y el adaptador los trata como "egresado" para las pantallas de preparto y guachera; la pantalla de recría es E5.
+- El estado `EGRESADO_TRANSICION` dejó de ser terminal. El chequeo de SENASA duplicado conserva el comportamiento anterior (un ternero egresado libera su SENASA).
+
+## 8. Cómo se verificó
 
 | Chequeo | Resultado |
 |---|---|
-| Suite del server (`./mvnw test`) | 77/77 (eran 69: se sumaron directorio, rutas por área, eventos y reglas ArchUnit) |
+| Suite del server (`./mvnw test`) | 102/102 tras E4 (eran 77: se sumaron las rutas de recría, la regla de ganancia diaria, los eventos y las reglas ArchUnit de recría) |
 | Tests del cliente (`node --test`, incluido el de límites) | 58/58 |
 | Build del cliente | OK |
 | Prueba en el navegador contra el server (perfiles `dev,demo`) | 13/13: el partero marca listo → aparece en la cola de guachera del vet; selector de área; farmacia con el área preseleccionada; recría pendiente; mobile sin desborde; sin errores de página. El contador `arrivals` confirmó que el evento llegó. |
 | Evaluación de riesgo (RDD) | medio, sin revisión obligatoria |
 
-No verificado: la migración V5 contra un PostgreSQL real (los tests usan H2).
+No verificado: las migraciones V5 y V6 contra un PostgreSQL real (los tests usan H2).
 
-## 8. Lo que sigue
+## 9. Lo que sigue
 
 | Entrega | Contenido |
 |---|---|
-| E4 | Recría en el server: estados `EN_RECRIA` y `EGRESADO_RECRIA`, listener de `CalfLeftGuachera`, ingreso, pesajes (operarios y vet; ganancia diaria = (peso actual − anterior) / días), bajas, egreso con destino `SERVICIO` o `FEEDLOT`. |
+| E4 | **Hecha**: Recría en el server (sección 7). |
 | E5 | Módulo `recria` en el cliente: listos para ingresar, animales, pesajes, bajas y egreso. |
 | E6 | Sanidad de recría (tratamientos con área), stock propio y pedidos a farmacia (`RECRIA` como área de farmacia). |
 

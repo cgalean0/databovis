@@ -16,5 +16,9 @@ public enum CalfEventType {
 
 	DIED,
 
-	EXITED
+	EXITED,
+
+	RECRIA_ADMITTED,
+
+	RECRIA_EXITED
 }

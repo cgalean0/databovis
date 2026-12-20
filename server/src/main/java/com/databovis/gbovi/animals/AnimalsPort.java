@@ -47,4 +47,17 @@ public interface AnimalsPort {
 
 	/** Exits a Guachera calf once the 56 day window elapsed. */
 	CalfResponse exit(UUID id, ExitRequest request);
+
+	/**
+	 * Admits a calf that exited Guachera ({@code EGRESADO_TRANSICION}) into
+	 * Recría; any other state is a conflict.
+	 */
+	CalfResponse admitToRecria(UUID id, String performedBy);
+
+	/**
+	 * Exits a Recría calf. {@code destinationLabel} is the human readable
+	 * destination recorded on the timeline; the destination itself belongs to
+	 * the recría module.
+	 */
+	CalfResponse exitRecria(UUID id, String performedBy, String destinationLabel);
 }

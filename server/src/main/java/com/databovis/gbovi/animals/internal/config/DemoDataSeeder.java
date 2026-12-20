@@ -10,6 +10,7 @@ import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Profile;
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
 import com.databovis.gbovi.animals.CalfStatus;
@@ -30,8 +31,8 @@ import com.databovis.gbovi.animals.internal.repository.CalfRepository;
  *
  * <p>Every case of the spec is present once: four calves in Pre-parto (two
  * explicitly marked ready by the partero and two not marked), one dead, two in
- * Guachera, one in Guachera with the 56 days elapsed and one already in
- * transition. The dates are relative to the injected {@link Clock}, so the exit
+ * Guachera, one in Guachera with the 56 days elapsed and two already in
+ * transition (ready for recría; the recría demo seeder admits the first one). The dates are relative to the injected {@link Clock}, so the exit
  * window is still correct on the day of the demo; the states and the identities
  * are fixed.
  *
@@ -45,6 +46,7 @@ import com.databovis.gbovi.animals.internal.repository.CalfRepository;
  */
 @Component
 @Profile("demo")
+@Order(100)
 @ConditionalOnProperty(name = "app.demo.seed", havingValue = "true")
 public class DemoDataSeeder implements ApplicationRunner {
 
@@ -85,7 +87,8 @@ public class DemoDataSeeder implements ApplicationRunner {
 				guachera("AR001A0006", "AR001M0177", now, 10, "M"),
 				guachera("AR001A0007", "AR001M0184", now, 30, "H"),
 				guachera("AR001A0008", "AR001M0190", now, 57, "M"),
-				egresado("AR001A0009", "AR001M0196", now)));
+				egresado("AR001A0009", "AR001M0196", now),
+				egresado("AR001A0010", "AR001M0201", now.minusDays(3))));
 	}
 
 	private Calf preparto(String senasaId, String motherCow, LocalDateTime now, long birthHoursAgo, String sex,

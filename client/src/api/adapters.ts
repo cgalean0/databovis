@@ -42,7 +42,12 @@ const REFLEX: Record<string, ReflejoSuccion> = {
 export function toTernero(calf: CalfSummary | CalfResponse): Ternero {
   const detail = isCalfResponse(calf) ? calf : null;
   const enGuachera = calf.status === "EN_GUACHERA";
-  const egresado = calf.status === "EGRESADO_TRANSICION";
+  // Recría statuses belong to the recría module (E5); for the Guachera/Preparto
+  // model a calf that already left guachera counts as EGRESADO.
+  const egresado =
+    calf.status === "EGRESADO_TRANSICION" ||
+    calf.status === "EN_RECRIA" ||
+    calf.status === "EGRESADO_RECRIA";
   const estadoPreparto: EstadoPreparto = egresado
     ? "EGRESADO"
     : enGuachera

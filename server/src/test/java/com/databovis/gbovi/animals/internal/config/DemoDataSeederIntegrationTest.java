@@ -39,7 +39,7 @@ class DemoDataSeederIntegrationTest {
 
 	@Test
 	void demoSeed_loadsAllWalkthroughCasesOnce() {
-		assertEquals(9, repository.count());
+		assertEquals(10, repository.count());
 
 		List<CalfSummary> preparto = service.list(CalfStatus.EN_PREPARTO, null);
 		assertEquals(4, preparto.size());
@@ -67,9 +67,11 @@ class DemoDataSeederIntegrationTest {
 				.filter(c -> !"AR001A0008".equals(c.senasaId()))
 				.anyMatch(CalfResponse::readyForExit));
 
+		// Ready for recría (L20): the recría demo seeder admitted the oldest one.
 		assertEquals(1, service.list(CalfStatus.EGRESADO_TRANSICION, null).size());
+		assertEquals(1, service.list(CalfStatus.EN_RECRIA, null).size());
 
 		seeder.run(null);
-		assertEquals(9, repository.count());
+		assertEquals(10, repository.count());
 	}
 }

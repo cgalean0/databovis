@@ -67,4 +67,14 @@ public class AnimalsPortAdapter implements AnimalsPort {
 	public CalfResponse exit(UUID id, ExitRequest request) {
 		return calfService.exit(id, request);
 	}
+
+	@Override
+	public CalfResponse admitToRecria(UUID id, String performedBy) {
+		return calfService.admitToRecria(id, performedBy);
+	}
+
+	@Override
+	public CalfResponse exitRecria(UUID id, String performedBy, String destinationLabel) {
+		return calfService.exitRecria(id, performedBy, destinationLabel);
+	}
 }

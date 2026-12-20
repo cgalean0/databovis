@@ -7,8 +7,10 @@ import java.util.Set;
 /**
  * Canonical lifecycle state of a calf.
  *
- * <p>{@link #MUERTO} and {@link #EGRESADO_TRANSICION} are terminal: no
- * transition is allowed from them. The allowed transitions are validated by
+ * <p>{@link #MUERTO} and {@link #EGRESADO_RECRIA} are terminal: no
+ * transition is allowed from them. {@link #EGRESADO_TRANSICION} is what a
+ * guachera exit leaves behind and now means «ready for recría» (feature 020,
+ * L20): recría admission moves it to {@link #EN_RECRIA}. The allowed transitions are validated by
  * the service, not here, so this enum only exposes the state semantics other
  * features need.
  */
@@ -20,9 +22,13 @@ public enum CalfStatus {
 
 	EGRESADO_TRANSICION,
 
+	EN_RECRIA,
+
+	EGRESADO_RECRIA,
+
 	MUERTO;
 
-	private static final EnumSet<CalfStatus> TERMINAL = EnumSet.of(MUERTO, EGRESADO_TRANSICION);
+	private static final EnumSet<CalfStatus> TERMINAL = EnumSet.of(MUERTO, EGRESADO_RECRIA);
 
 	public boolean isTerminal() {
 		return TERMINAL.contains(this);

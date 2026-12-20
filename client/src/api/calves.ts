@@ -1,6 +1,6 @@
 import type { CausaMuerte } from "../types/ternero";
 
-export type CalfStatus = "EN_PREPARTO" | "EN_GUACHERA" | "EGRESADO_TRANSICION" | "MUERTO";
+export type CalfStatus = "EN_PREPARTO" | "EN_GUACHERA" | "EGRESADO_TRANSICION" | "EN_RECRIA" | "EGRESADO_RECRIA" | "MUERTO";
 
 export interface CalfSummary {
   id: string;

@@ -38,6 +38,10 @@ public interface CalfService {
 
 	CalfResponse exit(UUID id, ExitRequest request);
 
+	CalfResponse admitToRecria(UUID id, String performedBy);
+
+	CalfResponse exitRecria(UUID id, String performedBy, String destinationLabel);
+
 	/**
 	 * Read projection for the public port; empty when the calf does not exist.
 	 */

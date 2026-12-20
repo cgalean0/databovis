@@ -118,12 +118,12 @@ EN_PREPARTO --(listo + ingreso vet guachera)--> EN_GUACHERA --(egreso 8 sem + in
 
 - Alternativa: cada área con su propia copia del ternero. Rechazada porque duplica identidad y complica la trazabilidad.
 
-### D-02 — El egreso de guachera es un "listo para recría", no un estado terminal
+### D-02 — El egreso de guachera deja al ternero "listo para recría"
 
-Siguiendo el patrón de preparto, egresar en guachera marca `readyForRecria`. El ternero sigue `EN_GUACHERA` hasta que el vet de recría lo ingresa y lo pasa a `EN_RECRIA`.
+Refinado en E4 (2026-12-20) para no romper `/api/v1/calves/{id}/exit` (D-03): el egreso de guachera sigue dejando el estado `EGRESADO_TRANSICION`, que ahora significa "listo para recría", sin una marca extra. El ingreso del vet de recría lo pasa a `EN_RECRIA`. El flujo observable es el mismo que el del patrón de preparto.
 
-- `EGRESADO_TRANSICION` queda como estado heredado.
-- Los terneros que ya están en ese estado se muestran como listos para ingresar a recría. Son datos ficticios de demo (decisión del usuario, 2026-12-20).
+- `EGRESADO_TRANSICION` deja de ser terminal. Los estados terminales son `MUERTO` y `EGRESADO_RECRIA`.
+- Los terneros que ya están en ese estado se ofrecen para ingresar a recría. Son datos ficticios de demo (decisión del usuario, 2026-12-20).
 
 ### D-03 — Endpoints existentes compatibles durante la transición
 
@@ -141,6 +141,23 @@ Se crea la tabla `users` con email, nombre, rol y áreas asignadas, más un seed
 
 Se agregan los roles `PEON_GUACHERA` (ya propuesto en 007) y `OPERARIO_RECRIA`. `PARTERO` se mantiene como operario de preparto. `ADMIN` y `ENCARGADO_FARMACIA` no cambian. 007 renombra después `ADMIN → ENCARGADO_GENERAL`.
 
+## Contrato de API de Recría (E4)
+
+Mismo cuerpo de error `ApiError` que el resto. Base: `/api/v1/recria`.
+
+| Método y ruta | Body | Respuesta |
+|---|---|---|
+| `GET /ready-to-admit` | — | `200` terneros `EGRESADO_TRANSICION`. |
+| `POST /calves/{id}/admission` | `{performedBy}` | `200` ternero `EN_RECRIA`; `409` si ya ingresó o no está listo; `404` si no existe. |
+| `GET /calves` | — | `200` terneros `EN_RECRIA` con `admittedAt`, `lastWeightKg`, `lastWeighedOn`, `dailyGainKg`. |
+| `POST /calves/{id}/weighings` | `{weighedOn, weightKg, performedBy}` | `201` pesaje con `dailyGainKg`; `400` peso ≤ 0 ("El peso debe ser mayor a 0.") o fecha futura; `409` fecha no posterior al último pesaje o ternero fuera de recría; `403` si `performedBy` no es personal de Recría ("Solo el personal de Recría puede registrar pesajes."). |
+| `GET /calves/{id}/weighings` | — | `200` pesajes ascendentes con `dailyGainKg`. |
+| `POST /calves/{id}/death` | cuerpo de muerte de las otras áreas | `200` ternero `MUERTO`. |
+| `POST /calves/{id}/exit` | `{destination: SERVICIO o FEEDLOT, performedBy}` | `200` ternero `EGRESADO_RECRIA`; `400` destino desconocido; `409` segundo egreso. |
+| `GET /arrivals/count` | — | `200` cantidad de avisos `CalfLeftGuachera` recibidos desde el arranque. |
+
+Ganancia diaria = (peso − peso anterior) / días entre pesajes, 2 decimales. AC-07: 80 kg y 95 kg diez días después → `1.5`. Hasta el login (007) la identidad es el campo `performedBy`: R-12 es una regla de negocio sobre el directorio de personal, no autenticación.
+
 ## Entregas (orden propuesto)
 
 | # | Entrega | Lado |
@@ -148,7 +165,7 @@ Se agregan los roles `PEON_GUACHERA` (ya propuesto en 007) y `OPERARIO_RECRIA`. 
 | E1 | Áreas y usuarios: catálogo, `users` con asignaciones, `GET /api/v1/users`; el selector elige usuario | back + front |
 | E2 | Shell por área: módulos `preparto`, `guachera`, `farmacia`, `administracion` con entrada propia; se desarma `VetDashboard` y el estado global de `App.tsx`; selector de área del vet | front |
 | E3 | Server por áreas: paquetes `preparto` y `guachera` sobre el núcleo `animals`, eventos de handoff, rutas por área compatibles | back |
-| E4 | Recría back: `EN_RECRIA`, `EGRESADO_RECRIA`, `readyForRecria`, ingreso, pesajes, bajas, egreso | back |
+| E4 | Recría back: `EN_RECRIA`, `EGRESADO_RECRIA`, ingreso, pesajes, bajas, egreso | back |
 | E5 | Recría front: módulo `recria` (listos para ingresar, animales, pesajes, bajas, egreso) | front |
 | E6 | Recría sanidad, stock y pedidos: tratamientos con área, `RECRIA` en farmacia | back + front |
 
