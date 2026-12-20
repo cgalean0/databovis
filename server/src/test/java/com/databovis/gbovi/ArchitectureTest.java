@@ -80,4 +80,23 @@ class ArchitectureTest {
                     .that().resideInAPackage("..recria..")
                     .should().dependOnClassesThat().resideInAnyPackage("..preparto..", "..guachera.internal..",
                             "..animals.internal..", "..users.internal..", "..inventory..");
+
+    @ArchTest
+    static final ArchRule alerts_internal_must_not_leak_outside_alerts =
+            noClasses()
+                    .that().resideOutsideOfPackage("..alerts..")
+                    .should().dependOnClassesThat().resideInAPackage("..alerts.internal..");
+
+    @ArchTest
+    static final ArchRule other_areas_must_not_depend_on_alerts =
+            noClasses()
+                    .that().resideInAnyPackage("..preparto..", "..guachera..", "..recria..", "..animals..", "..users..")
+                    .should().dependOnClassesThat().resideInAPackage("..alerts..");
+
+    @ArchTest
+    static final ArchRule alerts_may_only_use_public_packages_of_other_areas =
+            noClasses()
+                    .that().resideInAPackage("..alerts..")
+                    .should().dependOnClassesThat().resideInAnyPackage("..preparto..", "..guachera..", "..recria..",
+                            "..animals.internal..", "..users.internal..", "..inventory..");
 }
