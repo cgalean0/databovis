@@ -30,6 +30,7 @@ Incluye:
 
 - Stock propio de cada área: recepción al retirar pedidos, consumo manual y ajuste por conteo (entrega 2).
 - Pestaña para pedir desde el área, con el área fijada (entrega 2).
+- Balance de productos de la farmacia central: conteo físico, ajuste de diferencias y reporte del período, imprimible y CSV (entrega 3).
 
 No incluye:
 
@@ -55,6 +56,7 @@ No incluye:
 | D-09 | La farmacia maneja solo cantidades, sin precio. |
 | D-10 | El stock del área sube al marcar un pedido `RETIRADO`, con lo entregado. |
 | D-11 | El stock del área baja por consumo manual que registra el veterinario; también se puede ajustar por conteo. |
+| D-13 | El balance combina conteo físico y reporte del período ("Conteo + reporte"). Se hace cuando la farmacia quiere, típicamente a fin de mes. |
 | D-12 | La sección del vet se organiza por área: Stock, Pedir (área fijada) y Pedidos del área. La farmacia ve el stock de todas las áreas en solo lectura. |
 
 ## Reglas de negocio
@@ -109,6 +111,15 @@ No incluye:
 - R-24: Cada movimiento de área registra área, producto, cantidad con signo, stock resultante del área, actor, fecha y, según el tipo, referencia o nota/motivo.
 - R-25: Los datos guardados antes de esta entrega se migran agregando stock y movimientos de área vacíos, sin perder lo existente.
 
+### Balance
+
+- R-26: Solo el `ENCARGADO_FARMACIA` inicia, completa, cierra o descarta un balance. Hay como máximo un balance abierto (`BAL-0001`, …).
+- R-27: Al iniciar, el balance toma una planilla con todos los productos activos en ese momento. Los productos creados después quedan para el balance siguiente.
+- R-28: El conteo de cada producto es un entero ≥ 0 y se puede guardar parcialmente.
+- R-29: Para cerrar, todos los productos de la planilla deben estar contados. Al cerrar, cada diferencia entre lo contado y el stock actual genera un `AJUSTE` con motivo "Balance BAL-000N" y referencia al balance.
+- R-30: El balance cerrado guarda, por producto: stock inicial, ingresos, egresos por pedido, otros ajustes, stock del sistema al cierre, contado y diferencia, para el período que va desde el cierre del balance anterior (o desde el inicio) hasta su cierre. El reporte no cambia aunque después se editen productos.
+- R-31: Un balance abierto se puede descartar sin tocar el stock.
+
 ## Criterios de aceptación
 
 | ID | Criterio | Verificación |
@@ -129,6 +140,11 @@ No incluye:
 | AC-14 | El vet registra consumo y ajuste en el área; no puede consumir más de lo que hay. | Test de reglas + E2E |
 | AC-15 | Desde un área, la pestaña Pedir envía el pedido con esa área sin volver a elegirla. | E2E |
 | AC-16 | El encargado de farmacia ve el stock de cada área. | E2E |
+| AC-18 | La farmacia inicia un balance, carga el conteo, guarda el avance y lo retoma. | Test de reglas + E2E |
+| AC-19 | No se puede cerrar con productos sin contar ni iniciar otro con uno abierto. | Test de reglas |
+| AC-20 | Al cerrar, el stock queda igual a lo contado y cada diferencia aparece como ajuste. | Test de reglas + E2E |
+| AC-21 | El reporte muestra el resumen del período por producto y se imprime o exporta a CSV. | Test de CSV + E2E (sin diálogo de impresión) |
+| AC-22 | Los datos guardados antes de esta entrega se migran con la lista de balances vacía. | Test del adaptador |
 | AC-17 | Los datos de la entrega 1 siguen al actualizar (migración). | Test del adaptador |
 
 ## Contrato de API

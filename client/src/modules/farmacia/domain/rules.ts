@@ -55,7 +55,8 @@ export function emptyPharmacyState(): PharmacyState {
     shortageDocs: [],
     areaStock: [],
     areaMovements: [],
-    counters: { product: 0, order: 0, shortageDoc: 0 },
+    balances: [],
+    counters: { product: 0, order: 0, shortageDoc: 0, balance: 0 },
   };
 }
 
@@ -134,7 +135,7 @@ function replaceOrder(state: PharmacyState, order: Order): PharmacyState {
 }
 
 /** Applies a signed delta to a product and returns the movement that records it. */
-function applyDelta(
+export function applyDelta(
   state: PharmacyState,
   product: Product,
   delta: number,

@@ -7,6 +7,7 @@ import {
   type CommandContext,
   type CommandResult,
 } from "./rules.ts";
+import { toSpanishCsv } from "./csv.ts";
 import {
   CATEGORY_LABELS,
   presentationLabel,
@@ -86,11 +87,6 @@ const CSV_HEADER = [
   "Cantidad a pedir",
 ];
 
-function csvField(value: string | number): string {
-  const text = String(value);
-  return /[;"\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
-}
-
 /** CSV for Spanish-locale Excel: `;` separator, UTF-8 BOM, CRLF line endings. */
 export function shortageDocToCsv(doc: ShortageDoc): string {
   const rows = [
@@ -107,5 +103,5 @@ export function shortageDocToCsv(doc: ShortageDoc): string {
       i.quantity,
     ]),
   ];
-  return "\uFEFF" + rows.map((row) => row.map(csvField).join(";") + "\r\n").join("");
+  return toSpanishCsv(rows);
 }

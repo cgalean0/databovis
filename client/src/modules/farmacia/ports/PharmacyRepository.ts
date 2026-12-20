@@ -3,6 +3,8 @@ import type {
   AreaAdjustmentInput,
   AreaConsumptionInput,
   AreaMovement,
+  Balance,
+  BalanceCountInput,
   Order,
   OrderInput,
   PharmacyState,
@@ -44,4 +46,9 @@ export interface PharmacyRepository {
 
   registerAreaConsumption(input: AreaConsumptionInput, actor: Actor): Promise<AreaMovement>;
   adjustAreaStock(input: AreaAdjustmentInput, actor: Actor): Promise<AreaMovement>;
+
+  openBalance(actor: Actor): Promise<Balance>;
+  saveBalanceCounts(balanceId: string, counts: BalanceCountInput[], actor: Actor): Promise<Balance>;
+  closeBalance(balanceId: string, actor: Actor): Promise<Balance>;
+  discardBalance(balanceId: string, actor: Actor): Promise<Balance>;
 }

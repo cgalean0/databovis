@@ -1,5 +1,6 @@
 import * as rules from "../domain/rules.ts";
 import { createShortageDoc } from "../domain/shortages.ts";
+import * as balances from "../domain/balances.ts";
 import type { CommandContext, CommandResult } from "../domain/rules.ts";
 import type { PharmacyState } from "../domain/types.ts";
 import type { PharmacyRepository } from "../ports/PharmacyRepository.ts";
@@ -28,6 +29,8 @@ function migrate(value: PharmacyState): PharmacyState {
     ...value,
     areaStock: Array.isArray(value.areaStock) ? value.areaStock : [],
     areaMovements: Array.isArray(value.areaMovements) ? value.areaMovements : [],
+    balances: Array.isArray(value.balances) ? value.balances : [],
+    counters: { ...value.counters, balance: value.counters.balance ?? 0 },
   };
 }
 
@@ -92,6 +95,10 @@ export function createLocalStoragePharmacyRepository(options: LocalStoragePharma
     rejectOrder: (id, reason, actor) => run((s, c) => rules.rejectOrder(s, id, reason, actor, c)),
     registerAreaConsumption: (input, actor) => run((s, c) => rules.registerAreaConsumption(s, input, actor, c)),
     adjustAreaStock: (input, actor) => run((s, c) => rules.adjustAreaStock(s, input, actor, c)),
+    openBalance: (actor) => run((s, c) => balances.openBalance(s, actor, c)),
+    saveBalanceCounts: (id, counts, actor) => run((s, c) => balances.saveBalanceCounts(s, id, counts, actor, c)),
+    closeBalance: (id, actor) => run((s, c) => balances.closeBalance(s, id, actor, c)),
+    discardBalance: (id, actor) => run((s, c) => balances.discardBalance(s, id, actor, c)),
   };
 }
 

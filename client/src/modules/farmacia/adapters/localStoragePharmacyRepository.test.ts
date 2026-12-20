@@ -57,12 +57,18 @@ describe("localStorage pharmacy repository", () => {
     const legacy: Record<string, unknown> = { ...seedPharmacyState() };
     delete legacy.areaStock;
     delete legacy.areaMovements;
+    delete legacy.balances;
+    legacy.counters = { product: 12, order: 3, shortageDoc: 0 };
     const storage = memoryStorage({ [PHARMACY_STORAGE_KEY]: JSON.stringify(legacy) });
     const repository = repo(storage);
     const snapshot = await repository.getSnapshot();
     assert.equal(snapshot.orders.length, (legacy.orders as unknown[]).length);
     assert.ok(Array.isArray(snapshot.areaStock));
     assert.ok(Array.isArray(snapshot.areaMovements));
+    assert.deepEqual(snapshot.balances, []);
+    // The balance counter starts at zero, so the first balance is BAL-0001.
+    const balance = await repository.openBalance(SEED_PHARMACIST);
+    assert.equal(balance.number, "BAL-0001");
     // The ready seed order can be picked up and lands in its area.
     const ready = snapshot.orders.find((o) => o.status === "LISTO_PARA_RETIRAR")!;
     await repository.markPickedUp(ready.id, SEED_PHARMACIST);

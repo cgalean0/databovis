@@ -102,7 +102,7 @@ export interface Product extends ProductInput {
 }
 
 export interface MovementReference {
-  kind: "INTAKE" | "ORDER";
+  kind: "INTAKE" | "ORDER" | "BALANCE";
   id: string;
   label: string;
 }
@@ -245,10 +245,62 @@ export interface AreaAdjustmentInput {
   reason: string;
 }
 
+export type BalanceStatus = "ABIERTO" | "CERRADO" | "DESCARTADO";
+export const BALANCE_STATUS_LABELS: Record<BalanceStatus, string> = {
+  ABIERTO: "Abierto",
+  CERRADO: "Cerrado",
+  DESCARTADO: "Descartado",
+};
+
+/** Period figures of one product, frozen when the balance closes. */
+export interface BalanceLineSummary {
+  opening: number;
+  intakes: number;
+  /** Units that left through orders (positive). */
+  orders: number;
+  /** Net of other adjustments in the period (signed). */
+  adjustments: number;
+  /** System stock right before closing. */
+  system: number;
+  counted: number;
+  /** counted − system. */
+  difference: number;
+}
+
+export interface BalanceLine {
+  productId: string;
+  code: string;
+  name: string;
+  presentation: string;
+  counted: number | null;
+  summary?: BalanceLineSummary;
+}
+
+export interface Balance {
+  id: string;
+  number: string;
+  status: BalanceStatus;
+  lines: BalanceLine[];
+  /** Close of the previous balance; null for the first one. */
+  periodFrom: string | null;
+  openedAt: string;
+  openedBy: Actor;
+  closedAt?: string;
+  closedBy?: Actor;
+  /** Length of the movement log right after this balance's own adjustments: where the next period starts. */
+  movementCursor?: number;
+}
+
+export interface BalanceCountInput {
+  productId: string;
+  counted: number | null;
+}
+
 export interface PharmacyCounters {
   product: number;
   order: number;
   shortageDoc: number;
+  balance: number;
 }
 
 export interface PharmacyState {
@@ -260,6 +312,7 @@ export interface PharmacyState {
   /** Stock each area holds, received from picked-up orders. */
   areaStock: AreaStockEntry[];
   areaMovements: AreaMovement[];
+  balances: Balance[];
   counters: PharmacyCounters;
 }
 

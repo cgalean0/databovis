@@ -12,6 +12,7 @@ Delivery: ask-on-risk. Test runner: `cd client && node --test src/modules/farmac
 - S7 Per-area stock: "incluir en cada una de las demás areas una sección donde tengan anotado que medicamentos tienen en su propio stock". Consumption: "Consumo manual (Recommended)" — vet registers usage, plus count adjustment. Rules R-20..R-25.
 - S8 Order from the area: "la pestaña para que realicen el pedido desde el area". Area fixed in that tab. AC-15.
 - S9 Pharmacy sees all area stocks read-only (assumption from D-12, proposed and not objected). AC-16.
+- S10 Balance: "También pongamos la opcion de realizar balance, de tal manera que todos los meses a fin de mes o cuando sea se pueda realizar un balance de los productos". Decision: "Conteo + reporte (Recommended)". Central pharmacy only (assumption). Rules R-26..R-31, AC-18..AC-22.
 - Out of scope (deferred): automatic discount from treatments; lots/expiry; login; backend.
 
 ## Tasks
@@ -23,9 +24,11 @@ Delivery: ask-on-risk. Test runner: `cd client && node --test src/modules/farmac
 | T4 Shortage doc PDF+CSV (U4) | S4, S6 | inline | done (CSV tests in T1; strict tsc + build OK; doc view E2E; browser print dialog not automatable) | cfee6c48 |
 | T5 Vet cart + my orders (U5) | S2, S5, S6 | inline | done (strict tsc module OK, no new errors in VetDashboard; build OK) | 75c7b2f7 |
 | T6 Pharmacy order inbox (U6) + visual fixes from E2E | S2, S5, S6 | inline | done (E2E 15/15 headless Chrome, desktop/tablet/mobile) | f5855956 |
-| T7 Area stock domain: receive on pickup, consumption, adjust, migration (U7) | S7 | inline | done (RED: missing exports + migration TypeError; GREEN 42/42) | U7 commit |
-| T8 Vet area view: Stock / Pedir (fixed area) / Pedidos (U8) | S7, S8, S6 | inline | done (E2E 31/31: AC-13..AC-15) | U8 commit |
-| T9 Pharmacy read-only area stock section (U9) | S9, S6 | inline | done (E2E AC-16) | U8 commit |
+| T7 Area stock domain: receive on pickup, consumption, adjust, migration (U7) | S7 | inline | done (RED: missing exports + migration TypeError; GREEN 42/42) | 50570f26 |
+| T8 Vet area view: Stock / Pedir (fixed area) / Pedidos (U8) | S7, S8, S6 | inline | done (E2E 31/31: AC-13..AC-15) | 94e7b09f |
+| T9 Pharmacy read-only area stock section (U9) | S9, S6 | inline | done (E2E AC-16) | 94e7b09f |
+| T10 Balance domain: open, counts, close with adjustments, period summary, CSV, migration (U10) | S10 | inline | done (RED: missing module + migration; caught cursor bug; GREEN 50/50) | U10 commit |
+| T11 Balance UI: section, count sheet, printable report (U11) | S10, S6 | inline | pending | — |
 
 Route evidence: sequential dependent units on shared domain → no parallel-writer reason; all inline.
 
@@ -43,3 +46,4 @@ Route evidence: sequential dependent units on shared domain → no parallel-writ
 - L11 (2026-12-20) T7 50570f26: RED (missing exports; legacy storage TypeError) → GREEN 42/42. Seed adds PED-0003 PREPARTO picked up + one consumption. Decision: domain lets any vet cancel a pending order (spec R table says "Veterinario"); UI shows Cancel only on the vet's own orders now that area views list every vet's orders. FormDialog form gets noValidate so number min/max never preempt domain errors. Vet nav label "Pedidos a farmacia" → "Farmacia". Evidence T8/T9: strict tsc clean, build OK, E2E 31/31 (desktop, mobile 390, tablet 820). Not verified by hand: real devices.
 - L12 (2026-12-20) RDD: assess high_risk; user granted review (lenses risk, reliability) over 9cec709e..94e7b09f; approved and acknowledged, lineage review-e5b234f441461a6c. Non-blocking advisories: cart resets on area switch (by design, key={area}); adjustAreaStock role check untested; nav label rename; noValidate on shared FormDialog; R1-001 at VetPharmacyOrders.tsx:410 (cancel confirm).
 - L13 (2026-12-20) User: "El registro de ingreso de compra se encuentra roto, el campo de elegir el nombre del producto que ingreso y la cantida". Reproduced in Chrome: product select 30px wide, qty 653px — `w-24` lost against `w-full` from inputClass. Fix: sizedInputClass (no width) for intake and shortage qty inputs; intake row stacks on mobile. E2E 32/32 with new width check.
+- L14 (2026-12-20) User: "También pongamos la opcion de realizar balance, de tal manera que todos los meses a fin de mes o cuando sea se pueda realizar un balance de los productos". Decision: "Conteo + reporte (Recommended)".
