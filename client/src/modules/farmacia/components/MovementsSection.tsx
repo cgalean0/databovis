@@ -1,14 +1,15 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { usePharmacy } from "../hooks/PharmacyProvider";
 import { AREA_LABELS, AREAS, MOVEMENT_TYPE_LABELS, type Area, type MovementType, type StockMovement } from "../domain/types";
 import { formatDateTime } from "../utils/format";
 import { EmptyState, compactInputClass, SearchInput } from "./common";
 
 const TYPES: MovementType[] = ["INGRESO", "EGRESO_PEDIDO", "AJUSTE"];
+const PAGE_SIZE = 50;
 
 function detail(m: StockMovement): string {
   if (m.type === "INGRESO") return `Remito/Factura ${m.reference?.label ?? ""}`;
-  if (m.type === "EGRESO_PEDIDO") return `${m.reference?.label ?? ""} · ${m.area ? AREA_LABELS[m.area] : ""}`;
+  if (m.type === "EGRESO_PEDIDO") return [m.reference?.label, m.area && AREA_LABELS[m.area]].filter(Boolean).join(" · ");
   return m.reason ?? "";
 }
 
@@ -25,6 +26,8 @@ export default function MovementsSection() {
   const [query, setQuery] = useState("");
   const [type, setType] = useState<MovementType | "">("");
   const [area, setArea] = useState<Area | "">("");
+  const [limit, setLimit] = useState(PAGE_SIZE);
+  useEffect(() => setLimit(PAGE_SIZE), [query, type, area]);
 
   const movements = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -35,10 +38,12 @@ export default function MovementsSection() {
       .filter((m) => !q || m.productName.toLowerCase().includes(q) || m.actor.name.toLowerCase().includes(q));
   }, [state, query, type, area]);
 
+  const shown = movements.slice(0, limit);
+
   return (
     <div className="space-y-4 max-w-6xl">
       <div className="flex flex-wrap gap-2">
-        <SearchInput value={query} onChange={setQuery} placeholder="Buscar producto o usuario" />
+        <SearchInput value={query} onChange={setQuery} placeholder="Buscar producto o usuario…" />
         <select aria-label="Filtrar por tipo" className={`${compactInputClass}`} value={type} onChange={(e) => setType(e.target.value as MovementType | "")}>
           <option value="">Todos los tipos</option>
           {TYPES.map((t) => (
@@ -75,7 +80,7 @@ export default function MovementsSection() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
-                {movements.map((m) => (
+                {shown.map((m) => (
                   <tr key={m.id}>
                     <td className="px-4 py-2.5 whitespace-nowrap text-xs text-muted-foreground">{formatDateTime(m.createdAt)}</td>
                     <td className="px-4 py-2.5 font-medium text-foreground">{m.productName}</td>
@@ -93,7 +98,7 @@ export default function MovementsSection() {
           </div>
 
           <ul className="md:hidden space-y-2">
-            {movements.map((m) => (
+            {shown.map((m) => (
               <li key={m.id} className="bg-card border border-border rounded-xl p-3">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
@@ -113,6 +118,20 @@ export default function MovementsSection() {
               </li>
             ))}
           </ul>
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+            <span>
+              Mostrando {shown.length} de {movements.length} movimientos
+            </span>
+            {shown.length < movements.length && (
+              <button
+                type="button"
+                className="tap-target rounded-lg border border-border bg-card px-3 py-1.5 text-sm font-semibold text-foreground hover:bg-muted"
+                onClick={() => setLimit((l) => l + PAGE_SIZE)}
+              >
+                Ver {Math.min(PAGE_SIZE, movements.length - shown.length)} más
+              </button>
+            )}
+          </div>
         </>
       )}
     </div>

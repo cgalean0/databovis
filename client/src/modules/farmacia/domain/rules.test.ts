@@ -81,7 +81,7 @@ describe("products", () => {
     const c = ctx();
     assert.throws(
       () => createProduct(emptyPharmacyState(), { ...BASE_INPUT, name: "Fl" }, PHARMACIST, c),
-      { name: "PharmacyError", message: "El nombre debe tener entre 3 y 100 caracteres." },
+      { name: "PharmacyError", message: "El nombre debe tener entre 3 y 100 caracteres.", field: "name" },
     );
     assert.throws(
       () => createProduct(emptyPharmacyState(), { ...BASE_INPUT, minStock: 1.5 }, PHARMACIST, c),
@@ -155,6 +155,7 @@ describe("stock movements", () => {
     };
     assert.throws(() => registerIntake(state, { ...valid, supplier: " " }, PHARMACIST, c), {
       message: "El proveedor es obligatorio.",
+      field: "supplier",
     });
     assert.throws(() => registerIntake(state, { ...valid, documentNumber: "" }, PHARMACIST, c), {
       message: "El número de remito o factura es obligatorio.",
@@ -196,7 +197,8 @@ describe("stock movements", () => {
       message: "El stock debe ser un número entero mayor o igual a 0.",
     });
     assert.throws(() => adjustStock(state, { productId: product.id, newStock: 10, reason: "x" }, PHARMACIST, c), {
-      message: "El stock no cambió.",
+      message: "El stock no cambió. Cargá el stock contado distinto al actual.",
+      field: "newStock",
     });
   });
 });
@@ -311,6 +313,7 @@ describe("orders", () => {
     const preparing = startPreparation(state, order.id, PHARMACIST, c).state;
     assert.throws(() => markReady(preparing, order.id, [{ productId: product.id, quantity: 5 }], PHARMACIST, c), {
       message: "La cantidad entregada de Florfenicol 30% debe estar entre 0 y 4.",
+      field: `delivered.${product.id}`,
     });
     assert.throws(() => markReady(preparing, order.id, [{ productId: product.id, quantity: 4 }], PHARMACIST, c), {
       message: "No hay stock suficiente de Florfenicol 30% (disponible: 3).",

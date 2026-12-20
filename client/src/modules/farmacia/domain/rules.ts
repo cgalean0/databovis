@@ -21,9 +21,12 @@ import {
 // and persist the result, and a backend can later enforce the same rules.
 
 export class PharmacyError extends Error {
-  constructor(message: string) {
+  /** Input field the error belongs to, when it comes from one (for inline form errors). */
+  readonly field?: string;
+  constructor(message: string, field?: string) {
     super(message);
     this.name = "PharmacyError";
+    this.field = field;
   }
 }
 
@@ -67,9 +70,9 @@ export function requireRole(actor: Actor, role: "ENCARGADO_FARMACIA" | "VETERINA
 
 const isInt = (n: unknown): n is number => typeof n === "number" && Number.isInteger(n);
 
-function requireText(value: string | undefined, message: string): string {
+function requireText(value: string | undefined, message: string, field: string): string {
   const text = (value ?? "").trim();
-  if (!text) throw new PharmacyError(message);
+  if (!text) throw new PharmacyError(message, field);
   return text;
 }
 
@@ -85,11 +88,11 @@ function requireActive(product: Product): void {
 
 /** Validates lines (non-empty, positive integers) and merges repeated products. */
 export function normalizeLines(lines: QuantityLine[]): QuantityLine[] {
-  if (lines.length === 0) throw new PharmacyError("Agregá al menos un producto.");
+  if (lines.length === 0) throw new PharmacyError("Agregá al menos un producto.", "items");
   const merged = new Map<string, number>();
   for (const line of lines) {
     if (!isInt(line.quantity) || line.quantity <= 0) {
-      throw new PharmacyError("Las cantidades deben ser números enteros mayores a 0.");
+      throw new PharmacyError("Las cantidades deben ser números enteros mayores a 0.", "items");
     }
     merged.set(line.productId, (merged.get(line.productId) ?? 0) + line.quantity);
   }
@@ -99,10 +102,10 @@ export function normalizeLines(lines: QuantityLine[]): QuantityLine[] {
 function normalizeProductInput(input: ProductInput): ProductInput {
   const name = input.name.trim();
   if (name.length < 3 || name.length > 100) {
-    throw new PharmacyError("El nombre debe tener entre 3 y 100 caracteres.");
+    throw new PharmacyError("El nombre debe tener entre 3 y 100 caracteres.", "name");
   }
   if (!isInt(input.minStock) || input.minStock < 0) {
-    throw new PharmacyError("El stock mínimo debe ser un número entero mayor o igual a 0.");
+    throw new PharmacyError("El stock mínimo debe ser un número entero mayor o igual a 0.", "minStock");
   }
   return {
     name,
@@ -160,7 +163,7 @@ export function createProduct(
   const data = normalizeProductInput(input);
   const initialStock = input.initialStock ?? 0;
   if (!isInt(initialStock) || initialStock < 0) {
-    throw new PharmacyError("El stock inicial debe ser un número entero mayor o igual a 0.");
+    throw new PharmacyError("El stock inicial debe ser un número entero mayor o igual a 0.", "initialStock");
   }
   const counter = state.counters.product + 1;
   const product: Product = {
@@ -217,9 +220,9 @@ export function registerIntake(
   ctx: CommandContext,
 ): CommandResult<PurchaseIntake> {
   requireRole(actor, "ENCARGADO_FARMACIA");
-  const supplier = requireText(input.supplier, "El proveedor es obligatorio.");
-  const documentNumber = requireText(input.documentNumber, "El número de remito o factura es obligatorio.");
-  const receivedAt = requireText(input.receivedAt, "La fecha de recepción es obligatoria.");
+  const supplier = requireText(input.supplier, "El proveedor es obligatorio.", "supplier");
+  const documentNumber = requireText(input.documentNumber, "El número de remito o factura es obligatorio.", "documentNumber");
+  const receivedAt = requireText(input.receivedAt, "La fecha de recepción es obligatoria.", "receivedAt");
   const items = normalizeLines(input.items);
   for (const line of items) requireActive(findProduct(state, line.productId));
 
@@ -253,13 +256,13 @@ export function adjustStock(
   ctx: CommandContext,
 ): CommandResult<StockMovement> {
   requireRole(actor, "ENCARGADO_FARMACIA");
-  const reason = requireText(input.reason, "El motivo del ajuste es obligatorio.");
+  const reason = requireText(input.reason, "El motivo del ajuste es obligatorio.", "reason");
   if (!isInt(input.newStock) || input.newStock < 0) {
-    throw new PharmacyError("El stock debe ser un número entero mayor o igual a 0.");
+    throw new PharmacyError("El stock debe ser un número entero mayor o igual a 0.", "newStock");
   }
   const product = findProduct(state, input.productId);
   const delta = input.newStock - product.stock;
-  if (delta === 0) throw new PharmacyError("El stock no cambió.");
+  if (delta === 0) throw new PharmacyError("El stock no cambió. Cargá el stock contado distinto al actual.", "newStock");
   return applyDelta(state, product, delta, { type: "AJUSTE", reason, actor }, ctx);
 }
 
@@ -319,7 +322,7 @@ export function createOrder(
 ): CommandResult<Order> {
   requireRole(actor, "VETERINARIO");
   if (!(AREAS as readonly string[]).includes(input.area)) {
-    throw new PharmacyError("Elegí un área destino válida.");
+    throw new PharmacyError("Elegí un área destino válida.", "area");
   }
   const lines = normalizeLines(input.items);
   const items = lines.map((line) => {
@@ -383,7 +386,7 @@ export function rejectOrder(
   ctx: CommandContext,
 ): CommandResult<Order> {
   const order = findOrder(state, orderId);
-  const text = requireText(reason, "El motivo del rechazo es obligatorio.");
+  const text = requireText(reason, "El motivo del rechazo es obligatorio.", "reason");
   const rejected = transition(order, "RECHAZADO", actor, ctx, { rejectionReason: text }, text);
   return { state: replaceOrder(state, rejected), value: rejected };
 }
@@ -409,6 +412,7 @@ export function markReady(
     if (!isInt(qty) || qty < 0 || qty > item.requestedQty) {
       throw new PharmacyError(
         `La cantidad entregada de ${item.productName} debe estar entre 0 y ${item.requestedQty}.`,
+        `delivered.${item.productId}`,
       );
     }
     return { ...item, deliveredQty: qty };

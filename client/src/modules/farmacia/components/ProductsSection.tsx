@@ -14,6 +14,7 @@ import {
 } from "../domain/types";
 import {
   EmptyState,
+  ErrorText,
   Field,
   FormDialog,
   inputClass,
@@ -35,7 +36,7 @@ function StockCell({ product }: { product: Product }) {
 }
 
 export default function ProductsSection() {
-  const { state, run } = usePharmacy();
+  const { state, run, announce } = usePharmacy();
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<ProductCategory | "">("");
   const [showInactive, setShowInactive] = useState(false);
@@ -56,13 +57,17 @@ export default function ProductsSection() {
       .sort((a, b) => a.name.localeCompare(b.name, "es"));
   }, [state, query, category, showInactive]);
 
-  const toggleActive = (product: Product) =>
-    toggle.submit(() => run((repo, actor) => repo.setProductActive(product.id, !product.active, actor)));
+  const toggleActive = async (product: Product) => {
+    const updated = await toggle.submit(() =>
+      run((repo, actor) => repo.setProductActive(product.id, !product.active, actor)),
+    );
+    if (updated) announce(`${updated.name} ${updated.active ? "activado" : "desactivado"}.`);
+  };
 
   return (
     <div className="space-y-4 max-w-6xl">
       <div className="flex flex-wrap items-center gap-2">
-        <SearchInput value={query} onChange={setQuery} placeholder="Buscar por nombre, principio activo o código" />
+        <SearchInput value={query} onChange={setQuery} placeholder="Buscar por nombre, principio activo o código…" />
         <select
           aria-label="Filtrar por categoría"
           value={category}
@@ -81,10 +86,10 @@ export default function ProductsSection() {
           Ver inactivos
         </label>
         <button type="button" className={`${primaryButtonClass} ml-auto`} onClick={() => setEditing("new")}>
-          <Plus size={16} /> Nuevo producto
+          <Plus size={16} aria-hidden="true" /> Nuevo producto
         </button>
       </div>
-      {toggle.error && <p className="text-sm text-red-700">{toggle.error}</p>}
+      <ErrorText message={toggle.error} />
 
       {products.length === 0 ? (
         <EmptyState>No hay productos que coincidan.</EmptyState>
@@ -106,7 +111,7 @@ export default function ProductsSection() {
               <tbody className="divide-y divide-border">
                 {products.map((p) => (
                   <tr key={p.id} className={p.active ? "" : "opacity-55"}>
-                    <td className="px-4 py-2.5 font-mono text-xs text-muted-foreground whitespace-nowrap">{p.code}</td>
+                    <td className="px-4 py-2.5 font-mono text-xs text-muted-foreground whitespace-nowrap" translate="no">{p.code}</td>
                     <td className="px-4 py-2.5">
                       <p className="font-medium text-foreground">{p.name}</p>
                       <p className="text-xs text-muted-foreground">
@@ -140,7 +145,7 @@ export default function ProductsSection() {
               <li key={p.id} className={`bg-card border border-border rounded-xl p-3 ${p.active ? "" : "opacity-55"}`}>
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="font-mono text-[11px] text-muted-foreground">{p.code}</p>
+                    <p className="font-mono text-[11px] text-muted-foreground" translate="no">{p.code}</p>
                     <p className="font-semibold text-foreground">{p.name}</p>
                     <p className="text-xs text-muted-foreground">
                       {presentationLabel(p)} · {CATEGORY_LABELS[p.category]}
@@ -194,13 +199,13 @@ function RowActions({
   return (
     <div className="flex justify-end gap-1">
       <button type="button" className={iconButton} onClick={onEdit} aria-label={`Editar ${product.name}`} title="Editar">
-        <Pencil size={14} /> <span className={labelClass}>Editar</span>
+        <Pencil size={14} aria-hidden="true" /> <span className={labelClass}>Editar</span>
       </button>
       <button type="button" className={iconButton} onClick={onAdjust} disabled={!product.active} aria-label={`Ajustar stock de ${product.name}`} title="Ajustar stock">
-        <SlidersHorizontal size={14} /> <span className={labelClass}>Ajustar</span>
+        <SlidersHorizontal size={14} aria-hidden="true" /> <span className={labelClass}>Ajustar</span>
       </button>
       <button type="button" className={iconButton} onClick={onToggle} disabled={busy} aria-label={`${product.active ? "Desactivar" : "Activar"} ${product.name}`} title={product.active ? "Desactivar" : "Activar"}>
-        <Power size={14} /> <span className={labelClass}>{product.active ? "Desactivar" : "Activar"}</span>
+        <Power size={14} aria-hidden="true" /> <span className={labelClass}>{product.active ? "Desactivar" : "Activar"}</span>
       </button>
     </div>
   );
@@ -208,7 +213,7 @@ function RowActions({
 
 function ProductFormDialog({ product, onClose }: { product: Product | null; onClose: () => void }) {
   const { run } = usePharmacy();
-  const { busy, error, submit } = useSubmit();
+  const { busy, error, errorField, submit } = useSubmit();
   const [form, setForm] = useState({
     name: product?.name ?? "",
     activeIngredient: product?.activeIngredient ?? "",
@@ -248,24 +253,25 @@ function ProductFormDialog({ product, onClose }: { product: Product | null; onCl
       title={product ? `Editar ${product.code}` : "Nuevo producto"}
       description={product ? "Los cambios no modifican el stock." : "El código se genera automáticamente."}
       error={error}
+      errorField={errorField}
       busy={busy}
       submitLabel={product ? "Guardar cambios" : "Dar de alta"}
       onSubmit={onSubmit}
     >
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="sm:col-span-2">
-          <Field label="Nombre comercial" htmlFor="pf-name">
-            <input id="pf-name" className={inputClass} value={form.name} onChange={(e) => set("name")(e.target.value)} required />
+          <Field label="Nombre comercial" htmlFor="pf-name" name="name">
+            <input id="pf-name" name="pf-name" className={inputClass} value={form.name} onChange={(e) => set("name")(e.target.value)} />
           </Field>
         </div>
         <Field label="Principio activo" htmlFor="pf-active">
-          <input id="pf-active" className={inputClass} value={form.activeIngredient} onChange={(e) => set("activeIngredient")(e.target.value)} />
+          <input id="pf-active" name="pf-active" className={inputClass} value={form.activeIngredient} onChange={(e) => set("activeIngredient")(e.target.value)} />
         </Field>
         <Field label="Laboratorio" htmlFor="pf-lab">
-          <input id="pf-lab" className={inputClass} value={form.laboratory} onChange={(e) => set("laboratory")(e.target.value)} />
+          <input id="pf-lab" name="pf-lab" className={inputClass} value={form.laboratory} onChange={(e) => set("laboratory")(e.target.value)} />
         </Field>
         <Field label="Presentación" htmlFor="pf-ptype">
-          <select id="pf-ptype" className={inputClass} value={form.presentationType} onChange={(e) => set("presentationType")(e.target.value)}>
+          <select id="pf-ptype" name="pf-ptype" className={inputClass} value={form.presentationType} onChange={(e) => set("presentationType")(e.target.value)}>
             {PRESENTATION_TYPES.map((t) => (
               <option key={t} value={t}>
                 {PRESENTATION_LABELS[t]}
@@ -274,10 +280,10 @@ function ProductFormDialog({ product, onClose }: { product: Product | null; onCl
           </select>
         </Field>
         <Field label="Contenido" htmlFor="pf-pcontent" hint="Ej.: 100 ml, 50 dosis">
-          <input id="pf-pcontent" className={inputClass} value={form.presentationContent} onChange={(e) => set("presentationContent")(e.target.value)} />
+          <input id="pf-pcontent" name="pf-pcontent" className={inputClass} value={form.presentationContent} onChange={(e) => set("presentationContent")(e.target.value)} />
         </Field>
         <Field label="Categoría" htmlFor="pf-cat">
-          <select id="pf-cat" className={inputClass} value={form.category} onChange={(e) => set("category")(e.target.value)}>
+          <select id="pf-cat" name="pf-cat" className={inputClass} value={form.category} onChange={(e) => set("category")(e.target.value)}>
             {PRODUCT_CATEGORIES.map((c) => (
               <option key={c} value={c}>
                 {CATEGORY_LABELS[c]}
@@ -285,12 +291,12 @@ function ProductFormDialog({ product, onClose }: { product: Product | null; onCl
             ))}
           </select>
         </Field>
-        <Field label="Stock mínimo" htmlFor="pf-min" hint="En unidades de presentación">
-          <input id="pf-min" type="number" min={0} step={1} inputMode="numeric" className={inputClass} value={form.minStock} onChange={(e) => set("minStock")(e.target.value)} />
+        <Field label="Stock mínimo" htmlFor="pf-min" name="minStock" hint="En unidades de presentación">
+          <input id="pf-min" name="pf-min" type="number" min={0} step={1} inputMode="numeric" className={inputClass} value={form.minStock} onChange={(e) => set("minStock")(e.target.value)} />
         </Field>
         {!product && (
-          <Field label="Stock inicial" htmlFor="pf-initial" hint="Queda registrado como ajuste">
-            <input id="pf-initial" type="number" min={0} step={1} inputMode="numeric" className={inputClass} value={form.initialStock} onChange={(e) => set("initialStock")(e.target.value)} />
+          <Field label="Stock inicial" htmlFor="pf-initial" name="initialStock" hint="Queda registrado como ajuste">
+            <input id="pf-initial" name="pf-initial" type="number" min={0} step={1} inputMode="numeric" className={inputClass} value={form.initialStock} onChange={(e) => set("initialStock")(e.target.value)} />
           </Field>
         )}
       </div>
@@ -300,7 +306,7 @@ function ProductFormDialog({ product, onClose }: { product: Product | null; onCl
 
 function AdjustStockDialog({ product, onClose }: { product: Product; onClose: () => void }) {
   const { run } = usePharmacy();
-  const { busy, error, submit } = useSubmit();
+  const { busy, error, errorField, submit } = useSubmit();
   const [newStock, setNewStock] = useState(String(product.stock));
   const [reason, setReason] = useState("");
 
@@ -320,15 +326,16 @@ function AdjustStockDialog({ product, onClose }: { product: Product; onClose: ()
       title={`Ajustar stock · ${product.name}`}
       description={`Stock actual: ${product.stock}. Cargá el stock contado.`}
       error={error}
+      errorField={errorField}
       busy={busy}
       submitLabel="Registrar ajuste"
       onSubmit={onSubmit}
     >
-      <Field label="Stock contado" htmlFor="adj-stock">
-        <input id="adj-stock" type="number" min={0} step={1} inputMode="numeric" className={inputClass} value={newStock} onChange={(e) => setNewStock(e.target.value)} />
+      <Field label="Stock contado" htmlFor="adj-stock" name="newStock">
+        <input id="adj-stock" name="adj-stock" type="number" min={0} step={1} inputMode="numeric" className={inputClass} value={newStock} onChange={(e) => setNewStock(e.target.value)} />
       </Field>
-      <Field label="Motivo" htmlFor="adj-reason">
-        <input id="adj-reason" className={inputClass} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Ej.: frasco roto, conteo físico" />
+      <Field label="Motivo" htmlFor="adj-reason" name="reason">
+        <input id="adj-reason" name="adj-reason" className={inputClass} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Ej.: frasco roto, conteo físico…" />
       </Field>
     </FormDialog>
   );

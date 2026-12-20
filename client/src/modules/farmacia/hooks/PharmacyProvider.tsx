@@ -11,6 +11,8 @@ interface PharmacyContextValue {
   actor: Actor;
   /** Runs a repository command as the current actor and refreshes the snapshot. Rejects with the domain error. */
   run: <T>(command: Command<T>) => Promise<T>;
+  /** Announces a completed action to screen readers (polite live region). */
+  announce: (message: string) => void;
 }
 
 const PharmacyContext = createContext<PharmacyContextValue | null>(null);
@@ -32,6 +34,7 @@ interface PharmacyProviderProps {
 export function PharmacyProvider({ repository, user, children }: PharmacyProviderProps) {
   const [state, setState] = useState<PharmacyState | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [announcement, setAnnouncement] = useState("");
   const actor = useMemo(() => toActor(user), [user]);
 
   const refresh = useCallback(async () => {
@@ -57,8 +60,21 @@ export function PharmacyProvider({ repository, user, children }: PharmacyProvide
     [repository, actor, refresh],
   );
 
-  const value = useMemo(() => ({ state, loadError, actor, run }), [state, loadError, actor, run]);
-  return <PharmacyContext.Provider value={value}>{children}</PharmacyContext.Provider>;
+  const announce = useCallback((message: string) => {
+    // Clear first so repeating the same message is announced again.
+    setAnnouncement("");
+    window.setTimeout(() => setAnnouncement(message), 50);
+  }, []);
+
+  const value = useMemo(() => ({ state, loadError, actor, run, announce }), [state, loadError, actor, run, announce]);
+  return (
+    <PharmacyContext.Provider value={value}>
+      {children}
+      <div role="status" aria-live="polite" className="sr-only">
+        {announcement}
+      </div>
+    </PharmacyContext.Provider>
+  );
 }
 
 export function usePharmacy(): PharmacyContextValue {

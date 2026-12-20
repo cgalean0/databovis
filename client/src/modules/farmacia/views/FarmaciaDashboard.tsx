@@ -72,13 +72,13 @@ function FarmaciaDashboardContent({ currentUser, onSwitchRole }: FarmaciaDashboa
               closeMenu();
               setSection(id);
             }}
-            className={`tap-target w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all ${
+            className={`tap-target w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
               section === id
                 ? "bg-accent/20 text-accent-foreground shadow-sm"
                 : "text-white/60 hover:text-white/90 hover:bg-white/5"
             }`}
           >
-            <Icon size={16} />
+            <Icon size={16} aria-hidden="true" />
             <span className="flex-1 text-left">{label}</span>
             {counts[id] ? <span className="text-xs font-mono font-bold text-white/50">{counts[id]}</span> : null}
           </button>
@@ -86,7 +86,7 @@ function FarmaciaDashboardContent({ currentUser, onSwitchRole }: FarmaciaDashboa
       </nav>
       <div className="px-4 py-3.5 border-t border-white/10 flex-shrink-0">
         <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-white/5">
-          <ShieldCheck size={13} className="text-white/50" />
+          <ShieldCheck size={13} aria-hidden="true" className="text-white/50" />
           <span className="text-xs text-white/70">{currentUser.nombre}</span>
         </div>
       </div>
@@ -124,7 +124,7 @@ function FarmaciaDashboardContent({ currentUser, onSwitchRole }: FarmaciaDashboa
       <div className="flex-1 min-w-0 flex flex-col min-h-0">
         <header className="bg-card border-b border-border px-4 md:px-6 py-3 sticky top-0 z-10">
           <p className="font-mono text-[11px] tracking-widest text-muted-foreground uppercase">Farmacia central</p>
-          <h1 className="font-serif text-xl text-foreground leading-tight">{current.label}</h1>
+          <h1 className="font-serif text-xl text-foreground leading-tight text-balance">{current.label}</h1>
         </header>
         <main className="flex-1 overflow-y-auto px-4 md:px-6 py-5 md:py-6">{content}</main>
       </div>

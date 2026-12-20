@@ -12,10 +12,12 @@ import {
   FormDialog,
   inputClass,
   compactInputClass,
+  ConfirmDialog,
   OrderStatusBadge,
   OrderTimeline,
   parseIntInput,
   primaryButtonClass,
+  SegmentedControl,
   useSubmit,
 } from "./common";
 
@@ -44,23 +46,12 @@ export default function OrdersSection() {
   return (
     <div className="space-y-4 max-w-5xl">
       <div className="flex flex-wrap items-center gap-2">
-        <div role="tablist" className="flex flex-wrap gap-1 rounded-xl bg-muted p-1">
-          {BUCKETS.map((b) => (
-            <button
-              key={b.id}
-              role="tab"
-              type="button"
-              aria-selected={bucket === b.id}
-              onClick={() => setBucket(b.id)}
-              className={`tap-target rounded-lg px-3 py-1.5 text-sm font-semibold transition-colors ${
-                bucket === b.id ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              {b.label}
-              <span className="ml-1.5 font-mono text-xs opacity-70">{countFor(b.id)}</span>
-            </button>
-          ))}
-        </div>
+        <SegmentedControl
+          label="Bandeja de pedidos"
+          value={bucket}
+          options={BUCKETS.map((b) => ({ id: b.id, label: b.label, count: countFor(b.id) }))}
+          onChange={setBucket}
+        />
         <select aria-label="Filtrar por área" className={`${compactInputClass} sm:ml-auto`} value={area} onChange={(e) => setArea(e.target.value as Area | "")}>
           <option value="">Todas las áreas</option>
           {AREAS.map((a) => (
@@ -85,9 +76,10 @@ export default function OrdersSection() {
 }
 
 function PharmacyOrderCard({ order }: { order: Order }) {
-  const { state, actor, run } = usePharmacy();
+  const { state, actor, run, announce } = usePharmacy();
   const { busy, error, submit } = useSubmit();
   const [preparing, setPreparing] = useState(false);
+  const [confirmingPickup, setConfirmingPickup] = useState(false);
   const [rejecting, setRejecting] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
   const allowed = allowedTransitions(order, actor);
@@ -99,7 +91,7 @@ function PharmacyOrderCard({ order }: { order: Order }) {
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <p className="font-mono text-sm font-bold text-foreground">
-            {order.number} <span className="font-sans font-semibold">· {AREA_LABELS[order.area]}</span>
+            <span translate="no">{order.number}</span> <span className="font-sans font-semibold">· {AREA_LABELS[order.area]}</span>
           </p>
           <p className="text-xs text-muted-foreground">
             {order.requestedBy.name} · {formatDateTime(order.createdAt)}
@@ -138,11 +130,11 @@ function PharmacyOrderCard({ order }: { order: Order }) {
           aria-expanded={showHistory}
           onClick={() => setShowHistory((v) => !v)}
         >
-          <ChevronDown size={14} className={showHistory ? "rotate-180 transition-transform" : "transition-transform"} /> Historial
+          <ChevronDown size={14} aria-hidden="true" className={showHistory ? "rotate-180 transition-transform" : "transition-transform"} /> Historial
         </button>
         {allowed.includes("RECHAZADO") && (
           <button type="button" className={dangerButtonClass} disabled={busy} onClick={() => setRejecting(true)}>
-            <XCircle size={15} /> Rechazar
+            <XCircle size={15} aria-hidden="true" /> Rechazar
           </button>
         )}
         {allowed.includes("EN_PREPARACION") && (
@@ -150,14 +142,17 @@ function PharmacyOrderCard({ order }: { order: Order }) {
             type="button"
             className={primaryButtonClass}
             disabled={busy}
-            onClick={() => submit(() => run((repo, a) => repo.startPreparation(order.id, a)))}
+            onClick={async () => {
+              const done = await submit(() => run((repo, a) => repo.startPreparation(order.id, a)));
+              if (done) announce(`Pedido ${order.number} en preparación.`);
+            }}
           >
-            <PlayCircle size={15} /> Empezar a preparar
+            <PlayCircle size={15} aria-hidden="true" /> Empezar a preparar
           </button>
         )}
         {allowed.includes("LISTO_PARA_RETIRAR") && (
           <button type="button" className={primaryButtonClass} disabled={busy} onClick={() => setPreparing(true)}>
-            <PackageCheck size={15} /> Marcar listo
+            <PackageCheck size={15} aria-hidden="true" /> Marcar listo
           </button>
         )}
         {allowed.includes("RETIRADO") && (
@@ -165,15 +160,32 @@ function PharmacyOrderCard({ order }: { order: Order }) {
             type="button"
             className={primaryButtonClass}
             disabled={busy}
-            onClick={() => submit(() => run((repo, a) => repo.markPickedUp(order.id, a)))}
+            onClick={() => setConfirmingPickup(true)}
           >
-            <Truck size={15} /> Marcar retirado
+            <Truck size={15} aria-hidden="true" /> Marcar retirado
           </button>
         )}
       </div>
       {showHistory && <OrderTimeline order={order} />}
       <ErrorText message={error} />
 
+      {confirmingPickup && (
+        <ConfirmDialog
+          title={`¿Marcar ${order.number} como retirado?`}
+          description={`Confirmá que ${order.requestedBy.name} retiró el pedido para ${AREA_LABELS[order.area]}. El pedido queda cerrado y no se puede deshacer.`}
+          confirmLabel="Confirmar retiro"
+          busy={busy}
+          error={error}
+          onClose={() => setConfirmingPickup(false)}
+          onConfirm={async () => {
+            const done = await submit(() => run((repo, a) => repo.markPickedUp(order.id, a)));
+            if (done) {
+              setConfirmingPickup(false);
+              announce(`Pedido ${order.number} marcado como retirado.`);
+            }
+          }}
+        />
+      )}
       {preparing && <ReadyDialog order={order} stockOf={stockOf} onClose={() => setPreparing(false)} />}
       {rejecting && <RejectDialog order={order} onClose={() => setRejecting(false)} />}
     </li>
@@ -181,8 +193,8 @@ function PharmacyOrderCard({ order }: { order: Order }) {
 }
 
 function ReadyDialog({ order, stockOf, onClose }: { order: Order; stockOf: (id: string) => number; onClose: () => void }) {
-  const { run } = usePharmacy();
-  const { busy, error, submit } = useSubmit();
+  const { run, announce } = usePharmacy();
+  const { busy, error, errorField, submit } = useSubmit();
   // Prefill with what can actually be delivered.
   const [quantities, setQuantities] = useState<Record<string, string>>(() =>
     Object.fromEntries(order.items.map((i) => [i.productId, String(Math.min(i.requestedQty, stockOf(i.productId)))])),
@@ -191,7 +203,10 @@ function ReadyDialog({ order, stockOf, onClose }: { order: Order; stockOf: (id: 
   const onSubmit = async () => {
     const delivered = order.items.map((i) => ({ productId: i.productId, quantity: parseIntInput(quantities[i.productId] ?? "") }));
     const saved = await submit(() => run((repo, actor) => repo.markReady(order.id, delivered, actor)));
-    if (saved) onClose();
+    if (saved) {
+      onClose();
+      announce(`Pedido ${order.number} listo para retirar.`);
+    }
   };
 
   return (
@@ -201,6 +216,7 @@ function ReadyDialog({ order, stockOf, onClose }: { order: Order; stockOf: (id: 
       title={`Marcar listo · ${order.number}`}
       description="Cargá lo que se entrega de cada producto. Se descuenta del stock al confirmar."
       error={error}
+      errorField={errorField}
       busy={busy}
       submitLabel="Confirmar entrega"
       onSubmit={onSubmit}
@@ -213,10 +229,12 @@ function ReadyDialog({ order, stockOf, onClose }: { order: Order; stockOf: (id: 
               <Field
                 label={`${item.productName} · ${item.presentation}`}
                 htmlFor={id}
+                name={`delivered.${item.productId}`}
                 hint={`Pedido: ${item.requestedQty} · Stock en farmacia: ${stockOf(item.productId)}`}
               >
                 <input
                   id={id}
+                  name={id}
                   type="number"
                   min={0}
                   max={item.requestedQty}
@@ -236,13 +254,16 @@ function ReadyDialog({ order, stockOf, onClose }: { order: Order; stockOf: (id: 
 }
 
 function RejectDialog({ order, onClose }: { order: Order; onClose: () => void }) {
-  const { run } = usePharmacy();
-  const { busy, error, submit } = useSubmit();
+  const { run, announce } = usePharmacy();
+  const { busy, error, errorField, submit } = useSubmit();
   const [reason, setReason] = useState("");
 
   const onSubmit = async () => {
     const saved = await submit(() => run((repo, actor) => repo.rejectOrder(order.id, reason, actor)));
-    if (saved) onClose();
+    if (saved) {
+      onClose();
+      announce(`Pedido ${order.number} rechazado.`);
+    }
   };
 
   return (
@@ -252,12 +273,13 @@ function RejectDialog({ order, onClose }: { order: Order; onClose: () => void })
       title={`Rechazar ${order.number}`}
       description="El veterinario verá el motivo en sus pedidos."
       error={error}
+      errorField={errorField}
       busy={busy}
       submitLabel="Rechazar pedido"
       onSubmit={onSubmit}
     >
-      <Field label="Motivo" htmlFor="reject-reason">
-        <textarea id="reject-reason" rows={3} className={inputClass} value={reason} onChange={(e) => setReason(e.target.value)} />
+      <Field label="Motivo" htmlFor="reject-reason" name="reason">
+        <textarea id="reject-reason" name="reject-reason" rows={3} placeholder="Ej.: sin stock hasta el próximo ingreso…" className={inputClass} value={reason} onChange={(e) => setReason(e.target.value)} />
       </Field>
       <p className="text-xs text-muted-foreground">
         No se descuenta stock: el pedido todavía no salió del estante.

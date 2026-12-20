@@ -20,7 +20,7 @@ export default function ShortageDocView({ doc, onBack }: ShortageDocViewProps) {
             onClick={onBack}
             className="tap-target inline-flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm font-semibold text-primary-foreground hover:bg-white/10"
           >
-            <ArrowLeft size={16} /> Volver
+            <ArrowLeft size={16} aria-hidden="true" /> Volver
           </button>
           <span className="flex-1" />
           <button
@@ -28,14 +28,14 @@ export default function ShortageDocView({ doc, onBack }: ShortageDocViewProps) {
             onClick={() => downloadShortageCsv(doc)}
             className="tap-target inline-flex items-center gap-2 rounded-lg bg-white/10 px-3 py-1.5 text-sm font-semibold text-primary-foreground hover:bg-white/20"
           >
-            <FileDown size={16} /> CSV
+            <FileDown size={16} aria-hidden="true" /> CSV
           </button>
           <button
             type="button"
             onClick={() => window.print()}
             className="tap-target inline-flex items-center gap-2 rounded-lg bg-white px-3 py-1.5 text-sm font-semibold text-primary hover:bg-white/90"
           >
-            <Printer size={16} /> Imprimir / PDF
+            <Printer size={16} aria-hidden="true" /> Imprimir / PDF
           </button>
         </div>
       </header>
@@ -44,14 +44,14 @@ export default function ShortageDocView({ doc, onBack }: ShortageDocViewProps) {
         <article className="bg-white text-neutral-900 shadow-xl rounded-xl p-5 sm:p-10 print:shadow-none print:rounded-none print:p-0">
           <div className="flex flex-wrap items-start justify-between gap-4 border-b-2 border-neutral-900 pb-4">
             <div>
-              <p className="font-mono text-[11px] uppercase tracking-widest text-neutral-500">Databovis · Campo "La Mascota"</p>
-              <h1 className="font-serif text-2xl font-bold">Pedido de faltantes de farmacia</h1>
+              <p className="font-mono text-[11px] uppercase tracking-widest text-neutral-500">Databovis · Campo “La Mascota”</p>
+              <h1 className="font-serif text-2xl font-bold text-balance">Pedido de faltantes de farmacia</h1>
               <p className="text-sm text-neutral-600">Para la oficina central</p>
             </div>
             <dl className="text-sm text-right">
               <div>
                 <dt className="inline text-neutral-500">Documento </dt>
-                <dd className="inline font-mono font-bold">{doc.number}</dd>
+                <dd className="inline font-mono font-bold" translate="no">{doc.number}</dd>
               </div>
               <div>
                 <dt className="inline text-neutral-500">Fecha </dt>
@@ -80,7 +80,7 @@ export default function ShortageDocView({ doc, onBack }: ShortageDocViewProps) {
               <tbody>
                 {doc.items.map((item) => (
                   <tr key={item.productId} className="border-b border-neutral-200 align-top">
-                    <td className="py-2 pr-3 font-mono text-xs">{item.code}</td>
+                    <td className="py-2 pr-3 font-mono text-xs" translate="no">{item.code}</td>
                     <td className="py-2 pr-3">
                       <p className="font-medium">{item.name}</p>
                       <p className="text-xs text-neutral-500">

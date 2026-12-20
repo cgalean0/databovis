@@ -33,7 +33,7 @@ export default function PharmacySummary({ state, onNavigate }: PharmacySummaryPr
             onClick={() => onNavigate(section)}
             className="bg-card border border-border rounded-xl p-4 text-left hover:border-primary/40 transition-colors"
           >
-            <Icon size={18} className={tone} />
+            <Icon size={18} aria-hidden="true" className={tone} />
             <p className={`mt-2 font-mono text-2xl font-bold ${tone}`}>{value}</p>
             <p className="text-xs text-muted-foreground">{label}</p>
           </button>
@@ -43,7 +43,7 @@ export default function PharmacySummary({ state, onNavigate }: PharmacySummaryPr
       <div className="grid gap-4 lg:grid-cols-2">
         <section className="bg-card border border-border rounded-xl overflow-hidden">
           <header className="flex items-center justify-between px-4 py-3 border-b border-border">
-            <h2 className="font-semibold text-sm text-foreground">Bajo stock mínimo</h2>
+            <h2 className="font-semibold text-sm text-foreground text-balance">Bajo stock mínimo</h2>
             <button type="button" onClick={() => onNavigate("faltantes")} className="text-xs font-semibold text-primary hover:underline">
               Generar documento
             </button>
@@ -72,7 +72,7 @@ export default function PharmacySummary({ state, onNavigate }: PharmacySummaryPr
 
         <section className="bg-card border border-border rounded-xl overflow-hidden">
           <header className="flex items-center justify-between px-4 py-3 border-b border-border">
-            <h2 className="font-semibold text-sm text-foreground">Últimos movimientos</h2>
+            <h2 className="font-semibold text-sm text-foreground text-balance">Últimos movimientos</h2>
             <button type="button" onClick={() => onNavigate("movimientos")} className="text-xs font-semibold text-primary hover:underline">
               Ver todos
             </button>

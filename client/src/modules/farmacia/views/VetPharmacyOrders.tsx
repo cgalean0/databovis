@@ -18,10 +18,13 @@ import {
   ErrorText,
   FormDialog,
   inputClass,
+  ConfirmDialog,
+  FieldErrorSlot,
   OrderStatusBadge,
   OrderTimeline,
   primaryButtonClass,
   SearchInput,
+  SegmentedControl,
   useSubmit,
 } from "../components/common";
 
@@ -52,25 +55,22 @@ function VetPharmacyOrdersContent() {
   if (loadError) return <p className="text-sm text-destructive">No se pudieron cargar los datos de farmacia: {loadError}</p>;
   if (!state) return <p className="text-sm text-muted-foreground">Cargando…</p>;
 
-  const tabClass = (active: boolean) =>
-    `tap-target flex-1 sm:flex-none rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${
-      active ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
-    }`;
-
   return (
     <div className="max-w-6xl space-y-4">
       <div>
         <p className="font-mono text-[11px] tracking-widest text-muted-foreground uppercase">Farmacia central</p>
-        <h1 className="font-serif text-2xl text-foreground">Pedidos a farmacia</h1>
+        <h1 className="font-serif text-2xl text-foreground text-balance">Pedidos a farmacia</h1>
       </div>
-      <div role="tablist" className="flex gap-1 rounded-xl bg-muted p-1 sm:inline-flex">
-        <button role="tab" type="button" aria-selected={tab === "pedir"} className={tabClass(tab === "pedir")} onClick={() => setTab("pedir")}>
-          Nuevo pedido
-        </button>
-        <button role="tab" type="button" aria-selected={tab === "mis-pedidos"} className={tabClass(tab === "mis-pedidos")} onClick={() => setTab("mis-pedidos")}>
-          Mis pedidos{activeCount ? ` (${activeCount})` : ""}
-        </button>
-      </div>
+      <SegmentedControl
+        label="Vista de pedidos"
+        stretch
+        value={tab}
+        options={[
+          { id: "pedir", label: "Nuevo pedido" },
+          { id: "mis-pedidos", label: activeCount ? `Mis pedidos (${activeCount})` : "Mis pedidos" },
+        ]}
+        onChange={setTab}
+      />
       {tab === "pedir" ? <NewOrder onSent={() => setTab("mis-pedidos")} /> : <MyOrders orders={myOrders} />}
     </div>
   );
@@ -79,13 +79,13 @@ function VetPharmacyOrdersContent() {
 // ----------------------------------------------------------------- new order
 
 function NewOrder({ onSent }: { onSent: () => void }) {
-  const { state, run } = usePharmacy();
+  const { state, run, announce } = usePharmacy();
   const [query, setQuery] = useState("");
   const [area, setArea] = useState<Area | null>(null);
   const [cart, setCart] = useState<Cart>({});
   const [notes, setNotes] = useState("");
   const [cartOpen, setCartOpen] = useState(false);
-  const { busy, error, setError, submit } = useSubmit();
+  const { busy, error, errorField, setError, submit } = useSubmit();
 
   const products = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -110,7 +110,7 @@ function NewOrder({ onSent }: { onSent: () => void }) {
 
   const send = async () => {
     if (!area) {
-      setError("Elegí el área destino del pedido.");
+      setError("Elegí el área destino del pedido.", "area");
       return;
     }
     const order = await submit(() =>
@@ -124,6 +124,7 @@ function NewOrder({ onSent }: { onSent: () => void }) {
       setArea(null);
       setCartOpen(false);
       onSent();
+      announce(`Pedido ${order.number} enviado a la farmacia.`);
     }
   };
 
@@ -141,7 +142,7 @@ function NewOrder({ onSent }: { onSent: () => void }) {
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] pb-20 lg:pb-0">
       <section className="space-y-3 min-w-0">
-        <SearchInput value={query} onChange={setQuery} placeholder="Buscar medicamento o principio activo" />
+        <SearchInput value={query} onChange={setQuery} placeholder="Buscar medicamento o principio activo…" />
         {products.length === 0 ? (
           <EmptyState>No hay medicamentos que coincidan.</EmptyState>
         ) : (
@@ -168,12 +169,12 @@ function NewOrder({ onSent }: { onSent: () => void }) {
       <aside className="hidden lg:block">
         <div className="sticky top-0 bg-card border border-border rounded-xl p-4 space-y-4">
           <h2 className="flex items-center gap-2 font-semibold text-foreground">
-            <ShoppingCart size={18} /> Carrito
+            <ShoppingCart size={18} aria-hidden="true" /> Carrito
           </h2>
           {cartBody}
           <ErrorText message={error} />
           <button type="button" className={`${primaryButtonClass} w-full`} disabled={busy || cartLines.length === 0} onClick={send}>
-            <Send size={16} /> {busy ? "Enviando…" : "Enviar pedido"}
+            <Send size={16} aria-hidden="true" /> {busy ? "Enviando…" : "Enviar pedido"}
           </button>
         </div>
       </aside>
@@ -190,7 +191,7 @@ function NewOrder({ onSent }: { onSent: () => void }) {
             className="tap-target flex w-full items-center justify-between rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground shadow-lg"
           >
             <span className="flex min-w-0 items-center gap-2">
-              <ShoppingCart size={18} className="shrink-0" />
+              <ShoppingCart size={18} aria-hidden="true" className="shrink-0" />
               <span className="truncate">
                 {cartLines.length} {cartLines.length === 1 ? "producto" : "productos"} · {units} u.
               </span>
@@ -206,6 +207,7 @@ function NewOrder({ onSent }: { onSent: () => void }) {
           title="Carrito"
           description="Revisá el pedido, elegí el área y envialo a la farmacia."
           error={error}
+          errorField={errorField}
           busy={busy}
           submitLabel="Enviar pedido"
           onSubmit={send}
@@ -228,20 +230,20 @@ function QtyStepper({ name, value, onChange }: { name: string; value: number; on
         className="tap-target inline-flex h-9 shrink-0 items-center gap-1 rounded-lg border border-border bg-background px-3 text-xs font-semibold text-foreground hover:bg-muted"
         onClick={() => onChange(1)}
       >
-        <Plus size={15} /> Agregar
+        <Plus size={15} aria-hidden="true" /> Agregar
       </button>
     );
   }
   return (
     <div className="flex shrink-0 items-center gap-1.5" role="group" aria-label={`Cantidad de ${name}`}>
       <button type="button" aria-label={`Quitar uno de ${name}`} className={button} onClick={() => onChange(value - 1)}>
-        <Minus size={15} />
+        <Minus size={15} aria-hidden="true" />
       </button>
       <span className="w-8 text-center font-mono font-bold" aria-live="polite">
         {value}
       </span>
       <button type="button" aria-label={`Sumar uno de ${name}`} className={button} onClick={() => onChange(value + 1)}>
-        <Plus size={15} />
+        <Plus size={15} aria-hidden="true" />
       </button>
     </div>
   );
@@ -281,6 +283,7 @@ function CartBody({
             </button>
           ))}
         </div>
+        <FieldErrorSlot name="area" />
       </fieldset>
 
       {lines.length === 0 ? (
@@ -300,7 +303,7 @@ function CartBody({
                 className="tap-target rounded-lg p-1.5 text-muted-foreground hover:bg-muted"
                 onClick={() => onQty(product.id, 0)}
               >
-                <Trash2 size={15} />
+                <Trash2 size={15} aria-hidden="true" />
               </button>
             </li>
           ))}
@@ -309,7 +312,7 @@ function CartBody({
 
       <label className="block space-y-1">
         <span className="text-xs font-semibold text-foreground">Observaciones (opcional)</span>
-        <textarea rows={2} className={inputClass} value={notes} onChange={(e) => onNotes(e.target.value)} placeholder="Ej.: para tratamiento de jaulas 12 a 15" />
+        <textarea name="order-notes" rows={2} className={inputClass} value={notes} onChange={(e) => onNotes(e.target.value)} placeholder="Ej.: para tratamiento de jaulas 12 a 15…" />
       </label>
     </div>
   );
@@ -329,21 +332,25 @@ function MyOrders({ orders }: { orders: Order[] }) {
 }
 
 function OrderCard({ order }: { order: Order }) {
-  const { run } = usePharmacy();
+  const { run, announce } = usePharmacy();
   const { busy, error, submit } = useSubmit();
+  const [confirmingCancel, setConfirmingCancel] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
   const delivered = order.items.some((i) => i.deliveredQty !== null);
 
-  const cancel = () => {
-    if (!window.confirm(`¿Cancelar el pedido ${order.number}?`)) return;
-    void submit(() => run((repo, actor) => repo.cancelOrder(order.id, actor)));
+  const cancel = async () => {
+    const done = await submit(() => run((repo, actor) => repo.cancelOrder(order.id, actor)));
+    if (done) {
+      setConfirmingCancel(false);
+      announce(`Pedido ${order.number} cancelado.`);
+    }
   };
 
   return (
     <li className="bg-card border border-border rounded-xl p-4 space-y-3">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <p className="font-mono text-sm font-bold text-foreground">{order.number}</p>
+          <p className="font-mono text-sm font-bold text-foreground" translate="no">{order.number}</p>
           <p className="text-xs text-muted-foreground">
             {AREA_LABELS[order.area]} · {formatDateTime(order.createdAt)}
           </p>
@@ -393,16 +400,28 @@ function OrderCard({ order }: { order: Order }) {
           aria-expanded={showHistory}
           onClick={() => setShowHistory((v) => !v)}
         >
-          <ChevronDown size={14} className={showHistory ? "rotate-180 transition-transform" : "transition-transform"} /> Historial
+          <ChevronDown size={14} aria-hidden="true" className={showHistory ? "rotate-180 transition-transform" : "transition-transform"} /> Historial
         </button>
         {order.status === "PENDIENTE" && (
-          <button type="button" className={`${dangerButtonClass} ml-auto`} disabled={busy} onClick={cancel}>
-            <XCircle size={15} /> Cancelar pedido
+          <button type="button" className={`${dangerButtonClass} ml-auto`} disabled={busy} onClick={() => setConfirmingCancel(true)}>
+            <XCircle size={15} aria-hidden="true" /> Cancelar pedido
           </button>
         )}
       </div>
       {showHistory && <OrderTimeline order={order} />}
-      <ErrorText message={error} />
+      {!confirmingCancel && <ErrorText message={error} />}
+      {confirmingCancel && (
+        <ConfirmDialog
+          title={`¿Cancelar el pedido ${order.number}?`}
+          description="La farmacia deja de verlo en su bandeja. Para pedir lo mismo vas a tener que armar un pedido nuevo."
+          confirmLabel="Cancelar pedido"
+          tone="danger"
+          busy={busy}
+          error={error}
+          onClose={() => setConfirmingCancel(false)}
+          onConfirm={cancel}
+        />
+      )}
     </li>
   );
 }
