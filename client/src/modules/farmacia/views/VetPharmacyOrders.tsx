@@ -1,0 +1,417 @@
+import { useMemo, useState } from "react";
+import { ChevronDown, Minus, Plus, Send, ShoppingCart, Trash2, XCircle } from "lucide-react";
+import type { Usuario } from "../../../types/ternero";
+import { PharmacyProvider, usePharmacy } from "../hooks/PharmacyProvider";
+import { pharmacyRepository } from "../repository";
+import {
+  AREA_LABELS,
+  AREAS,
+  ORDER_STATUS_LABELS,
+  presentationLabel,
+  type Area,
+  type Order,
+  type Product,
+} from "../domain/types";
+import { formatDateTime } from "../utils/format";
+import {
+  dangerButtonClass,
+  EmptyState,
+  ErrorText,
+  FormDialog,
+  inputClass,
+  OrderStatusBadge,
+  primaryButtonClass,
+  SearchInput,
+  useSubmit,
+} from "../components/common";
+
+interface VetPharmacyOrdersProps {
+  user: Pick<Usuario, "email" | "nombre" | "rol">;
+}
+
+/** Vet-facing pharmacy: catalog + cart with a destination area, and the vet's own orders. */
+export default function VetPharmacyOrders({ user }: VetPharmacyOrdersProps) {
+  return (
+    <PharmacyProvider repository={pharmacyRepository} user={user}>
+      <VetPharmacyOrdersContent />
+    </PharmacyProvider>
+  );
+}
+
+type Cart = Record<string, number>;
+
+function VetPharmacyOrdersContent() {
+  const { state, loadError, actor } = usePharmacy();
+  const [tab, setTab] = useState<"pedir" | "mis-pedidos">("pedir");
+  const myOrders = useMemo(
+    () => [...(state?.orders ?? [])].filter((o) => o.requestedBy.id === actor.id).reverse(),
+    [state, actor.id],
+  );
+  const activeCount = myOrders.filter((o) => ["PENDIENTE", "EN_PREPARACION", "LISTO_PARA_RETIRAR"].includes(o.status)).length;
+
+  if (loadError) return <p className="text-sm text-destructive">No se pudieron cargar los datos de farmacia: {loadError}</p>;
+  if (!state) return <p className="text-sm text-muted-foreground">Cargando…</p>;
+
+  const tabClass = (active: boolean) =>
+    `tap-target flex-1 sm:flex-none rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${
+      active ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+    }`;
+
+  return (
+    <div className="max-w-6xl space-y-4">
+      <div>
+        <p className="font-mono text-[11px] tracking-widest text-muted-foreground uppercase">Farmacia central</p>
+        <h1 className="font-serif text-2xl text-foreground">Pedidos a farmacia</h1>
+      </div>
+      <div role="tablist" className="flex gap-1 rounded-xl bg-muted p-1 sm:inline-flex">
+        <button role="tab" type="button" aria-selected={tab === "pedir"} className={tabClass(tab === "pedir")} onClick={() => setTab("pedir")}>
+          Nuevo pedido
+        </button>
+        <button role="tab" type="button" aria-selected={tab === "mis-pedidos"} className={tabClass(tab === "mis-pedidos")} onClick={() => setTab("mis-pedidos")}>
+          Mis pedidos{activeCount ? ` (${activeCount})` : ""}
+        </button>
+      </div>
+      {tab === "pedir" ? <NewOrder onSent={() => setTab("mis-pedidos")} /> : <MyOrders orders={myOrders} />}
+    </div>
+  );
+}
+
+// ----------------------------------------------------------------- new order
+
+function NewOrder({ onSent }: { onSent: () => void }) {
+  const { state, run } = usePharmacy();
+  const [query, setQuery] = useState("");
+  const [area, setArea] = useState<Area | null>(null);
+  const [cart, setCart] = useState<Cart>({});
+  const [notes, setNotes] = useState("");
+  const [cartOpen, setCartOpen] = useState(false);
+  const { busy, error, setError, submit } = useSubmit();
+
+  const products = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return (state?.products ?? [])
+      .filter((p) => p.active)
+      .filter((p) => !q || [p.name, p.activeIngredient].some((f) => f.toLowerCase().includes(q)))
+      .sort((a, b) => a.name.localeCompare(b.name, "es"));
+  }, [state, query]);
+
+  const setQty = (productId: string, qty: number) =>
+    setCart((c) => {
+      const next = { ...c };
+      if (qty <= 0) delete next[productId];
+      else next[productId] = qty;
+      return next;
+    });
+
+  const cartLines = Object.entries(cart)
+    .map(([productId, quantity]) => ({ product: state?.products.find((p) => p.id === productId), quantity }))
+    .filter((l): l is { product: Product; quantity: number } => Boolean(l.product));
+  const units = cartLines.reduce((sum, l) => sum + l.quantity, 0);
+
+  const send = async () => {
+    if (!area) {
+      setError("Elegí el área destino del pedido.");
+      return;
+    }
+    const order = await submit(() =>
+      run((repo, actor) =>
+        repo.createOrder({ area, notes, items: cartLines.map((l) => ({ productId: l.product.id, quantity: l.quantity })) }, actor),
+      ),
+    );
+    if (order) {
+      setCart({});
+      setNotes("");
+      setArea(null);
+      setCartOpen(false);
+      onSent();
+    }
+  };
+
+  const cartBody = (
+    <CartBody
+      lines={cartLines}
+      area={area}
+      onArea={setArea}
+      notes={notes}
+      onNotes={setNotes}
+      onQty={setQty}
+    />
+  );
+
+  return (
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] pb-20 lg:pb-0">
+      <section className="space-y-3 min-w-0">
+        <SearchInput value={query} onChange={setQuery} placeholder="Buscar medicamento o principio activo" />
+        {products.length === 0 ? (
+          <EmptyState>No hay medicamentos que coincidan.</EmptyState>
+        ) : (
+          <ul className="space-y-2">
+            {products.map((p) => (
+              <li key={p.id} className="flex items-center gap-3 bg-card border border-border rounded-xl px-3 py-2.5">
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold text-foreground">{p.name}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {presentationLabel(p)} · {p.activeIngredient}
+                  </p>
+                  <p className={`text-[11px] font-semibold ${p.stock > 0 ? "text-emerald-700" : "text-red-700"}`}>
+                    {p.stock > 0 ? `Disponible en farmacia: ${p.stock}` : "Sin stock en farmacia"}
+                  </p>
+                </div>
+                <QtyStepper name={p.name} value={cart[p.id] ?? 0} onChange={(qty) => setQty(p.id, qty)} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      {/* Desktop cart panel */}
+      <aside className="hidden lg:block">
+        <div className="sticky top-0 bg-card border border-border rounded-xl p-4 space-y-4">
+          <h2 className="flex items-center gap-2 font-semibold text-foreground">
+            <ShoppingCart size={18} /> Carrito
+          </h2>
+          {cartBody}
+          <ErrorText message={error} />
+          <button type="button" className={`${primaryButtonClass} w-full`} disabled={busy || cartLines.length === 0} onClick={send}>
+            <Send size={16} /> {busy ? "Enviando…" : "Enviar pedido"}
+          </button>
+        </div>
+      </aside>
+
+      {/* Mobile / tablet cart bar above the vet bottom navigation */}
+      {cartLines.length > 0 && (
+        <div
+          className="fixed inset-x-0 z-30 px-3 pb-2 lg:hidden"
+          style={{ bottom: "calc(var(--vet-bottom-nav-height, 60px) + env(safe-area-inset-bottom, 0px))" }}
+        >
+          <button
+            type="button"
+            onClick={() => setCartOpen(true)}
+            className="tap-target flex w-full items-center justify-between rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground shadow-lg"
+          >
+            <span className="flex items-center gap-2">
+              <ShoppingCart size={18} /> Carrito · {cartLines.length} productos ({units} u.)
+            </span>
+            <span>Ver y enviar</span>
+          </button>
+        </div>
+      )}
+      {cartOpen && (
+        <FormDialog
+          open
+          onOpenChange={setCartOpen}
+          title="Carrito"
+          description="Revisá el pedido, elegí el área y envialo a la farmacia."
+          error={error}
+          busy={busy}
+          submitLabel="Enviar pedido"
+          onSubmit={send}
+        >
+          {cartBody}
+        </FormDialog>
+      )}
+    </div>
+  );
+}
+
+function QtyStepper({ name, value, onChange }: { name: string; value: number; onChange: (qty: number) => void }) {
+  const button =
+    "tap-target grid size-9 place-items-center rounded-lg border border-border bg-background text-foreground hover:bg-muted disabled:opacity-40";
+  if (value === 0) {
+    return (
+      <button type="button" aria-label={`Agregar ${name}`} className={`${button} w-auto px-3 gap-1 flex`} onClick={() => onChange(1)}>
+        <Plus size={15} /> <span className="text-xs font-semibold">Agregar</span>
+      </button>
+    );
+  }
+  return (
+    <div className="flex items-center gap-1.5" role="group" aria-label={`Cantidad de ${name}`}>
+      <button type="button" aria-label={`Quitar uno de ${name}`} className={button} onClick={() => onChange(value - 1)}>
+        <Minus size={15} />
+      </button>
+      <span className="w-8 text-center font-mono font-bold" aria-live="polite">
+        {value}
+      </span>
+      <button type="button" aria-label={`Sumar uno de ${name}`} className={button} onClick={() => onChange(value + 1)}>
+        <Plus size={15} />
+      </button>
+    </div>
+  );
+}
+
+function CartBody({
+  lines,
+  area,
+  onArea,
+  notes,
+  onNotes,
+  onQty,
+}: {
+  lines: { product: Product; quantity: number }[];
+  area: Area | null;
+  onArea: (area: Area) => void;
+  notes: string;
+  onNotes: (notes: string) => void;
+  onQty: (productId: string, qty: number) => void;
+}) {
+  return (
+    <div className="space-y-4">
+      <fieldset>
+        <legend className="mb-1.5 text-xs font-semibold text-foreground">Área destino</legend>
+        <div className="flex flex-wrap gap-1.5">
+          {AREAS.map((a) => (
+            <button
+              key={a}
+              type="button"
+              aria-pressed={area === a}
+              onClick={() => onArea(a)}
+              className={`tap-target rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                area === a ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background text-foreground hover:bg-muted"
+              }`}
+            >
+              {AREA_LABELS[a]}
+            </button>
+          ))}
+        </div>
+      </fieldset>
+
+      {lines.length === 0 ? (
+        <p className="text-sm text-muted-foreground">Agregá medicamentos desde la lista.</p>
+      ) : (
+        <ul className="divide-y divide-border rounded-lg border border-border">
+          {lines.map(({ product, quantity }) => (
+            <li key={product.id} className="flex items-center gap-2 px-3 py-2">
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-medium text-foreground">{product.name}</p>
+                <p className="text-[11px] text-muted-foreground">{presentationLabel(product)}</p>
+              </div>
+              <QtyStepper name={product.name} value={quantity} onChange={(qty) => onQty(product.id, qty)} />
+              <button
+                type="button"
+                aria-label={`Quitar ${product.name} del carrito`}
+                className="tap-target rounded-lg p-1.5 text-muted-foreground hover:bg-muted"
+                onClick={() => onQty(product.id, 0)}
+              >
+                <Trash2 size={15} />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <label className="block space-y-1">
+        <span className="text-xs font-semibold text-foreground">Observaciones (opcional)</span>
+        <textarea rows={2} className={inputClass} value={notes} onChange={(e) => onNotes(e.target.value)} placeholder="Ej.: para tratamiento de jaulas 12 a 15" />
+      </label>
+    </div>
+  );
+}
+
+// ------------------------------------------------------------------ my orders
+
+function MyOrders({ orders }: { orders: Order[] }) {
+  if (orders.length === 0) return <EmptyState>Todavía no hiciste pedidos.</EmptyState>;
+  return (
+    <ul className="space-y-3 max-w-3xl">
+      {orders.map((order) => (
+        <OrderCard key={order.id} order={order} />
+      ))}
+    </ul>
+  );
+}
+
+function OrderCard({ order }: { order: Order }) {
+  const { run } = usePharmacy();
+  const { busy, error, submit } = useSubmit();
+  const [showHistory, setShowHistory] = useState(false);
+  const delivered = order.items.some((i) => i.deliveredQty !== null);
+
+  const cancel = () => {
+    if (!window.confirm(`¿Cancelar el pedido ${order.number}?`)) return;
+    void submit(() => run((repo, actor) => repo.cancelOrder(order.id, actor)));
+  };
+
+  return (
+    <li className="bg-card border border-border rounded-xl p-4 space-y-3">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <p className="font-mono text-sm font-bold text-foreground">{order.number}</p>
+          <p className="text-xs text-muted-foreground">
+            {AREA_LABELS[order.area]} · {formatDateTime(order.createdAt)}
+          </p>
+        </div>
+        <OrderStatusBadge status={order.status} />
+      </div>
+
+      {order.status === "LISTO_PARA_RETIRAR" && (
+        <p className="rounded-lg bg-emerald-50 border border-emerald-200 px-3 py-2 text-sm text-emerald-800">
+          Tu pedido está listo. Pasá a retirarlo por la farmacia.
+        </p>
+      )}
+      {order.status === "RECHAZADO" && order.rejectionReason && (
+        <p className="rounded-lg bg-red-50 border border-red-200 px-3 py-2 text-sm text-red-800">
+          Rechazado: {order.rejectionReason}
+        </p>
+      )}
+
+      <ul className="divide-y divide-border border-y border-border text-sm">
+        {order.items.map((item) => (
+          <li key={item.productId} className="flex items-center justify-between gap-3 py-1.5">
+            <span className="min-w-0">
+              <span className="text-foreground">{item.productName}</span>{" "}
+              <span className="text-xs text-muted-foreground">{item.presentation}</span>
+            </span>
+            <span className="shrink-0 font-mono text-sm">
+              {delivered ? (
+                <span className={item.deliveredQty! < item.requestedQty ? "text-amber-700 font-bold" : "font-bold"}>
+                  {item.deliveredQty} / {item.requestedQty}
+                </span>
+              ) : (
+                <span className="font-bold">{item.requestedQty}</span>
+              )}
+            </span>
+          </li>
+        ))}
+      </ul>
+      {delivered && order.items.some((i) => i.deliveredQty! < i.requestedQty) && (
+        <p className="text-xs text-amber-700">Entrega parcial: entregado / pedido.</p>
+      )}
+      {order.notes && <p className="text-xs text-muted-foreground">Obs.: {order.notes}</p>}
+
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          className="tap-target inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground hover:text-foreground"
+          aria-expanded={showHistory}
+          onClick={() => setShowHistory((v) => !v)}
+        >
+          <ChevronDown size={14} className={showHistory ? "rotate-180 transition-transform" : "transition-transform"} /> Historial
+        </button>
+        {order.status === "PENDIENTE" && (
+          <button type="button" className={`${dangerButtonClass} ml-auto`} disabled={busy} onClick={cancel}>
+            <XCircle size={15} /> Cancelar pedido
+          </button>
+        )}
+      </div>
+      {showHistory && <OrderTimeline order={order} />}
+      <ErrorText message={error} />
+    </li>
+  );
+}
+
+export function OrderTimeline({ order }: { order: Order }) {
+  return (
+    <ol className="space-y-1.5 border-l-2 border-border pl-3">
+      {order.events.map((event) => (
+        <li key={event.id} className="text-xs">
+          <span className="font-semibold text-foreground">{ORDER_STATUS_LABELS[event.to]}</span>
+          <span className="text-muted-foreground">
+            {" "}
+            · {event.actor.name} · {formatDateTime(event.at)}
+          </span>
+          {event.note && <p className="text-muted-foreground">{event.note}</p>}
+        </li>
+      ))}
+    </ol>
+  );
+}

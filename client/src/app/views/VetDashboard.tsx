@@ -11,6 +11,7 @@ import {
   Milk,
   Download,
   MoreHorizontal,
+  Pill,
   X,
 } from "lucide-react";
 
@@ -32,6 +33,7 @@ import type {
 import { useState } from "react";
 
 import { TratamientosHoyView } from "../../modules/guachera/components/TratamientosHoyView";
+import { VetPharmacyOrders } from "../../modules/farmacia";
 
 interface VetDashboardProps {
   currentUser: { email: string; nombre: string } | null;
@@ -45,7 +47,8 @@ interface VetDashboardProps {
     | "litros"
     | "exportar"
     | "alertas"
-    | "reportes";
+    | "reportes"
+    | "farmacia";
   setVetArea: (
     v:
       | "guachera"
@@ -54,7 +57,8 @@ interface VetDashboardProps {
       | "litros"
       | "exportar"
       | "alertas"
-      | "reportes",
+      | "reportes"
+      | "farmacia",
   ) => void;
   guacheraView:
     "litros" | "exportar" | "panel" | "tratamientos-hoy" | "gestion-etapas";
@@ -212,6 +216,7 @@ export default function VetDashboard({
     },
     { id: "clinica" as const, label: "Clínica", icon: Cross, count: null },
     { id: "litros" as const, label: "Leche", icon: Milk, count: null },
+    { id: "farmacia" as const, label: "Pedidos a farmacia", icon: Pill, count: null },
     {
       id: "exportar" as const,
       label: "Exportar datos",
@@ -241,7 +246,10 @@ export default function VetDashboard({
     { id: "litros" as const, label: "Leche", icon: Milk },
   ] as const;
   const isMoreActive =
-    vetArea === "exportar" || vetArea === "alertas" || vetArea === "reportes";
+    vetArea === "exportar" ||
+    vetArea === "alertas" ||
+    vetArea === "reportes" ||
+    vetArea === "farmacia";
   const renderNavigation = (closeMenu: () => void) => (
     <>
       {/* Navigation */}
@@ -335,6 +343,16 @@ export default function VetDashboard({
           </div>
         ) : (
           <main className="flex-1 overflow-y-auto px-4 sm:px-6 py-4 sm:py-6 vet-bottom-nav-offset scroll-pb-24">
+            {vetArea === "farmacia" && (
+              <VetPharmacyOrders
+                user={{
+                  email: currentUser?.email ?? "",
+                  nombre: currentUser?.nombre ?? "",
+                  rol: "VETERINARIO",
+                }}
+              />
+            )}
+
             {/* ═══ GUACHERA PANEL ═══ */}
             {vetArea === "guachera" && (
               <>
@@ -480,6 +498,17 @@ export default function VetDashboard({
               </button>
             </div>
             <div className="space-y-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setVetArea("farmacia");
+                  setMoreOpen(false);
+                }}
+                className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-[#1e1b15] hover:bg-[#efe9d8]"
+              >
+                <Pill size={16} />
+                Pedidos a farmacia
+              </button>
               <button
                 type="button"
                 onClick={() => {

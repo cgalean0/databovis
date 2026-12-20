@@ -17,8 +17,8 @@ Delivery: ask-on-risk. Test runner: `cd client && node --test src/modules/farmac
 | T1 Domain types + rules + tests (U1) | S1-S5 | inline | done (RED: module missing → GREEN 26/26) | 9aefcaeb |
 | T2 Port, localStorage adapter, seed, provider, role/view (U2) | S3, S6 | inline | done (adapter tests 5/5, build OK, strict tsc OK) | aca50c38 |
 | T3 Back-office products/intake/adjust/movements (U3) | S1-S3, S6 | inline | done (strict tsc + build OK; manual check pending at close) | 3e7b63fb |
-| T4 Shortage doc PDF+CSV (U4) | S4, S6 | inline | done (CSV tests in T1; strict tsc + build OK; manual print check pending) | U4 commit |
-| T5 Vet cart + my orders (U5) | S2, S5, S6 | inline | pending | — |
+| T4 Shortage doc PDF+CSV (U4) | S4, S6 | inline | done (CSV tests in T1; strict tsc + build OK; manual print check pending) | cfee6c48 |
+| T5 Vet cart + my orders (U5) | S2, S5, S6 | inline | done (strict tsc module OK, no new errors in VetDashboard; build OK) | U5 commit |
 | T6 Pharmacy order inbox (U6) | S2, S5, S6 | inline | pending | — |
 
 Route evidence: sequential dependent units on shared domain → no parallel-writer reason; all inline.
