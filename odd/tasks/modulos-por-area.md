@@ -23,7 +23,7 @@ Delivery: ask-on-risk (forecast well over 400 lines; chain decided at publish). 
 | T4 E3 Server preparto/guachera modules over animals core, handoff events, area routes, architecture test | S1, S4 | delegated (context backstop) | done (RED: area packages missing → GREEN; server 77/77; client 58/58; build; browser E2E 13/13 on area routes, arrivals=1) | bdcb28d7 |
 | T8 Explanatory document of the changes with diagrams | S8 | inline | done (7 mermaid diagrams render with mermaid-cli) | (this commit) |
 | T5 E4 Recría back: states, readyForRecria, admission, weighings, deaths, exit | S5 | delegated (context backstop) | done (RED: recria classes missing → GREEN; server 102/102; client 58/58; build; demo API smoke) | bb8bd44d |
-| T6 E5 Recría front module | S5 | inline | pending | — |
+| T6 E5 Recría front module | S5 | delegated (context backstop) | in progress | — |
 | T7 E6 Recría health, stock and orders (RECRIA in farmacia) | S5, S7 | inline | pending | — |
 
 ## Log
@@ -58,3 +58,4 @@ Delivery: ask-on-risk (forecast well over 400 lines; chain decided at publish). 
 - L20 Design refinement for E4 (keeps D-03 compatibility): the guachera exit keeps producing `EGRESADO_TRANSICION`, which now means "listo para recría" (no extra flag); recría admission moves it to `EN_RECRIA`. Same observable flow as D-02, without changing `/api/v1/calves/{id}/exit`.
 - L21 T5 (bb8bd44d): module `recria` (public ExitDestination, CalfLeftRecria; internal controller/service, RecriaStay, Weighing, DailyGain, RecriaArrivals listener of CalfLeftGuachera, RecriaDemoSeeder), core statuses EN_RECRIA/EGRESADO_RECRIA + AnimalsPort admitToRecria/exitRecria, Flyway V6 (recria_stay, recria_weighing). R-12 checked through UsersPort (403, identity still from the body until 007). Parent fix: a death in recría now closes the stay (RED: exited_by null → GREEN). Docs section 7 + spec D-02/API contract updated. Not verified: V6 on real PostgreSQL.
 - L22 Next: T6 (E5 recría front module).
+- L23 (2026-12-20) User: "Dale nomas" → E5 authorized (frontend skills + docs, as in L12/L19). Operator scope from R-12: the recría operator records weighings and sees animals; admission, death and exit stay with the recría vet (R-11; assumption for death/exit, recorded).
