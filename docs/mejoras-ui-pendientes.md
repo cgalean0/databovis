@@ -2,9 +2,9 @@
 
 Auditoría del 2026-12-20 sobre todos los módulos del cliente (`preparto`, `guachera`, `clinica`, `recria`, `alertas`, `farmacia`, `admin`, `usuarios`) y el shell de la app (`app/`).
 
-- **Skills aplicadas:** `web-design-guidelines` (Vercel Web Interface Guidelines) y `vercel-react-best-practices`. La skill `ui-ux-pro-max` no está instalada en este entorno y no se usó.
+- **Skills aplicadas:** `web-design-guidelines` (Vercel Web Interface Guidelines) y `vercel-react-best-practices` en la lectura de código; después `ui-ux-pro-max` y `responsive-design` en una medición en el navegador (sección 10).
 - **Criterio extra:** uso real en el campo (celular con una mano, sol directo, señal débil o nula, guantes).
-- **Método:** lectura del código, sin ejecutar la app. Los valores de contraste y altura táctil son estimaciones a partir de las clases de Tailwind.
+- **Método:** secciones 1 a 9, lectura del código (contraste y altura táctil estimados por las clases de Tailwind). Sección 10, medición real en Chrome sin interfaz, con el perfil `dev,demo`.
 - **Prioridad:** **Alta** = bloquea a un usuario, falla de accesibilidad, riesgo de datos o roto en móvil. **Media** = molesta o confunde. **Baja** = pulido.
 
 ## Resumen
@@ -131,3 +131,43 @@ Propuesta transversal: un `Field` compartido. Farmacia ya tiene uno bueno: etiqu
 | 7 | F-03/F-04: reorganizar la vista del operario | Medio | Uso con una mano |
 | 8 | Decidir D-05/R-02 (offline real) y D-08 (datos clínicos en el servidor) | Alto | Es la única forma de eliminar el riesgo de perder datos; requiere decisión de producto |
 | 9 | M-08, M-09, M-01/M-03: URL por sección, carga por vista, grillas y tablas móviles | Medio | Calidad general en el campo |
+
+## 10. Medición en el navegador (ui-ux-pro-max + responsive-design)
+
+Barrido automático con Chrome sin interfaz sobre 8 perfiles (partero, peón de guachera, operario de recría, vet de preparto, vet de guachera, vet de recría, admin, farmacia) y 6 anchos: 360, 390, 768, 1024, 1280 y 1440 px. Se midieron 156 de 168 combinaciones de pantalla y ancho; no se llegó a "Nuevo Ternero" ni a "Balances" por el script de navegación, no por la app. En cada pantalla se midió: scroll horizontal, objetivos táctiles menores a 44 px (solo en móvil), texto menor a 12 px, contraste WCAG calculado sobre los colores reales, controles sin nombre y presencia de `h1`. No hubo errores de JavaScript en ninguna pantalla.
+
+Lo que confirma la medición:
+
+- **Sin scroll horizontal en ninguna pantalla ni ancho.** El layout general aguanta; los problemas son internos de cada tarjeta.
+- **Contraste (M-05) medido:** `--muted-foreground` da **4,36:1** sobre el fondo (pasa por poco en texto grande, falla en texto normal) y las pestañas inactivas, chips y encabezados de tabla dan **3,63:1**. Aparece en casi todas las pantallas: subtítulos, "TERNEROS", "Ver inactivos", contadores de farmacia, encabezados de la tabla de Leche, chips "Machos"/"Hembras". Para uso a pleno sol conviene apuntar a 7:1 en el texto de datos.
+- **Texto de 10 a 11 px (M-04) en todas las pantallas:** etiquetas de la barra inferior ("Alertas", "Más", "Leche"), "USUARIO", "ÁREA", códigos de producto (`MED-0009`), stock en movimientos, sexo en tarjetas. El dashboard de admin tiene 32 textos de 11 px (ejes y leyendas de gráficos).
+- **Objetivos táctiles chicos (M-02) medidos a 390 px:** selector de área Preparto/Guachera (40 px de alto, en todas las pantallas del vet), "Editar"/"Eliminar protocolo" (**28×28**), filtros de Animales y Exportar (34 a 43 px), toggle ONLINE del partero (36 px), períodos del admin (34 px), "Generar documento", "Ver todos" y "Recalcular faltantes" de farmacia (**19 px de alto**, son enlaces de texto), checkbox "Ver inactivos" (13×13).
+- **Controles sin nombre (A-01) medidos:** en Leche, los inputs de hora, litros y Brix y el selector de atraso no tienen etiqueta; en Exportar, el input de archivo; en admin, 4 enlaces externos.
+- **Sin `h1` (A-12):** todas las secciones de los paneles de vet de guachera y de recría.
+
+Problemas nuevos que solo se ven renderizados:
+
+| ID | Prioridad | Problema | Dónde | Propuesta |
+|---|---|---|---|---|
+| V-01 | Alta | A 360 px las tres tarjetas de Leche (Hembras, Machos, Total) se cortan: "LITROS/TOM", "TOTAL GENERAL" y "(2 EN RECIBIDOR · 0 CORRALES)" quedan recortados o partidos letra por letra | `GuacheraLitros.tsx:98` (`grid-cols-3` con `text-4xl` y `p-5`) | `grid-cols-1 sm:grid-cols-3`, o una fila compacta con el número y la unidad en una línea |
+| V-02 | Alta | La caravana en las tarjetas (Animales, Mis Registros del partero) usa una tipografía tan grande que a 360 px se parte en dos líneas por el guion: "CAR-" / "A0008". Es el dato que el peón busca con la vista | lista de Animales (`GuacheraOverview.tsx:~85-95`), `ParteroDashboard.tsx:~152-161` | `whitespace-nowrap` y tamaño fluido (`clamp()` o `text-2xl sm:text-3xl`); como mínimo, cortar después del guion con `&shy;`/`<wbr>` en el lugar correcto |
+| V-03 | Media | En el celular, el encabezado (selector de usuario + selector de área) ocupa ~135 px de 740 antes del contenido, y conviven tres navegaciones: menú hamburguesa, selector de área y barra inferior | `DashboardLayout.tsx`, `RoleSwitcher.tsx`, `AreaSelector` | El selector de usuario es de desarrollo: en producción va dentro del menú. El área puede ir como pestaña dentro de la barra o en "Más" |
+| V-04 | Media | Los chips de filtro de Animales se cortan al borde derecho ("En tr…") sin indicar que hay más | lista de Animales del vet de guachera | Degradado al borde o `flex-wrap` |
+| V-05 | Media | Títulos de tarjeta largos se parten en tres líneas en móvil ("Ingresos Futuros — Listos para Ingresar") y el contador al lado queda en otra columna ("2 LISTOS DE 7 TOTALES") | `VetIngresos.tsx` | Título corto ("Listos para ingresar") y contador debajo |
+| V-06 | Media | A 1024 px (tablet apaisada) el vet de recría ve el menú hamburguesa y no la barra lateral: se pierde el acceso directo a las secciones y el contador de alertas | `VetLayout.tsx` (breakpoint `xl`) | Mostrar la barra lateral desde `lg` (1024 px), o la barra inferior hasta 1279 px; ya listado como M-07 y confirmado |
+| V-07 | Baja | El estado vacío de Alertas es correcto, pero también se ve cuando la carga falló (D-07 confirmado visualmente: es el mismo texto) | `AlertInbox.tsx` | Ver D-07 |
+
+Guías de `ui-ux-pro-max` que aplican directo:
+
+- *Contextual live badge updates* (severidad alta): el contador de alertas debe anunciarse como "3 alertas abiertas" con un único `role="status"`, no como un número suelto. Complementa F-01/F-05.
+- *Contrast readability* (alta): texto oscuro sobre fondo claro; el gris sobre beige actual es el antipatrón "gray on gray". Para el campo, subir `--muted-foreground` a un tono que dé ≥7:1.
+- *Truncation* (media): contenido largo con recorte controlado y forma de expandir, nunca cortes arbitrarios. Aplica a V-01, V-02 y V-05.
+
+Guías de `responsive-design` que aplican directo:
+
+- **Mobile-first con breakpoints por contenido:** las grillas de 3 columnas fijas (Leche, admin) nacieron en escritorio; arrancar en 1 columna y subir.
+- **Tipografía fluida:** los números y códigos grandes (caravanas, totales) con `clamp()` en lugar de un tamaño fijo, así entran en 360 px sin partirse.
+- **Container queries:** las tarjetas de animal se usan en lista, en detalle de tablet y en el panel lateral; con `@container` adaptan su layout al ancho real de la tarjeta y no al de la pantalla.
+- **Viewport height:** `h-screen` → `h-dvh` (ya listado como M-06).
+
+Paso extra en el orden sugerido: V-01 y V-02 son de esfuerzo bajo y entran junto con el paso 1.
