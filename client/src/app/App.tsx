@@ -28,6 +28,7 @@ import {
 // Vet combined view (renders both preparto and guachera sub-views)
 import VetDashboard from "./views/VetDashboard";
 import { FarmaciaDashboard } from "../modules/farmacia";
+import PendingAreaView from "./views/PendingAreaView";
 
 // Guachera module
 import {
@@ -43,7 +44,7 @@ import {
 
 export default function App() {
   // ── Auth & Navigation hooks ──────────────────────────────────
-  const { currentUser, view, setView, switchRole } = useAuth();
+  const { currentUser, view, setView, switchUser } = useAuth();
 
   const {
     vetArea,
@@ -297,7 +298,7 @@ export default function App() {
           offline={preParto.offline}
           syncing={preParto.syncing}
           onToggleOffline={preParto.toggleOffline}
-          onSwitchRole={switchRole}
+          onSwitchUser={switchUser}
           onMarkAsListo={preParto.parteroMarkAsListo}
           onNewTernero={() => setView("partero-form")}
           onRequestDeath={openDeathForm}
@@ -341,7 +342,7 @@ export default function App() {
       <>
       <VetDashboard
         currentUser={currentUser}
-        onSwitchRole={switchRole}
+        onSwitchUser={switchUser}
         transferQueue={transferQueue}
         vetArea={vetArea}
         setVetArea={setVetArea}
@@ -435,7 +436,7 @@ export default function App() {
     return (
       <AdminDashboard
         currentUser={currentUser}
-        onSwitchRole={switchRole}
+        onSwitchUser={switchUser}
         setView={setView}
         adminArea={adminArea}
         setAdminArea={setAdminArea}
@@ -466,7 +467,12 @@ export default function App() {
 
   // ── FARMACIA DASHBOARD ────────────────────────────────────────
   if (view === "farmacia-dashboard") {
-    return <FarmaciaDashboard currentUser={currentUser} onSwitchRole={switchRole} />;
+    return <FarmaciaDashboard currentUser={currentUser} onSwitchUser={switchUser} />;
+  }
+
+  // ── AREA WITHOUT MODULE YET (spec 020) ─────────────────────────
+  if (view === "area-pendiente") {
+    return <PendingAreaView currentUser={currentUser} onSwitchUser={switchUser} />;
   }
 
   // ── ADMIN REPORT (PDF Preview) ─────────────────────────────────

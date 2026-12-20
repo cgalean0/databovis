@@ -1,6 +1,15 @@
 import type { PrePartoMedicacion } from "../app/data/clinicalTypes";
 
-export type Rol = "PARTERO" | "VETERINARIO" | "ADMIN" | "ENCARGADO_FARMACIA";
+export type Rol =
+  | "PARTERO"
+  | "PEON_GUACHERA"
+  | "OPERARIO_RECRIA"
+  | "VETERINARIO"
+  | "ADMIN"
+  | "ENCARGADO_FARMACIA";
+
+/** Areas of the establishment (spec 020). Mirrors the backend `Area` enum. */
+export type AreaCode = "PREPARTO" | "GUACHERA" | "RECRIA" | "FARMACIA" | "ADMINISTRACION";
 export type Sexo = "M" | "H";
 export type EstadoGeneral = "Estable" | "Deprimido" | "Crítico";
 export type ColorMucosas = "Rosado" | "Pálido" | "Cianótico" | "Ictérico";
@@ -41,11 +50,12 @@ export interface CambioEtapa {
   hasta: EtapaGuachera;
 }
 
+/** A staff member and their assigned areas (spec 020). No credentials: login is 007. */
 export interface Usuario {
   email: string;
   nombre: string;
   rol: Rol;
-  password: string;
+  areas: AreaCode[];
 }
 
 export interface Ternero {
@@ -95,4 +105,5 @@ export type View =
   | "vet-detail"
   | "admin-dashboard"
   | "admin-report"
-  | "farmacia-dashboard";
+  | "farmacia-dashboard"
+  | "area-pendiente";

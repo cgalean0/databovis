@@ -8,7 +8,7 @@ import {
   CheckCircle,
   AlertTriangle,
 } from "lucide-react";
-import type { Ternero, Usuario, Rol } from "../../../types";
+import type { Ternero, Usuario } from "../../../types";
 import { fmtShort } from "../../../utils/dates";
 import { StatusPill } from "../../../components/ui/display";
 import RoleSwitcher from "../../../app/components/RoleSwitcher";
@@ -22,7 +22,7 @@ interface ParteroDashboardProps {
   offline: boolean;
   syncing: boolean;
   onToggleOffline: () => void;
-  onSwitchRole: (rol: Rol) => void;
+  onSwitchUser: (email: string) => void;
   onMarkAsListo: (id: string) => void;
   onNewTernero: () => void;
   onRequestDeath: (t: Ternero) => void;
@@ -35,7 +35,7 @@ export default function ParteroDashboard({
   offline,
   syncing,
   onToggleOffline,
-  onSwitchRole,
+  onSwitchUser,
   onMarkAsListo,
   onNewTernero,
   onRequestDeath,
@@ -46,7 +46,7 @@ export default function ParteroDashboard({
   ).length;
   return (
     <div className="min-h-screen bg-background font-sans flex flex-col">
-      <RoleSwitcher active="PARTERO" onChange={onSwitchRole} />
+      <RoleSwitcher onChange={onSwitchUser} />
       <header className="bg-primary sticky top-0 z-10 shadow-sm">
         <div className="max-w-lg mx-auto px-4 py-4 flex items-center justify-between">
           <div>

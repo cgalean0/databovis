@@ -1,22 +1,19 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Menu } from "lucide-react";
-import type { Rol } from "../../types";
 import { useViewportTier } from "../../hooks/useViewportTier";
 import RoleSwitcher from "./RoleSwitcher";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "./ui/sheet";
 
 interface DashboardLayoutProps {
-  role: Rol;
   menuLabel: string;
-  onSwitchRole: (role: Rol) => void;
+  onSwitchUser: (email: string) => void;
   renderNavigation: (closeMenu: () => void) => ReactNode;
   children: ReactNode;
 }
 
 export default function DashboardLayout({
-  role,
   menuLabel,
-  onSwitchRole,
+  onSwitchUser,
   renderNavigation,
   children,
 }: DashboardLayoutProps) {
@@ -58,7 +55,7 @@ export default function DashboardLayout({
           </SheetContent>
         </Sheet>
         <div className={isDesktop ? "contents" : "min-w-0 flex-1 max-sm:[&_span]:hidden max-sm:[&_button]:px-1 max-[380px]:[&_button]:text-[11px] max-sm:[&>nav>div]:px-0"}>
-          <RoleSwitcher active={role} onChange={onSwitchRole} />
+          <RoleSwitcher onChange={onSwitchUser} />
         </div>
       </div>
       <div className="flex-1 min-h-0 flex">

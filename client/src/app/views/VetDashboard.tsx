@@ -15,7 +15,7 @@ import {
   X,
 } from "lucide-react";
 
-import type { Ternero, Rol, RegistroLeche } from "../../types";
+import type { Ternero, RegistroLeche } from "../../types";
 import DashboardLayout from "../components/DashboardLayout";
 import { usePrePartoState } from "../../modules/preparto/hooks/usePrePartoState";
 
@@ -37,7 +37,7 @@ import { VetPharmacyOrders } from "../../modules/farmacia";
 
 interface VetDashboardProps {
   currentUser: { email: string; nombre: string } | null;
-  onSwitchRole: (rol: Rol) => void;
+  onSwitchUser: (email: string) => void;
 
   // Navigation
   vetArea:
@@ -143,7 +143,7 @@ interface VetDashboardProps {
 
 export default function VetDashboard({
   currentUser,
-  onSwitchRole,
+  onSwitchUser,
   vetArea,
   setVetArea,
   guacheraView,
@@ -317,9 +317,8 @@ export default function VetDashboard({
 
   return (
     <DashboardLayout
-      role="VETERINARIO"
       menuLabel="veterinaria"
-      onSwitchRole={onSwitchRole}
+      onSwitchUser={onSwitchUser}
       renderNavigation={renderNavigation}
     >
 
