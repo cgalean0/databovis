@@ -132,7 +132,7 @@ Usuarios de demo:
 | `modules/usuarios/domain/rules.ts` | `homeViewFor(user)` decide a qué módulo entra cada usuario. `vetAreasOf(user)` devuelve las áreas del vet que ya tienen panel. `staffLabel(user)` arma el texto del selector, por ejemplo "Dr. Marcos Villalba — Veterinario · Preparto, Guachera". |
 | `app/components/RoleSwitcher.tsx` | Ahora es un **selector de usuario** (un `<select>`). Antes era una fila de botones por rol. |
 | `hooks/useAuth.ts` | Expone `currentUser`, `view` y `switchUser(email)`. |
-| `app/views/PendingAreaView.tsx` | El aviso "Módulo de X en preparación", para usuarios cuya área todavía no tiene módulo: el peón de guachera y los usuarios de recría. |
+| `app/views/PendingAreaView.tsx` | El aviso "Módulo de X en preparación", para usuarios cuya área todavía no tiene módulo: el peón de guachera (el operario y el vet de recría ya tienen módulo desde E5). |
 
 ```mermaid
 flowchart TD
@@ -142,8 +142,9 @@ flowchart TD
     R -- ENCARGADO_FARMACIA --> FA[Farmacia]
     R -- VETERINARIO --> V{"vetAreasOf(user)"}
     V -- "una o más con panel" --> VS[VetShell]
-    V -- "ninguna (solo Recría)" --> PE[Módulo en preparación]
-    R -- "PEON_GUACHERA / OPERARIO_RECRIA" --> PE
+    V -- "ninguna" --> PE[Módulo en preparación]
+    R -- OPERARIO_RECRIA --> RO[Entrada de operario de Recría]
+    R -- PEON_GUACHERA --> PE
 ```
 
 ## 5. Entrega E2: el cliente por áreas
@@ -413,24 +414,106 @@ Con el perfil `demo`, un cargador de `recria.internal` (corre después del de `a
 - El cliente conoce los dos estados nuevos (`CalfStatus`) y el adaptador los trata como "egresado" para las pantallas de preparto y guachera; la pantalla de recría es E5.
 - El estado `EGRESADO_TRANSICION` dejó de ser terminal. El chequeo de SENASA duplicado conserva el comportamiento anterior (un ternero egresado libera su SENASA).
 
-## 8. Cómo se verificó
+## 8. Entrega E5: Recría en el cliente
+
+### 8.1 Qué se agregó
+
+| Pieza | Qué hace |
+|---|---|
+| `modules/recria/domain/rules.ts` | Reglas puras y con test: `dailyGainLabel` ("1,50 kg/día", coma decimal; "—" si no hay pesaje previo), `weightLabel`, `daysInRecria`, `EXIT_DESTINATIONS` (Servicio / vaquillona y Feedlot) y `validateWeighing`, que repite las reglas del server con los mismos mensajes (peso mayor a 0, fecha no futura, fecha posterior al último pesaje, un decimal como máximo). |
+| `modules/recria/adapters/recriaApi.ts` | Llama a las rutas `/api/v1/recria/...` (listos para ingresar, ingreso, animales, pesajes, baja, egreso). Reusa el `request` y el `ApiRequestError` de `api/calves.ts`: los errores 400/403/409 del server se muestran **tal cual** (`describeError`). |
+| `hooks/useRecriaArea.ts` | Es dueño del estado del área: animales, listos para ingresar, carga, error y `refresh`. No toca el estado de otras áreas; el traspaso viene del server. |
+| `hooks/useWeighings.ts` | Historial de pesajes de un ternero. |
+| `views/RecriaVetPanel.tsx` | Panel del veterinario a cargo: "Listos para ingresar", "Animales", registrar pesaje, "Registrar baja" y "Egresar". Usa `VetLayout` (barra lateral en desktop, barra inferior en mobile). |
+| `views/RecriaOperatorEntry.tsx` | Entrada del operario de recría: lista de animales, detalle y "Registrar pesaje". No ve ingreso, baja ni egreso (L23). Incluye el selector de usuario. |
+| `components/` | `ReadyToAdmitList`, `RecriaAnimalList`, `RecriaAnimalDetail`, `WeighingForm`, `WeighingHistory`, `AdmitDialog`, `RecriaExitDialog`, `ConfirmDialog`, `LiveMessage`. |
+| `hooks/useDeathRegistration.ts` (compartido) | Ahora acepta qué endpoint usar para la baja (`register`). Recría pasa `/api/v1/recria/calves/{id}/death`; las otras áreas siguen igual. |
+
+### 8.2 Panel del veterinario
+
+```mermaid
+flowchart TD
+    VS[VetShell] --> A{"Área elegida"}
+    A -- Recría --> VP[RecriaVetPanel]
+    VP --> L[Listos para ingresar]
+    VP --> AN[Animales]
+    L --> I["Ingresar + confirmación"]
+    I --> RF[refresh: pasa a Animales]
+    AN --> D[Detalle del animal]
+    D --> W["Registrar pesaje"]
+    D --> H[Historial de pesajes y ganancia]
+    D --> M["Registrar baja"]
+    D --> X["Egresar: destino + confirmación"]
+```
+
+### 8.3 Registrar un pesaje
+
+```mermaid
+sequenceDiagram
+    actor U as Operario o vet
+    participant F as WeighingForm
+    participant V as validateWeighing
+    participant S as Server recría
+    U->>F: peso y fecha
+    F->>V: validar en el cliente
+    alt hay errores
+        V-->>F: mensajes por campo
+        F-->>U: error en línea y foco en el primero
+    else válido
+        F->>S: POST /api/v1/recria/calves/{id}/weighings
+        S->>S: reglas (peso, fecha, personal de Recría) y ganancia diaria
+        alt el server rechaza (400, 403 o 409)
+            S-->>F: ApiError.message
+            F-->>U: mensaje del server, tal cual
+        else aceptado
+            S-->>F: 201 con dailyGainKg
+            F->>S: GET weighings y GET calves
+            F-->>U: historial y último peso actualizados, "Pesaje registrado."
+        end
+    end
+```
+
+### 8.4 Ruteo
+
+| Usuario | Vista | Qué ve |
+|---|---|---|
+| `OPERARIO_RECRIA` | `recria-operario` | `RecriaOperatorEntry` |
+| Vet con Recría | `vet-dashboard` | `VetShell` → `RecriaVetPanel` (con selector de área si tiene varias) |
+| Vet con Preparto, Guachera y Recría | `vet-dashboard` | El selector ofrece Preparto, Guachera y Recría, en ese orden |
+| `PEON_GUACHERA` | `area-pendiente` | Sigue sin módulo (pendiente) |
+
+`vetAreasOf` ahora incluye `RECRIA`, y `homeViewFor` manda al operario de recría a su vista propia.
+
+### 8.5 Accesibilidad y diseño
+
+- Etiquetas en todos los campos, `inputmode="decimal"` para los kilos, errores en línea con `aria-describedby` y foco en el primer campo con error.
+- Los diálogos mueven el foco adentro, se cierran con Escape y devuelven el foco a quien los abrió.
+- Los mensajes de éxito van en una región `aria-live="polite"`.
+- Estados vacíos con texto claro; en pantallas chicas el detalle reemplaza a la lista ("Volver a la lista").
+
+### 8.6 Pendiente para E6
+
+La pestaña de farmacia de Recría (pedidos y stock con `RECRIA` como área) no está: es la entrega E6.
+
+## 9. Cómo se verificó
 
 | Chequeo | Resultado |
 |---|---|
 | Suite del server (`./mvnw test`) | 102/102 tras E4 (eran 77: se sumaron las rutas de recría, la regla de ganancia diaria, los eventos y las reglas ArchUnit de recría) |
-| Tests del cliente (`node --test`, incluido el de límites) | 58/58 |
+| Tests del cliente (`node --test`, incluido el de límites) | 58/58 tras E4; 78/78 tras E5 (reglas de recría, adaptador y ruteo) |
 | Build del cliente | OK |
 | Prueba en el navegador contra el server (perfiles `dev,demo`) | 13/13: el partero marca listo → aparece en la cola de guachera del vet; selector de área; farmacia con el área preseleccionada; recría pendiente; mobile sin desborde; sin errores de página. El contador `arrivals` confirmó que el evento llegó. |
+| Prueba en el navegador de Recría (E5) | 19/19: la vet de recría ingresa AR001A0009; pesajes 80 → 95 kg en 10 días muestran 1,50 kg/día (el server devuelve `[null, 1.5]`); validación del cliente (peso 0) y error del server (pesaje no posterior al último) visibles; el operario ve animales sin ingreso, baja ni egreso; el server responde 403 a un pesaje del peón de guachera; egreso a Feedlot → `EGRESADO_RECRIA`; mobile sin desborde; el Dr. Villalba sigue con Preparto y Guachera. |
 | Evaluación de riesgo (RDD) | medio, sin revisión obligatoria |
 
 No verificado: las migraciones V5 y V6 contra un PostgreSQL real (los tests usan H2).
 
-## 9. Lo que sigue
+## 10. Lo que sigue
 
 | Entrega | Contenido |
 |---|---|
 | E4 | **Hecha**: Recría en el server (sección 7). |
-| E5 | Módulo `recria` en el cliente: listos para ingresar, animales, pesajes, bajas y egreso. |
+| E5 | **Hecha**: módulo `recria` en el cliente (sección 8). |
 | E6 | Sanidad de recría (tratamientos con área), stock propio y pedidos a farmacia (`RECRIA` como área de farmacia). |
 
 Pendientes menores:
@@ -438,4 +521,5 @@ Pendientes menores:
 - El admin hace 2 pedidos extra al montar.
 - El botón de la cola de traslado dice "Alta de alta" en desktop. Ya estaba así antes del refactor.
 - El vet no tiene acceso a registrar muerte desde el panel de Preparto. Tampoco lo tenía antes.
+- Un pesaje puede tener fecha anterior al ingreso a recría: el server solo exige que no sea futura y que sea posterior al último pesaje. Definir si debe ser posterior al ingreso.
 - Falta definir **qué hace el peón de guachera**. Por eso ve el aviso de "Módulo en preparación".

@@ -15,14 +15,24 @@ const user = (rol: StaffUser["rol"], areas: StaffUser["areas"]): StaffUser => ({
 test("each user opens the module of their area (R-04)", () => {
   assert.equal(homeViewFor(user("PARTERO", ["PREPARTO"])), "partero-dashboard");
   assert.equal(homeViewFor(user("VETERINARIO", ["PREPARTO", "GUACHERA"])), "vet-dashboard");
+  assert.equal(homeViewFor(user("OPERARIO_RECRIA", ["RECRIA"])), "recria-operario");
+  assert.equal(homeViewFor(user("VETERINARIO", ["RECRIA"])), "vet-dashboard");
   assert.equal(homeViewFor(user("ADMIN", ["ADMINISTRACION"])), "admin-dashboard");
   assert.equal(homeViewFor(user("ENCARGADO_FARMACIA", ["FARMACIA"])), "farmacia-dashboard");
 });
 
 test("areas without a module yet open the pending-area view", () => {
   assert.equal(homeViewFor(user("PEON_GUACHERA", ["GUACHERA"])), "area-pendiente");
-  assert.equal(homeViewFor(user("OPERARIO_RECRIA", ["RECRIA"])), "area-pendiente");
-  assert.equal(homeViewFor(user("VETERINARIO", ["RECRIA"])), "area-pendiente");
+  assert.equal(homeViewFor(user("VETERINARIO", ["FARMACIA"])), "area-pendiente");
+});
+
+test("a vet sees every assigned area with a vet panel, recría included (AC-02)", () => {
+  assert.deepEqual(vetAreasOf(user("VETERINARIO", ["RECRIA", "GUACHERA"])), ["GUACHERA", "RECRIA"]);
+  assert.deepEqual(vetAreasOf(user("VETERINARIO", ["RECRIA"])), ["RECRIA"]);
+  assert.deepEqual(
+    vetAreasOf(user("VETERINARIO", ["RECRIA", "PREPARTO", "GUACHERA"])),
+    ["PREPARTO", "GUACHERA", "RECRIA"],
+  );
 });
 
 test("the switcher label names the role and the areas", () => {
@@ -68,10 +78,10 @@ test("the local seed mirrors the server seed: seven users, two vets", () => {
   );
 });
 
-test("a vet panel offers only the assigned areas that have a module (R-04)", () => {
+test("a vet panel offers only the assigned areas that have a vet panel (R-04)", () => {
   assert.deepEqual(vetAreasOf(user("VETERINARIO", ["PREPARTO", "GUACHERA"])), ["PREPARTO", "GUACHERA"]);
   assert.deepEqual(vetAreasOf(user("VETERINARIO", ["GUACHERA", "PREPARTO"])), ["PREPARTO", "GUACHERA"]);
   assert.deepEqual(vetAreasOf(user("VETERINARIO", ["GUACHERA"])), ["GUACHERA"]);
-  assert.deepEqual(vetAreasOf(user("VETERINARIO", ["GUACHERA", "RECRIA"])), ["GUACHERA"]);
-  assert.deepEqual(vetAreasOf(user("VETERINARIO", ["RECRIA"])), []);
+  assert.deepEqual(vetAreasOf(user("VETERINARIO", ["GUACHERA", "RECRIA"])), ["GUACHERA", "RECRIA"]);
+  assert.deepEqual(vetAreasOf(user("VETERINARIO", ["FARMACIA"])), []);
 });

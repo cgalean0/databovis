@@ -1,20 +1,26 @@
 import { useCallback, useState } from "react";
-import { ApiRequestError, registerDeath } from "../api/calves";
+import { ApiRequestError, registerDeath, type CalfResponse, type DeathRequest } from "../api/calves";
 import type { CausaMuerte, Ternero } from "../types";
 
-interface UseDeathRegistrationParams {
+interface UseDeathRegistrationParams<T extends { id: string }> {
   performedBy: string;
+  /** Endpoint used to record the death; defaults to the shared `/api/v1/calves/{id}/death`. */
+  register?: (id: string, payload: DeathRequest) => Promise<CalfResponse>;
   /** Called after the server accepted the death so the area can refresh its list. */
   onRegistered: (id: string) => void | Promise<void>;
 }
 
 /** Death form flow shared by every area that can lose a calf (target, saving, error). */
-export function useDeathRegistration({ performedBy, onRegistered }: UseDeathRegistrationParams) {
-  const [deathTarget, setDeathTarget] = useState<Ternero | null>(null);
+export function useDeathRegistration<T extends { id: string } = Ternero>({
+  performedBy,
+  register = registerDeath,
+  onRegistered,
+}: UseDeathRegistrationParams<T>) {
+  const [deathTarget, setDeathTarget] = useState<T | null>(null);
   const [savingDeath, setSavingDeath] = useState(false);
   const [deathError, setDeathError] = useState<string | null>(null);
 
-  const openDeathForm = useCallback((t: Ternero) => {
+  const openDeathForm = useCallback((t: T) => {
     setDeathError(null);
     setDeathTarget(t);
   }, []);
@@ -30,7 +36,7 @@ export function useDeathRegistration({ performedBy, onRegistered }: UseDeathRegi
       setSavingDeath(true);
       setDeathError(null);
       try {
-        await registerDeath(deathTarget.id, {
+        await register(deathTarget.id, {
           at,
           category,
           ...(detail ? { detail } : {}),
@@ -46,7 +52,7 @@ export function useDeathRegistration({ performedBy, onRegistered }: UseDeathRegi
         setSavingDeath(false);
       }
     },
-    [deathTarget, performedBy, onRegistered],
+    [deathTarget, performedBy, register, onRegistered],
   );
 
   return { deathTarget, savingDeath, deathError, openDeathForm, cancelDeath, confirmDeath };

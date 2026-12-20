@@ -3,6 +3,7 @@ import type { Usuario } from "../../types";
 import { AREA_LABELS, vetAreasOf, type AreaCode } from "../../modules/usuarios";
 import { GuacheraVetPanel } from "../../modules/guachera";
 import { PrePartoVetPanel } from "../../modules/preparto";
+import { RecriaVetPanel } from "../../modules/recria";
 import AreaSelector from "../components/AreaSelector";
 
 interface VetShellProps {
@@ -30,9 +31,17 @@ export default function VetShell({ currentUser, onSwitchUser }: VetShellProps) {
 
   // Remount per area and user so each panel starts with its own fresh state.
   const key = `${currentUser.email}:${area}`;
-  return area === "PREPARTO" ? (
-    <PrePartoVetPanel key={key} currentUser={currentUser} onSwitchUser={onSwitchUser} areaSelector={areaSelector} />
-  ) : (
+  if (area === "PREPARTO") {
+    return (
+      <PrePartoVetPanel key={key} currentUser={currentUser} onSwitchUser={onSwitchUser} areaSelector={areaSelector} />
+    );
+  }
+  if (area === "RECRIA") {
+    return (
+      <RecriaVetPanel key={key} currentUser={currentUser} onSwitchUser={onSwitchUser} areaSelector={areaSelector} />
+    );
+  }
+  return (
     <GuacheraVetPanel key={key} currentUser={currentUser} onSwitchUser={onSwitchUser} areaSelector={areaSelector} />
   );
 }

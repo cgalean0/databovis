@@ -10,7 +10,7 @@ interface PendingAreaViewProps {
 
 /**
  * Landing for users whose area module is not built yet (spec 020: guachera
- * operators in E2, recría in E5). Keeps the switcher so the demo can move on.
+ * operators, whose actions are not specified yet). Keeps the switcher so the demo can move on.
  */
 export default function PendingAreaView({ currentUser, onSwitchUser }: PendingAreaViewProps) {
   const areas = currentUser.areas.map((a) => AREA_LABELS[a]).join(", ");

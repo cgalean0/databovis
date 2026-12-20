@@ -2,6 +2,7 @@ import { useAuth } from "../hooks/useAuth";
 import { AdminEntry } from "../modules/admin";
 import { FarmaciaDashboard } from "../modules/farmacia";
 import { PrePartoOperatorEntry } from "../modules/preparto";
+import { RecriaOperatorEntry } from "../modules/recria";
 import PendingAreaView from "./views/PendingAreaView";
 import VetShell from "./views/VetShell";
 
@@ -37,6 +38,8 @@ export default function App() {
       );
     case "farmacia-dashboard":
       return <FarmaciaDashboard currentUser={currentUser} onSwitchUser={switchUser} />;
+    case "recria-operario":
+      return <RecriaOperatorEntry currentUser={currentUser} onSwitchUser={switchUser} />;
     case "area-pendiente":
       return <PendingAreaView currentUser={currentUser} onSwitchUser={switchUser} />;
     default:
