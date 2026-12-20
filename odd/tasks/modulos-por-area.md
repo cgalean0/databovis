@@ -1,0 +1,40 @@
+# Módulos por área (feature 020)
+Objective: split the system into independent area modules (preparto, guachera, recría, farmacia, administración) with per-area staff, vet in charge and inter-area handoffs; add Recría. Branch: `feature/020-modulos-por-area` (from `feature/019-farmacia-central`).
+Delivery: ask-on-risk (forecast well over 400 lines; chain decided at publish). Test runners: client `cd client && node --test <module>/domain/*.test.ts` + `pnpm build`; server `cd server && ./mvnw test`. Formal spec: `spec/features/020-modulos-por-area/spec.md` (R-01..R-16, AC-01..AC-12, D-01..D-06).
+
+## Specs
+- S1 Areas as independent modules: "Quiero tener las areas preparto, guachera, farmacia y administracion como módulos independientes" … "donde cada una mantenga una logica interna con sus propias reglas de negocio y pueda interactuar con las demás areas". Scope: "Front + back". R-06, AC-10, AC-11.
+- S2 Staff and vet per area: "el area de preparto tendrá su personal y veterinario a cargo, su lógica de negocio, su stock y demás." "El area de guachera tendra su personal, veterinario a cargo y toda su lógica de negocio aparte." Assignment: "Uno por área, vet puede varias". R-01, R-02, R-04, AC-01, AC-02.
+- S3 Support areas without vet: "Tanto el area de administracion como farmacia no tendran a ningun veterinario a cargo ya que son areas donde se encarga otra persona de llevar a cabo las actividades." R-03, AC-03.
+- S4 Handoffs keep the workflow: "si un ternero es marcado como listo en preparto le aparezca listo para ingresar al panel del veterinario en guachera. O si tanto preparto como guachera hacen pedidos de manera independiente a la farmacia, la farmacia sepa de esos pedidos." R-07..R-10, AC-04, AC-09.
+- S5 Recría: "se debe incluir una nueva area llamada recría, la cual también lleva su propia lógica de negocio y sus operarios y veterianario a cargo." Entry: "Guachera → Recría". Scope: "Pesajes y ganancia, Sanidad, Bajas y egreso, Stock y pedidos". R-11..R-16, AC-05..AC-08.
+- S6 Identity: "Usuarios en back, sin login". D-05, AC-01.
+- S7 Farmacia stays local: "Para despues, tenerlo en cuenta cuando implementemos cada módulo del back". Areas that order: "Las 3 + Tambo/Feedlot".
+- Assumptions (proposed in spec, pending user approval): D-01 calf core + area-owned stages; D-02 guachera exit = ready for recría; D-03 keep `/api/v1/calves` compatible; D-04 in-process Spring events; D-06 roles PEON_GUACHERA, OPERARIO_RECRIA.
+
+## Tasks
+| ID | Specs | Route | Status | Commit |
+|---|---|---|---|---|
+| T0 Spec + logbook | S1-S7 | inline | done | (pending) |
+| T1 E1 Areas + users back (catalog, users, assignments, GET /api/v1/users) | S2, S3, S6 | inline | pending | — |
+| T2 E1 Front user switcher by user + area-scoped module mounting | S2, S6 | inline | pending | — |
+| T3 E2 Client shell per area: split VetDashboard and App.tsx state into modules; vet area selector; import boundary check | S1, S2, S4 | inline | pending | — |
+| T4 E3 Server preparto/guachera modules over animals core, handoff events, area routes, architecture test | S1, S4 | inline | pending | — |
+| T5 E4 Recría back: states, readyForRecria, admission, weighings, deaths, exit | S5 | inline | pending | — |
+| T6 E5 Recría front module | S5 | inline | pending | — |
+| T7 E6 Recría health, stock and orders (RECRIA in farmacia) | S5, S7 | inline | pending | — |
+
+## Log
+- L1 (2026-12-20) User request verbatim: "Hay un cambio importante que debemos hacer y debemos hacerlo ya. Así que vamos a especificar dicho cambio." then:
+  > # Cambios a realizar del desarrollo actual de Databovis
+  > ## Division y comportamiento de las areas
+  > Hoy no contamos con areas puramente separadas como módulos, es decir, solo contamos con especialidades como partero, veterinario, administrador y farmacia.
+  > Como quiero un incluir una nueva area, lo más importante es poder separar estas areas en modulos propios donde cada una mantenga una logica interna con sus propias reglas de negocio y pueda interactuar con las demás areas.
+  > Es decir, Quiero tener las areas preparto, guachera, farmacia y administracion como módulos independientes. Donde el area de preparto tendrá su personal y veterinario a cargo, su lógica de negocio, su stock y demás.
+  > El area de guachera tendra su personal, veterinario a cargo y toda su lógica de negocio aparte.
+  > Tanto el area de administracion como farmacia no tendran a ningun veterinario a cargo ya que son areas donde se encarga otra persona de llevar a cabo las actividades.
+  > Entonces lo que propongo es modularizar estas areas a modulos individuales que se comunican entre sí, ya que el flujo de trabajo se debe seguir manteniendo. Por ejemplo que si un ternero es marcado como listo en preparto le aparezca listo para ingresar al panel del veterinario en guachera. O si tanto preparto como guachera hacen pedidos de manera independiente a la farmacia, la farmacia sepa de esos pedidos.
+  > Además se debe incluir una nueva area llamada recría, la cual también lleva su propia lógica de negocio y sus operarios y veterianario a cargo.
+- L2 (2026-12-20) Answers: Alcance "Front + back (Recommended)"; Ingreso "Guachera → Recría"; Recría "Pesajes y ganancia, Sanidad, Bajas y egreso, Stock y pedidos"; Personal "Uno por área, vet puede varias"; Identidad "Usuarios en back, sin login (Recommended)"; Farmacia "Para despues, tenerlo en cuenta cuando implementemos cada módulo del back"; Áreas "Las 3 + Tambo/Feedlot".
+- L3 Exploration map: client organized by role (`types/ternero.ts:3`, `hooks/useAuth.ts`, monolithic `app/views/VetDashboard.tsx`, shared calf state in `App.tsx`); only farmacia is hexagonal. Server `animals` (CalfStatus EN_PREPARTO/EN_GUACHERA/EGRESADO_TRANSICION/MUERTO, `readyByPartero`, `/api/v1/calves` ready/admission/exit/death) and `inventory`; `users/` empty, no area concept. Recría only in docs.
+- L4 Next: user reviews spec 020 (open questions 1-3, decisions D-01..D-06) before T1.
