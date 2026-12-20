@@ -1,6 +1,5 @@
 import { useState, type ReactNode } from "react";
 import {
-  AlertTriangle,
   Clock,
   Cross,
   Download,
@@ -32,7 +31,6 @@ type GuacheraSection =
   | "clinica"
   | "litros"
   | "exportar"
-  | "alertas"
   | "alertas-peones"
   | "reportes"
   | "farmacia";
@@ -97,7 +95,6 @@ export default function GuacheraVetPanel({
     { id: "litros", label: "Leche", icon: Milk },
     { id: "farmacia", label: "Farmacia", icon: Pill },
     { id: "exportar", label: "Exportar datos", icon: Download },
-    { id: "alertas", label: "Alertas Clínicas", icon: AlertTriangle, count: 0, coming: true },
     { id: "reportes", label: "Reportes", icon: FileText, coming: true },
   ];
 
@@ -244,14 +241,6 @@ export default function GuacheraVetPanel({
             setImportedData={area.setImportedData}
             importError={area.importError}
             setImportError={area.setImportError}
-          />
-        ) : null}
-
-        {section === "alertas" ? (
-          <ComingSoon
-            icon={AlertTriangle}
-            title="Alertas Clínicas"
-            description="Central de alertas clínicas. Recibirá notificaciones automáticas sobre terneros con signos de enfermedad, calostro negativo o tiempos de pre-parto excedidos."
           />
         ) : null}
 
