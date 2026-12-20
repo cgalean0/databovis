@@ -25,4 +25,10 @@ class ArchitectureTest {
             noClasses()
                     .that().resideOutsideOfPackage("..animals..")
                     .should().dependOnClassesThat().resideInAPackage("..animals.internal..");
+
+    @ArchTest
+    static final ArchRule users_internal_must_not_leak_outside_users =
+            noClasses()
+                    .that().resideOutsideOfPackage("..users..")
+                    .should().dependOnClassesThat().resideInAPackage("..users.internal..");
 }
