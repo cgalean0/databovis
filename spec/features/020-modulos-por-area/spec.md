@@ -96,10 +96,10 @@ Reglas:
 ## Recría
 
 - **R-11** Ingreso: el vet de Recría ingresa un ternero listo → estado `EN_RECRIA`. Un ternero ya ingresado devuelve `409`.
-- **R-12** Pesajes: se registran fecha y peso en kg (mayor a 0). La ganancia diaria se calcula entre pesajes consecutivos: `(peso actual − peso anterior) / días entre ambos`. El primer pesaje del área no muestra ganancia.
+- **R-12** Pesajes: los cargan los operarios de Recría y el vet a cargo ("Operarios y vet"), auditando quién lo hizo. Se registran fecha y peso en kg (mayor a 0). La ganancia diaria se calcula entre pesajes consecutivos: `(peso actual − peso anterior) / días entre ambos`. El primer pesaje del área no muestra ganancia.
 - **R-13** Sanidad: tratamientos y protocolos del vet a cargo, igual que en guachera, registrados con el área `RECRIA`.
 - **R-14** Bajas: registrar muerte (fecha, causa) → estado `MUERTO`.
-- **R-15** Egreso: registrar egreso con destino → estado terminal `EGRESADO_RECRIA`.
+- **R-15** Egreso: registrar egreso con destino → estado terminal `EGRESADO_RECRIA`. Destinos: `SERVICIO` ("Servicio / vaquillona") y `FEEDLOT` ("Feedlot"). Otro valor se rechaza.
 - **R-16** Stock y pedidos: Recría tiene stock propio y pide a farmacia con la misma mecánica de 019 (carrito, retiro, consumo manual, ajuste).
 
 ## Ciclo de vida del ternero (propuesto)
@@ -123,7 +123,7 @@ EN_PREPARTO --(listo + ingreso vet guachera)--> EN_GUACHERA --(egreso 8 sem + in
 Siguiendo el patrón de preparto, egresar en guachera marca `readyForRecria`. El ternero sigue `EN_GUACHERA` hasta que el vet de recría lo ingresa y lo pasa a `EN_RECRIA`.
 
 - `EGRESADO_TRANSICION` queda como estado heredado.
-- Los terneros que ya están en ese estado se muestran como listos para ingresar a recría. Ver la pregunta abierta 1.
+- Los terneros que ya están en ese estado se muestran como listos para ingresar a recría. Son datos ficticios de demo (decisión del usuario, 2026-12-20).
 
 ### D-03 — Endpoints existentes compatibles durante la transición
 
@@ -173,13 +173,13 @@ Se agregan los roles `PEON_GUACHERA` (ya propuesto en 007) y `OPERARIO_RECRIA`. 
 
 - Auditoría (RNF-02): cada evento del ternero registra usuario y área.
 - Responsive (RNF-01): los módulos nuevos se ven en desktop, tablet y mobile, como 017/019.
-- Persistencia: los cambios de estado y las columnas nuevas van con migración; ver la pregunta abierta 1.
+- Persistencia: los cambios de estado y las columnas nuevas van con migración. Los datos existentes son ficticios de demo.
 
 ## Preguntas abiertas
 
-1. Terneros existentes en `EGRESADO_TRANSICION`: ¿se ofrecen para ingresar a Recría (recomendado, D-02) o quedan como históricos fuera del flujo?
-2. Destinos de egreso de Recría: ¿qué valores tiene la lista (por ejemplo servicio, venta, tambo)?
-3. Pesajes: ¿los cargan los operarios de recría, el vet, o ambos?
+1. ~~Terneros existentes en `EGRESADO_TRANSICION`~~ Resuelta: "Esos son solo datos ficticios, ofrecelos para ingresar a recria".
+2. ~~Destinos de egreso de Recría~~ Resuelta: "Servicio / vaquillona, Feedlot".
+3. ~~Quién carga los pesajes~~ Resuelta: "Operarios y vet".
 
 ## Referencias
 

@@ -37,4 +37,7 @@ Delivery: ask-on-risk (forecast well over 400 lines; chain decided at publish). 
   > Además se debe incluir una nueva area llamada recría, la cual también lleva su propia lógica de negocio y sus operarios y veterianario a cargo.
 - L2 (2026-12-20) Answers: Alcance "Front + back (Recommended)"; Ingreso "Guachera → Recría"; Recría "Pesajes y ganancia, Sanidad, Bajas y egreso, Stock y pedidos"; Personal "Uno por área, vet puede varias"; Identidad "Usuarios en back, sin login (Recommended)"; Farmacia "Para despues, tenerlo en cuenta cuando implementemos cada módulo del back"; Áreas "Las 3 + Tambo/Feedlot".
 - L3 Exploration map: client organized by role (`types/ternero.ts:3`, `hooks/useAuth.ts`, monolithic `app/views/VetDashboard.tsx`, shared calf state in `App.tsx`); only farmacia is hexagonal. Server `animals` (CalfStatus EN_PREPARTO/EN_GUACHERA/EGRESADO_TRANSICION/MUERTO, `readyByPartero`, `/api/v1/calves` ready/admission/exit/death) and `inventory`; `users/` empty, no area concept. Recría only in docs.
-- L4 Next: user reviews spec 020 (open questions 1-3, decisions D-01..D-06) before T1.
+- L5 (2026-12-20) Open Q1 answer: "Esos son solo datos ficticios, ofrecelos para ingresar a recria" → D-02 confirmed for legacy EGRESADO_TRANSICION calves.
+- L6 (2026-12-20) Open Q2 answer: "Servicio / vaquillona, Feedlot" → R-15 exit destinations SERVICIO, FEEDLOT.
+- L7 (2026-12-20) Open Q3 answer: "Operarios y vet" → R-12.
+- L4 Next: open questions resolved; user approves decisions D-01..D-06 before T1.
