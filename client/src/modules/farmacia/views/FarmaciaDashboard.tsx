@@ -14,6 +14,9 @@ import { computeShortages } from "../domain/shortages";
 import { PharmacyProvider, usePharmacy } from "../hooks/PharmacyProvider";
 import { pharmacyRepository } from "../repository";
 import PharmacySummary from "../components/PharmacySummary";
+import ProductsSection from "../components/ProductsSection";
+import IntakesSection from "../components/IntakesSection";
+import MovementsSection from "../components/MovementsSection";
 
 export type FarmaciaSection = "resumen" | "productos" | "ingresos" | "pedidos" | "faltantes" | "movimientos";
 
@@ -92,6 +95,12 @@ function FarmaciaDashboardContent({ currentUser, onSwitchRole }: FarmaciaDashboa
     content = <p className="text-sm text-muted-foreground">Cargando…</p>;
   } else if (section === "resumen") {
     content = <PharmacySummary state={state} onNavigate={setSection} />;
+  } else if (section === "productos") {
+    content = <ProductsSection />;
+  } else if (section === "ingresos") {
+    content = <IntakesSection />;
+  } else if (section === "movimientos") {
+    content = <MovementsSection />;
   } else {
     content = <p className="text-sm text-muted-foreground">Sección en construcción.</p>;
   }
