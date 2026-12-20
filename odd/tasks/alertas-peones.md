@@ -16,7 +16,7 @@ Runners: server `cd server && ./mvnw -o test`; client `cd client && node --test 
 | T0 Spec + logbook + contract | S1-S6 | inline | done | 01fb80f1 |
 | T1 Server `alerts` module + V8 | S1-S4 | delegated (parallel with T2) | done (RED 17 → GREEN; server 139/139; V1-V8 on PostgreSQL 16 + validate) | 591c06f8 |
 | T2 Client `alertas` module, peón screens, vet section | S1-S5 | delegated (parallel with T1) | done (RED → GREEN; client 127/127; build; strict tsc no new errors) | 73b4bbd0 |
-| T3 Seam check, E2E, docs | S6 | inline | done (browser E2E 22/22; doc section 14) | — |
+| T3 Seam check, E2E, docs, verifier fixes | S6 | inline | done (browser E2E 22/22; doc section 14; B1+B2 fixed) | e03960fb |
 
 ## Log
 - L1 (2026-12-20) User: "Los peones tendran acciones muy acotadas pero especificas por su area. El peon de recría puede crear una alerta de ternero enfermo para que al veterinario se le notifique. En guachera tambien"
