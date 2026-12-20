@@ -9,6 +9,7 @@ Delivery: ask-on-risk (forecast well over 400 lines; chain decided at publish). 
 - S4 Handoffs keep the workflow: "si un ternero es marcado como listo en preparto le aparezca listo para ingresar al panel del veterinario en guachera. O si tanto preparto como guachera hacen pedidos de manera independiente a la farmacia, la farmacia sepa de esos pedidos." R-07..R-10, AC-04, AC-09.
 - S5 Recría: "se debe incluir una nueva area llamada recría, la cual también lleva su propia lógica de negocio y sus operarios y veterianario a cargo." Entry: "Guachera → Recría". Scope: "Pesajes y ganancia, Sanidad, Bajas y egreso, Stock y pedidos". R-11..R-16, AC-05..AC-08.
 - S6 Identity: "Usuarios en back, sin login". D-05, AC-01.
+- S8 Document: "redacta un documento con los cambios, incluyendo diagramas y explicandome todo lo que hace cada parte".
 - S7 Farmacia stays local: "Para despues, tenerlo en cuenta cuando implementemos cada módulo del back". Areas that order: "Las 3 + Tambo/Feedlot".
 - Decisions (approved by the user, L8): D-01 calf core + area-owned stages; D-02 guachera exit = ready for recría; D-03 keep `/api/v1/calves` compatible; D-04 in-process Spring events; D-06 roles PEON_GUACHERA, OPERARIO_RECRIA.
 
@@ -19,7 +20,8 @@ Delivery: ask-on-risk (forecast well over 400 lines; chain decided at publish). 
 | T1 E1 Areas + users back (catalog, users, assignments, GET /api/v1/users) | S2, S3, S6 | inline | done (RED: users package missing → GREEN 9/9; server suite 69/69) | 80e67b1a |
 | T2 E1 Front user switcher by user + area-scoped module mounting | S2, S6 | inline | done (RED: module missing → GREEN 6/6; client 56/56; build OK; browser smoke 10/10 against dev,demo server) | f6d5595a |
 | T3 E2 Client shell per area: split VetDashboard and App.tsx state into modules; vet area selector; import boundary check | S1, S2, S4 | delegated (context backstop) | done (boundary test RED 7 violations → GREEN; client 58/58; build OK; browser E2E 13/13 incl. real preparto→guachera handoff) | a18e85dc |
-| T4 E3 Server preparto/guachera modules over animals core, handoff events, area routes, architecture test | S1, S4 | inline | pending | — |
+| T4 E3 Server preparto/guachera modules over animals core, handoff events, area routes, architecture test | S1, S4 | delegated (context backstop) | in progress | — |
+| T8 Explanatory document of the changes with diagrams | S8 | inline | pending | — |
 | T5 E4 Recría back: states, readyForRecria, admission, weighings, deaths, exit | S5 | inline | pending | — |
 | T6 E5 Recría front module | S5 | inline | pending | — |
 | T7 E6 Recría health, stock and orders (RECRIA in farmacia) | S5, S7 | inline | pending | — |
@@ -48,3 +50,4 @@ Delivery: ask-on-risk (forecast well over 400 lines; chain decided at publish). 
 - L12 (2026-12-20) User: "Perfecto para cada area ademas usa skills de frontend" → E2 authorized; apply frontend skills (vercel-react-best-practices while writing, web-design-guidelines audit) on every area module. T3 route: delegated writer (context backstop of the parent session; one unit). Guachera/recría operators keep the pending view: their actions are not specified yet (open question for the user).
 - L13 T3 (a18e85dc): App.tsx is a thin shell; `VetDashboard` removed. Area modules: preparto (`PrePartoOperatorEntry`, `PrePartoVetPanel`, `usePrePartoArea`), guachera (`GuacheraVetPanel`, `useGuacheraArea`), admin (`AdminEntry`). `VetShell` + `AreaSelector` (aria-pressed) for vets with several areas; `vetAreasOf(user)`. Each area owns its calf list; handoff only through the server. Shared code moved out of modules: `hooks/useClinicalLocalStore.ts`, `app/components/DeathFormModal.tsx`. `boundaries.test.ts` guards AC-10. web-design-guidelines audit on new views applied (focus-visible, aria labels, overscroll, text-balance). Follow-ups: admin mounts both area hooks (2 extra fetches); vet has no death entry in the Preparto panel (as before); pre-existing label "Alta de alta" in GuacheraTransferQueue (desktop). Panels remount on area switch (litros forms reset).
 - L14 Next: T4 (E3 server preparto/guachera modules over animals core, handoff events).
+- L15 (2026-12-20) User: "Si luego redacta un documento con los cambios, incluyendo diagramas y explicandome todo lo que hace cada parte" → E3 authorized; then T8 document (S8).
