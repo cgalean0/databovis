@@ -3,7 +3,7 @@ import { PackagePlus, Plus, Trash2 } from "lucide-react";
 import { usePharmacy } from "../hooks/PharmacyProvider";
 import { presentationLabel, type Product } from "../domain/types";
 import { formatDate, formatDateTime, todayInputValue } from "../utils/format";
-import { EmptyState, Field, FieldErrorSlot, FormDialog, inputClass, parseIntInput, primaryButtonClass, useSubmit } from "./common";
+import { EmptyState, Field, FieldErrorSlot, sizedInputClass, FormDialog, inputClass, parseIntInput, primaryButtonClass, useSubmit } from "./common";
 
 export default function IntakesSection() {
   const { state } = usePharmacy();
@@ -122,11 +122,11 @@ function IntakeFormDialog({ products, onClose }: { products: Product[]; onClose:
       <fieldset className="space-y-2">
         <legend className="text-xs font-semibold text-foreground mb-1">Productos recibidos</legend>
         {lines.map((line, index) => (
-          <div key={line.key} className="flex gap-2">
+          <div key={line.key} className="flex flex-wrap gap-2 sm:flex-nowrap">
             <select
               name={`intake-product-${index}`}
               aria-label={`Producto ${index + 1}`}
-              className={`${inputClass} flex-1 min-w-0`}
+              className={`${inputClass} min-w-0 basis-full sm:basis-0 sm:flex-1`}
               value={line.productId}
               onChange={(e) => updateLine(line.key, { productId: e.target.value })}
             >
@@ -145,7 +145,7 @@ function IntakeFormDialog({ products, onClose }: { products: Product[]; onClose:
               step={1}
               inputMode="numeric"
               placeholder="Ej.: 6"
-              className={`${inputClass} w-24`}
+              className={`${sizedInputClass} w-24 shrink-0`}
               value={line.quantity}
               onChange={(e) => updateLine(line.key, { quantity: e.target.value })}
             />

@@ -29,6 +29,9 @@ export const inputClass =
 /** Same look as inputClass but sized to its content (filters in toolbars). */
 export const compactInputClass = inputClass.replace("w-full ", "w-auto ");
 
+/** Same look as inputClass without a width, for callers that set one (w-20, w-24…). */
+export const sizedInputClass = inputClass.replace("w-full ", "");
+
 export const primaryButtonClass =
   "tap-target inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-colors";
 

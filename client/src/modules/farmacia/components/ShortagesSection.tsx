@@ -5,7 +5,7 @@ import { computeShortages, shortageDocToCsv } from "../domain/shortages";
 import { presentationLabel, type ShortageDoc } from "../domain/types";
 import { downloadText } from "../utils/download";
 import { formatDateTime } from "../utils/format";
-import { EmptyState, ErrorText, inputClass, parseIntInput, primaryButtonClass, secondaryButtonClass, useSubmit } from "./common";
+import { EmptyState, ErrorText, inputClass, parseIntInput, sizedInputClass, primaryButtonClass, secondaryButtonClass, useSubmit } from "./common";
 
 export function downloadShortageCsv(doc: ShortageDoc): void {
   downloadText(shortageDocToCsv(doc), `${doc.number}-faltantes.csv`, "text/csv;charset=utf-8");
@@ -88,7 +88,7 @@ export default function ShortagesSection({ onOpenDoc }: ShortagesSectionProps) {
                       step={1}
                       inputMode="numeric"
                       aria-label={`Cantidad a pedir de ${product.name}`}
-                      className={`${inputClass} w-20`}
+                      className={`${sizedInputClass} w-20 shrink-0`}
                       value={line.quantity}
                       onChange={(e) =>
                         setDraft((d) => d.map((l, i) => (i === index ? { ...l, quantity: e.target.value } : l)))
