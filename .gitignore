@@ -46,3 +46,8 @@ client/dist/
 
 /.opencode
 /.atl
+
+# Local tooling (graphify knowledge graph, Claude Code settings)
+graphify-out/
+.claude/
+CLAUDE.md
