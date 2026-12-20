@@ -22,7 +22,7 @@ Delivery: ask-on-risk (forecast well over 400 lines; chain decided at publish). 
 | T3 E2 Client shell per area: split VetDashboard and App.tsx state into modules; vet area selector; import boundary check | S1, S2, S4 | delegated (context backstop) | done (boundary test RED 7 violations → GREEN; client 58/58; build OK; browser E2E 13/13 incl. real preparto→guachera handoff) | a18e85dc |
 | T4 E3 Server preparto/guachera modules over animals core, handoff events, area routes, architecture test | S1, S4 | delegated (context backstop) | done (RED: area packages missing → GREEN; server 77/77; client 58/58; build; browser E2E 13/13 on area routes, arrivals=1) | bdcb28d7 |
 | T8 Explanatory document of the changes with diagrams | S8 | inline | done (7 mermaid diagrams render with mermaid-cli) | (this commit) |
-| T5 E4 Recría back: states, readyForRecria, admission, weighings, deaths, exit | S5 | inline | pending | — |
+| T5 E4 Recría back: states, readyForRecria, admission, weighings, deaths, exit | S5 | delegated (context backstop) | in progress | — |
 | T6 E5 Recría front module | S5 | inline | pending | — |
 | T7 E6 Recría health, stock and orders (RECRIA in farmacia) | S5, S7 | inline | pending | — |
 
@@ -54,3 +54,5 @@ Delivery: ask-on-risk (forecast well over 400 lines; chain decided at publish). 
 - L16 T4 (bdcb28d7): server modules `preparto` (CalfReadyForGuachera, PrepartoController/Service) and `guachera` (CalfLeftGuachera, GuacheraController/Service, ArrivalsLog listener + /arrivals/count) over `AnimalsPort` (register, list, readyForTransfer, markReady, admit, die, exit). Animals DTOs/enums moved to public `animals.dtos`/`animals.enums` (same JSON). AnimalsExceptionHandler covers area packages. ArchUnit: area internals, preparto ↛ guachera. Client api uses area routes (list and death stay on /calves). Parent fixed the arrivals test to assert a delta. `/api/v1/calves` untouched (D-03).
 - L17 T8: `docs/arquitectura-por-areas.md` explains E1-E3 with diagrams (areas, architecture, user routing, vet area switch, AnimalsPort classes, handoff sequence, calf lifecycle) and what's next.
 - L18 Next: T5 (E4 recría back) after the user reads the document.
+- L19 (2026-12-20) User: "Arranca la E4, como siempre, aplica skills para buenas practicas y deja documentado los cambios" → E4 authorized; java-springboot skill; update docs/arquitectura-por-areas.md and spec.
+- L20 Design refinement for E4 (keeps D-03 compatibility): the guachera exit keeps producing `EGRESADO_TRANSICION`, which now means "listo para recría" (no extra flag); recría admission moves it to `EN_RECRIA`. Same observable flow as D-02, without changing `/api/v1/calves/{id}/exit`.
