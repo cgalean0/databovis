@@ -23,6 +23,12 @@ interface RecriaAnimalDetailProps {
   onMoved?: (message: string) => void | Promise<void>;
   /** Vet-only actions (death, exit). */
   actions?: ReactNode;
+  /** Extra block after the weighing form (the peón's alert to the vet). */
+  children?: ReactNode;
+  /** The detail is its own screen (peón): the back button shows on every size. */
+  standalone?: boolean;
+  /** Label of the back button. */
+  backLabel?: string;
 }
 
 /** Calf detail: summary, weighing form and weighing history. */
@@ -34,6 +40,9 @@ export default function RecriaAnimalDetail({
   pens,
   onMoved,
   actions,
+  children,
+  standalone = false,
+  backLabel = "Volver a la lista",
 }: RecriaAnimalDetailProps) {
   const { weighings, loading, error, reload } = useWeighings(calf.id);
   const moves = usePenMoves(calf.id);
@@ -54,10 +63,10 @@ export default function RecriaAnimalDetail({
       <button
         type="button"
         onClick={onBack}
-        className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground lg:hidden touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className={`inline-flex min-h-11 items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground touch-manipulation ${standalone ? "" : "lg:hidden"} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring`}
       >
         <ArrowLeft size={15} aria-hidden="true" />
-        Volver a la lista
+        {backLabel}
       </button>
 
       <div>
@@ -88,6 +97,8 @@ export default function RecriaAnimalDetail({
           onSaved={handleSaved}
         />
       </div>
+
+      {children}
 
       <div>
         <h3 className="mb-2 font-semibold text-foreground">Historial de pesajes</h3>

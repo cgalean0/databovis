@@ -13,15 +13,20 @@ interface AlertFormProps {
   loadError: string | null;
   performedBy: string;
   onSaved: (message: string) => void | Promise<void>;
+  /** The calf is already chosen (its own screen): no lookup, the alert goes to this calf. */
+  fixedCalfId?: string;
+  /** Heading shown inside the form card (used with `fixedCalfId`). */
+  title?: string;
 }
 
-/** "Avisar ternero enfermo": calf (typed by its last digits + sex, spec 023 S7) + symptoms + optional note; validates like the server (R-02). */
-export default function AlertForm({ calves, loading, loadError, performedBy, onSaved }: AlertFormProps) {
+/** "Avisar ternero enfermo": calf (typed by its last digits, spec 023 S7) + symptoms + optional note; validates like the server (R-02). */
+export default function AlertForm({ calves, loading, loadError, performedBy, onSaved, fixedCalfId, title }: AlertFormProps) {
   const uid = useId();
   const calfId = `${uid}-calf`;
   const noteId = `${uid}-note`;
   const symptomsId = `${uid}-symptoms`;
-  const [calf, setCalf] = useState("");
+  const [pickedCalf, setCalf] = useState("");
+  const calf = fixedCalfId ?? pickedCalf;
   const [symptoms, setSymptoms] = useState<Symptom[]>([]);
   const [note, setNote] = useState("");
   const [errors, setErrors] = useState<AlertErrors>({});
@@ -62,6 +67,8 @@ export default function AlertForm({ calves, loading, loadError, performedBy, onS
 
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-4 rounded-xl border border-border bg-card p-4">
+      {title ? <h3 className="font-semibold text-foreground">{title}</h3> : null}
+      {fixedCalfId ? null : (
       <div>
         <CalfLookup
           key={lookupKey}
@@ -81,6 +88,7 @@ export default function AlertForm({ calves, loading, loadError, performedBy, onS
           <p className="mt-1 text-sm text-muted-foreground">No hay terneros en tu área.</p>
         ) : null}
       </div>
+      )}
 
       <fieldset
         aria-describedby={errors.symptoms ? `${symptomsId}-error` : undefined}

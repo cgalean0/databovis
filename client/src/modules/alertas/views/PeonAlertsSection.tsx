@@ -10,10 +10,12 @@ interface PeonAlertsSectionProps {
   area: AlertArea;
   /** Email of the current user; sent as `performedBy` and used to list "Mis alertas". */
   email: string;
+  /** False when the area raises alerts from the calf's own screen (recría): only "Mis alertas" stays. */
+  showForm?: boolean;
 }
 
 /** "Avisar ternero enfermo" + "Mis alertas" for the field staff of an area (S1, S2, S5). */
-export default function PeonAlertsSection({ area, email }: PeonAlertsSectionProps) {
+export default function PeonAlertsSection({ area, email, showForm = true }: PeonAlertsSectionProps) {
   const calves = useAlertCalves(area);
   const mine = useMyAlerts(email);
   const [message, setMessage] = useState<string | null>(null);
@@ -21,7 +23,8 @@ export default function PeonAlertsSection({ area, email }: PeonAlertsSectionProp
   return (
     <section aria-labelledby="peon-alerts-title" className="space-y-4">
       <LiveMessage message={message} />
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+      <div className={showForm ? "grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]" : ""}>
+        {showForm ? (
         <div>
           <h2 id="peon-alerts-title" className="mb-3 font-serif text-xl text-foreground">
             Avisar ternero enfermo
@@ -37,8 +40,9 @@ export default function PeonAlertsSection({ area, email }: PeonAlertsSectionProp
             }}
           />
         </div>
+        ) : null}
         <div>
-          <h2 className="mb-3 font-serif text-xl text-foreground">Mis alertas</h2>
+          <h2 id={showForm ? undefined : "peon-alerts-title"} className="mb-3 font-serif text-xl text-foreground">Mis alertas</h2>
           <MyAlertsList
             alerts={mine.alerts}
             loading={mine.loading}

@@ -108,7 +108,7 @@ export default function WeighingForm({ calfId, performedBy, lastWeighedOn, onSav
       <button
         type="submit"
         disabled={saving}
-        className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-60 touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className="inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 text-[17px] font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-60 touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         <Scale size={15} aria-hidden="true" />
         {saving ? "Registrando…" : "Registrar pesaje"}
