@@ -32,7 +32,10 @@ final class GroupEventDtos {
 
 			@NotBlank(message = "El usuario que registra es obligatorio.")
 			@Email(message = "El usuario debe ser un email.")
-			String performedBy) {
+			String performedBy,
+
+			/** EGRESAR only: the vet confirmed that calves under 8 weeks leave too (feature 026 S10). */
+			Boolean confirmUnderAge) {
 	}
 
 	record GroupEventResponse(UUID id, GroupEventType type, String treatment, LocalDateTime appliedAt,

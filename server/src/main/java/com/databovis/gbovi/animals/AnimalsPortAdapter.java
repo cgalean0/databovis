@@ -102,6 +102,16 @@ public class AnimalsPortAdapter implements AnimalsPort {
 	}
 
 	@Override
+	public CalfResponse exitUnderAge(UUID id, ExitRequest request) {
+		return calfService.exitUnderAge(id, request);
+	}
+
+	@Override
+	public Optional<String> exitBlockerUnderAge(UUID id, LocalDateTime at) {
+		return calfService.exitBlockerUnderAge(id, at);
+	}
+
+	@Override
 	public CalfResponse admitToRecria(UUID id, String performedBy) {
 		return calfService.admitToRecria(id, performedBy);
 	}

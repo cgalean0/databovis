@@ -294,12 +294,24 @@ public class CalfServiceImpl implements CalfService {
 
 	@Override
 	public CalfResponse exit(UUID id, ExitRequest request) {
+		return exit(id, request, false);
+	}
+
+	@Override
+	public CalfResponse exitUnderAge(UUID id, ExitRequest request) {
+		return exit(id, request, true);
+	}
+
+	private CalfResponse exit(UUID id, ExitRequest request, boolean underAgeConfirmed) {
 		Calf calf = load(id);
 		LocalDateTime exitAt = request.at() != null ? request.at() : LocalDateTime.now(clock);
-		checkExit(calf, exitAt);
+		checkExit(calf, exitAt, underAgeConfirmed);
+		boolean early = exitAt.isBefore(calf.getAdmittedAt().plusDays(EXIT_WINDOW_DAYS));
 		calf.setStatus(CalfStatus.EGRESADO_TRANSICION);
 		calf.setExitedAt(exitAt);
-		calf.addEvent(new CalfEvent(CalfEventType.EXITED, exitAt, request.performedBy(), "Egreso a transición"));
+		calf.addEvent(new CalfEvent(CalfEventType.EXITED, exitAt, request.performedBy(),
+				early ? "Egreso a transición antes de las 8 semanas, confirmado por el veterinario"
+						: "Egreso a transición"));
 		CalfResponse response = toResponse(repository.save(calf));
 		// Every exit route frees the guachera pen slot and feeding delay (finding 024-03).
 		events.publishEvent(new CalfExitedGuachera(calf.getId(), exitAt, request.performedBy()));
@@ -375,16 +387,29 @@ public class CalfServiceImpl implements CalfService {
 	@Override
 	@Transactional(readOnly = true)
 	public Optional<String> exitBlocker(UUID id, LocalDateTime at) {
+		return exitBlocker(id, at, false);
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public Optional<String> exitBlockerUnderAge(UUID id, LocalDateTime at) {
+		return exitBlocker(id, at, true);
+	}
+
+	private Optional<String> exitBlocker(UUID id, LocalDateTime at, boolean underAgeConfirmed) {
 		try {
-			checkExit(load(id), at != null ? at : LocalDateTime.now(clock));
+			checkExit(load(id), at != null ? at : LocalDateTime.now(clock), underAgeConfirmed);
 			return Optional.empty();
 		} catch (RuntimeException e) {
 			return Optional.ofNullable(e.getMessage());
 		}
 	}
 
-	/** The guachera exit rules (D-001): in guachera, not after now, 8 weeks since admission. */
-	private void checkExit(Calf calf, LocalDateTime exitAt) {
+	/**
+	 * The guachera exit rules (D-001): in guachera, not after now, 8 weeks since
+	 * admission. The vet may confirm an exit before the 8 weeks (feature 026 S10).
+	 */
+	private void checkExit(Calf calf, LocalDateTime exitAt, boolean underAgeConfirmed) {
 		requireNotTerminal(calf);
 		if (calf.getStatus() != CalfStatus.EN_GUACHERA) {
 			throw new InvalidTransitionException("Sólo un ternero en Guachera puede egresar.");
@@ -392,7 +417,7 @@ public class CalfServiceImpl implements CalfService {
 		if (exitAt.isAfter(LocalDateTime.now(clock))) {
 			throw new InvalidDateException("La fecha de egreso no puede ser posterior al ahora.");
 		}
-		if (exitAt.isBefore(calf.getAdmittedAt().plusDays(EXIT_WINDOW_DAYS))) {
+		if (!underAgeConfirmed && exitAt.isBefore(calf.getAdmittedAt().plusDays(EXIT_WINDOW_DAYS))) {
 			throw new InvalidTransitionException("El ternero no cumple las 8 semanas para egresar.");
 		}
 	}

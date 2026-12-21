@@ -54,6 +54,12 @@ public interface AnimalsPort {
 	CalfResponse exit(UUID id, ExitRequest request);
 
 	/**
+	 * Exit before the 8 weeks, which the vet confirmed after a warning (feature
+	 * 026 S10). Every other exit rule still applies, and the timeline says it was early.
+	 */
+	CalfResponse exitUnderAge(UUID id, ExitRequest request);
+
+	/**
 	 * Sends back to guachera a calf that exited it and that recría rejected (spec
 	 * 024 S5): EGRESADO_TRANSICION becomes EN_GUACHERA again, the admission date
 	 * stays, and the reason goes on the timeline. Publishes {@link CalfReturnedToGuachera}.
@@ -71,6 +77,9 @@ public interface AnimalsPort {
 	 * same message {@link #exit} would fail with; empty when it can exit.
 	 */
 	Optional<String> exitBlocker(UUID id, LocalDateTime at);
+
+	/** Like {@link #exitBlocker}, without the 8-week rule (feature 026 S10). */
+	Optional<String> exitBlockerUnderAge(UUID id, LocalDateTime at);
 
 	/**
 	 * Admits a calf that exited Guachera ({@code EGRESADO_TRANSICION}) into

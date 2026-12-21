@@ -176,6 +176,41 @@ class GuacheraGroupEventsIntegrationTest {
 		mvc.perform(get("/api/v1/guachera/group-events")).andExpect(jsonPath("$", hasSize(0)));
 	}
 
+	// --- Egreso antes de las 8 semanas, confirmado (feature 026 S10) ---------------------------
+
+	@Test
+	void s10_aConfirmedExit_letsCalvesUnderEightWeeksLeave_andTheTimelineSaysSo() throws Exception {
+		String old = calfInGuachera("M");
+		clock.set(NOW.plusDays(30));
+		String young = register(nextSenasaId(), "M", "5550001111");
+		admit(young);
+		clock.set(NOW.plusDays(57));
+		mvc.perform(post("/api/v1/guachera/group-events").contentType(APPLICATION_JSON)
+				.content(body("EGRESAR", List.of(old, young), null, null, VET).replace("}", ",\"confirmUnderAge\":true}")))
+				.andExpect(status().isCreated());
+		for (String calf : List.of(old, young)) {
+			mvc.perform(get("/api/v1/calves/{id}", calf)).andExpect(jsonPath("$.status").value("EGRESADO_TRANSICION"));
+		}
+		mvc.perform(get("/api/v1/calves/{id}", young))
+				.andExpect(jsonPath("$.events[?(@.type=='EXITED')].detail")
+						.value("Egreso a transición antes de las 8 semanas, confirmado por el veterinario"));
+		mvc.perform(get("/api/v1/calves/{id}", old))
+				.andExpect(jsonPath("$.events[?(@.type=='EXITED')].detail").value("Egreso a transición"));
+		mvc.perform(get("/api/v1/recria/ready-to-admit")).andExpect(jsonPath("$", hasSize(2)));
+	}
+
+	@Test
+	void s10_theConfirmationSkipsOnlyTheEightWeekRule() throws Exception {
+		String young = calfInGuachera("M");
+		clock.set(NOW.plusDays(5));
+		String future = NOW.plusDays(6).toString();
+		mvc.perform(post("/api/v1/guachera/group-events").contentType(APPLICATION_JSON)
+				.content(body("EGRESAR", List.of(young), null, future, VET).replace("}", ",\"confirmUnderAge\":true}")))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.message").value("La fecha no puede ser posterior a ahora."));
+		mvc.perform(get("/api/v1/calves/{id}", young)).andExpect(jsonPath("$.status").value("EN_GUACHERA"));
+	}
+
 	// --- helpers ---------------------------------------------------------------------------------
 
 	private ResultActions event(String type, List<String> calfIds, String treatment, String appliedAt) throws Exception {
