@@ -75,6 +75,18 @@ export interface CalfResponse extends CalfSummary {
   createdAt: string;
   /** Pre-parto treatments already given (feature 025); they cannot be changed. */
   treatments?: TreatmentRequest[];
+  /**
+   * Treatments applied at birth in Pre-parto, read only (spec 025, D-09).
+   * Optional: only GET /calves/{id} and the transitions return it, not the lists.
+   */
+  birthTreatments?: BirthTreatment[];
+}
+
+export interface BirthTreatment {
+  drug: TreatmentRequest["drug"];
+  dose: string;
+  /** HH:mm:ss of the birth day. */
+  time: string;
 }
 
 /** Body of the partero's edit (feature 025): the whole record plus only the treatments to add. */

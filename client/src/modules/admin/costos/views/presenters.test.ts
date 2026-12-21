@@ -1,0 +1,136 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { emptyCostSettings } from "../domain/rules.ts";
+import type { CostChange, CostSettings } from "../domain/types.ts";
+import { cpiRows, describeTarget, dietRows, drugRows, formatChangeValue, formatMoney, historyRows, milkRows, parseAmount } from "./presenters.ts";
+
+const SETTINGS: CostSettings = {
+  ...emptyCostSettings(),
+  milk: [
+    { validFrom: "2026-11-01", value: 559.41 },
+    { validFrom: "2026-12-20", value: 600 },
+  ],
+  drugs: [
+    { id: "niketamida", name: "Niketamida", aliases: [], prices: [] },
+    {
+      id: "florfenicol",
+      name: "Florfenicol 30 %",
+      aliases: ["Nuflor"],
+      prices: [{ validFrom: "2026-12-21", value: { amount: 100, unit: "ml", price: 22706 } }],
+    },
+  ],
+};
+
+function change(id: string, at: string, target: CostChange["target"]): CostChange {
+  return { id, target, from: null, to: 1, validFrom: "2026-12-21", reason: "Motivo", actor: { id: "a", name: "Ana" }, at };
+}
+
+describe("formato de importes", () => {
+  it("usa pesos con dos decimales y separador de miles", () => {
+    assert.equal(formatMoney(559.41), "$ 559,41");
+    assert.equal(formatMoney(22706), "$ 22.706,00");
+  });
+
+  it("muestra cada tipo de valor del historial (AC-04)", () => {
+    assert.equal(formatChangeValue(null), "—");
+    assert.equal(formatChangeValue(600), "$ 600,00");
+    assert.equal(formatChangeValue({ amount: 100, unit: "ml", price: 22706 }), "100 ml a $ 22.706,00");
+    assert.equal(formatChangeValue(["Nuflor", "Florfenicol"]), "Nuflor, Florfenicol");
+    assert.equal(formatChangeValue([]), "Sin alias");
+  });
+});
+
+describe("filas de la pantalla", () => {
+  it("leche: la vigencia más nueva primero y la de hoy marcada", () => {
+    const rows = milkRows(SETTINGS, "2026-12-21");
+    assert.deepEqual(rows.map((r) => [r.validFrom, r.current]), [["2026-12-20", true], ["2026-11-01", false]]);
+  });
+
+  it("medicamentos: precio vigente y por unidad; sin precio queda null y va al final", () => {
+    const rows = drugRows(SETTINGS, "2026-12-21");
+    assert.deepEqual(rows.map((r) => r.id), ["florfenicol", "niketamida"]);
+    assert.equal(rows[0].unitPrice, 227.06);
+    assert.equal(rows[0].unitLabel, "ml");
+    assert.equal(rows[1].current, null);
+  });
+
+  it("historial: lo más reciente primero, con el nombre de lo que cambió", () => {
+    const settings = {
+      ...SETTINGS,
+      changes: [
+        change("1", "2026-12-21T10:00:00.000Z", { kind: "milk" }),
+        change("2", "2026-12-21T11:00:00.000Z", { kind: "drugPrice", drugId: "florfenicol" }),
+      ],
+    };
+    const rows = historyRows(settings);
+    assert.deepEqual(rows.map((r) => r.id), ["2", "1"]);
+    assert.equal(rows[0].what, "Precio de Florfenicol 30 %");
+  });
+
+  it("describe todos los destinos de un cambio", () => {
+    assert.equal(describeTarget({ kind: "milk" }, SETTINGS), "Precio de la leche");
+    assert.equal(describeTarget({ kind: "drugAliases", drugId: "florfenicol" }, SETTINGS), "Alias de Florfenicol 30 %");
+    assert.equal(describeTarget({ kind: "drugPrice", drugId: "borrado" }, SETTINGS), "Precio de borrado");
+    assert.equal(describeTarget({ kind: "dietPrice", dietId: "GENERICA" }, SETTINGS), "Precio de la dieta GENERICA");
+    assert.equal(describeTarget({ kind: "cpi", month: "2026-10" }, SETTINGS), "IPC de 2026-10");
+    assert.equal(describeTarget({ kind: "cpiSeries", from: "2024-01", to: "2026-10" }, SETTINGS), "Serie de IPC 2024-01 a 2026-10");
+  });
+});
+
+describe("dietas e IPC (D-04, R-08)", () => {
+  const settings: CostSettings = {
+    ...SETTINGS,
+    diets: [
+      { dietId: "GENERICA", name: "Dieta genérica", prices: [{ validFrom: "2026-12-21", value: 357.87 }] },
+      { dietId: "d1", name: "Recría 1", prices: [{ validFrom: "2026-12-21", value: 400 }] },
+    ],
+    cpi: [
+      { month: "2026-09", value: 12514.1508 },
+      { month: "2026-10", value: 12785.9321 },
+    ],
+  };
+  const server = [
+    { id: "d1", name: "Recría 1", kgPerAnimalPerDay: 4 },
+    { id: "d2", name: "Recría 2", kgPerAnimalPerDay: 5 },
+  ];
+
+  it("la genérica va primero y cada dieta del servidor usa su precio o el genérico", () => {
+    const rows = dietRows(settings, server, "2026-12-21");
+    assert.deepEqual(
+      rows.map((r) => [r.dietId, r.price, r.usesGeneric, r.kgPerAnimalPerDay]),
+      [["GENERICA", 357.87, false, null], ["d1", 400, false, 4], ["d2", 357.87, true, 5]],
+    );
+  });
+
+  it("sin el servidor muestra solo la genérica", () => {
+    assert.deepEqual(dietRows(settings, null, "2026-12-21").map((r) => r.dietId), ["GENERICA"]);
+  });
+
+  it("IPC: el mes más nuevo primero, con la variación contra el anterior", () => {
+    const rows = cpiRows(settings);
+    assert.deepEqual(rows.map((r) => [r.month, r.monthlyPct]), [["2026-10", 2.2], ["2026-09", null]]);
+  });
+});
+
+describe("lectura de importes escritos a mano", () => {
+  it("entiende el formato argentino y el punto decimal", () => {
+    assert.equal(parseAmount("5.000"), 5000);
+    assert.equal(parseAmount("1.234,56"), 1234.56);
+    assert.equal(parseAmount("22706"), 22706);
+    assert.equal(parseAmount("559,41"), 559.41);
+    assert.equal(parseAmount("559.41"), 559.41);
+    assert.equal(parseAmount(" 12.785,9321 "), 12785.9321);
+  });
+
+  it("lo vacío o ilegible no es un número (el dominio lo rechaza)", () => {
+    assert.ok(Number.isNaN(parseAmount("")));
+    assert.ok(Number.isNaN(parseAmount("abc")));
+  });
+});
+
+describe("el historial muestra el IPC como índice, no como dinero", () => {
+  it("formatea según lo que cambió", () => {
+    assert.equal(formatChangeValue(13100, { kind: "cpi", month: "2026-11" }), "13.100");
+    assert.equal(formatChangeValue(600, { kind: "milk" }), "$ 600,00");
+  });
+});

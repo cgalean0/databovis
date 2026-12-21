@@ -6,7 +6,7 @@ import {
   Calendar,
 } from "lucide-react";
 
-import type { Ternero, View } from "../../../types";
+import type { Ternero, Usuario, View } from "../../../types";
 import DashboardLayout from "../../../app/components/DashboardLayout";
 import { fmtShort, diasEnGuachera } from "../../../utils/dates";
 import { isDeslechado } from "../../../utils/stages";
@@ -15,15 +15,16 @@ import { downloadImportTxt } from "../../../utils/export";
 import AdminHealthPanel from "../components/AdminHealthPanel";
 import { transferReport } from "../data/transferReport.ts";
 import { Pagination, usePagination } from "../../../components/ui/Pagination";
+import CostSettingsView from "../costos/views/CostSettingsView";
 
 interface AdminDashboardProps {
-  currentUser: { email: string; nombre: string } | null;
+  currentUser: Pick<Usuario, "email" | "nombre" | "rol"> | null;
   onSwitchUser: (email: string) => void;
   setView: (v: View) => void;
 
   // Navigation
-  adminArea: "dashboard" | "preparto" | "guachera" | "feedlot" | "tambo";
-  setAdminArea: (v: "dashboard" | "preparto" | "guachera" | "feedlot" | "tambo") => void;
+  adminArea: "dashboard" | "preparto" | "guachera" | "feedlot" | "tambo" | "costos";
+  setAdminArea: (v: "dashboard" | "preparto" | "guachera" | "feedlot" | "tambo" | "costos") => void;
   adminChartPeriod: "mensual" | "6-meses" | "anual";
   setAdminChartPeriod: (v: "mensual" | "6-meses" | "anual") => void;
   adminGuacheraExport: boolean;
@@ -101,6 +102,7 @@ export default function AdminDashboard({
     { id: "guachera" as const, label: "Guachera", icon: Home },
     { id: "feedlot" as const, label: "Feedlot / Carne", icon: TrendingUp },
     { id: "tambo" as const, label: "Tambo / Leche", icon: Droplets },
+    { id: "costos" as const, label: "Configuración de costos", icon: Settings },
   ];
 
   const renderNavigation = (closeMenu: () => void) => (
@@ -114,7 +116,7 @@ export default function AdminDashboard({
               closeMenu();
               setAdminArea(id);
             }}
-            className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all ${
+            className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left text-sm font-medium transition-all ${
               adminArea === id
                 ? "bg-accent/20 text-accent-foreground shadow-sm"
                 : "text-white/60 hover:text-white/90 hover:bg-white/5"
@@ -157,6 +159,7 @@ export default function AdminDashboard({
               {adminArea === "guachera" && "Módulo Guachera"}
               {adminArea === "feedlot" && "Feedlot / Engorde"}
               {adminArea === "tambo" && "Tambo / Producción Lechera"}
+              {adminArea === "costos" && "Configuración de costos"}
             </h1>
           </div>
           <div className="flex items-center gap-3">
@@ -169,6 +172,8 @@ export default function AdminDashboard({
         </header>
 
         <main className="flex-1 overflow-y-auto px-4 md:px-6 py-6">
+
+          {adminArea === "costos" && currentUser && <CostSettingsView currentUser={currentUser} />}
 
           {/* ═══ DASHBOARD GENERAL ═══ */}
           {adminArea === "dashboard" && (
