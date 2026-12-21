@@ -1,0 +1,41 @@
+# Tasks — Feature 026: costo por animal y de vaquillona
+
+> Actualizar a medida que se completan. Una tarea sin evidencia no está hecha.
+
+## 0. Decisiones
+
+- [ ] T01. Preguntar al cliente P-01: peso o edad de salida de Recría a servicio.
+- [ ] T02. Responder P-02, P-03, P-04 y P-05.
+- [ ] T03. 025 en `especificada` como mínimo (rubros confirmados).
+- [ ] T04. Aprobar spec y plan con el otro desarrollador. Pasar el estado a `especificada`.
+
+## 1. Dominio
+
+- [ ] T05. Escribir las pruebas antes del código (deben fallar): timeline, consumo diario, costo por animal, promedio de vaquillona, simulador.
+- [ ] T06. Implementar `timeline.ts` y `dailyConsumption.ts`.
+- [ ] T07. Implementar `animalCost.ts` usando `priceAt` y `toTodayPesos` de 025.
+- [ ] T08. Implementar `heiferAverage.ts` y `simulator.ts`.
+  - Hecho cuando: AC-02 a AC-07 pasan en pruebas.
+
+## 2. Datos
+
+- [ ] T09. Agregar `listCalfEvents` en `client/src/api/calves.ts` con su prueba.
+- [ ] T10. Exportar las constantes de leche desde `modules/guachera/index.ts`.
+- [ ] T11. Cargador en lotes con manejo de fallo parcial.
+- [ ] T12. (Si P-05 se acepta) PR del servidor con el destino del egreso de Recría.
+
+## 3. Frontend
+
+- [ ] T13. `useAnimalCosts` y `AnimalCostsView` (tarjeta de vaquillona y tabla por animal).
+- [ ] T14. `CostSimulatorView`.
+- [ ] T15. Entrada "Costos por animal" en el menú de Administración.
+- [ ] T16. La tarjeta de la 008 lee los precios de 025.
+
+## 4. Verificación
+
+- [ ] T17. Pruebas de Node (incluida la de límites) y `pnpm build` en verde.
+- [ ] T18. Recorrido con datos de demo a 360 px, tablet y escritorio, con capturas en el PR.
+
+## 5. Cierre
+
+- [ ] T19. Actualizar el roadmap y cerrar la 008.
