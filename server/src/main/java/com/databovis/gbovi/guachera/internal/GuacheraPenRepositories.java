@@ -8,6 +8,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 interface GuacheraPenRepository extends JpaRepository<GuacheraPen, UUID> {
 
 	List<GuacheraPen> findAllByOrderByCreatedAtAscNameAsc();
+
+	java.util.Optional<GuacheraPen> findByNameKey(String nameKey);
 }
 
 interface GuacheraPenMemberRepository extends JpaRepository<GuacheraPenMember, UUID> {

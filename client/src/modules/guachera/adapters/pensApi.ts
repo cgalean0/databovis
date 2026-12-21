@@ -18,6 +18,11 @@ export function assignCalfToPen(calfId: string, penId: string, performedBy: stri
   return request<GuacheraPen>(`${BASE}/calves/${encodeURIComponent(calfId)}/pen`, post({ penId, performedBy }));
 }
 
+/** Several calves into one pen in one step; the server takes all of them or none (fix). */
+export function assignCalvesToPen(penId: string, calfIds: string[], performedBy: string): Promise<GuacheraPen> {
+  return request<GuacheraPen>(`${BASE}/pens/${encodeURIComponent(penId)}/calves`, post({ calfIds, performedBy }));
+}
+
 export function listPenMoves(calfId: string): Promise<GuacheraPenMove[]> {
   return request<GuacheraPenMove[]>(`${BASE}/calves/${encodeURIComponent(calfId)}/pen-moves`);
 }

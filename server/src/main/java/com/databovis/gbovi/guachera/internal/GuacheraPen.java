@@ -36,6 +36,10 @@ class GuacheraPen {
 	@Column(nullable = false, length = 60)
 	private String name;
 
+	/** The name in lower case with single spaces: unique among pens (fix: no two "Corral 23"). */
+	@Column(name = "name_key", nullable = false, length = 60, updatable = false)
+	private String nameKey;
+
 	@Column(name = "created_by", nullable = false, updatable = false)
 	private String createdBy;
 
@@ -44,8 +48,19 @@ class GuacheraPen {
 
 	GuacheraPen(PenKind kind, String name, String createdBy, LocalDateTime createdAt) {
 		this.kind = kind;
-		this.name = name;
+		this.name = normalizeName(name);
+		this.nameKey = nameKey(name);
 		this.createdBy = createdBy;
 		this.createdAt = createdAt;
+	}
+
+	/** Trimmed, with inner runs of spaces as one. */
+	static String normalizeName(String name) {
+		return name.trim().replaceAll("\\s+", " ");
+	}
+
+	/** What makes two pen names the same: case and extra spaces do not count. */
+	static String nameKey(String name) {
+		return normalizeName(name).toLowerCase(java.util.Locale.ROOT);
 	}
 }

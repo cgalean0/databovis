@@ -69,8 +69,43 @@ class GuacheraPenService {
 	PenResponse create(PenRequest request) {
 		String by = request.performedBy().trim();
 		access.requireVet(by);
-		GuacheraPen pen = pens.save(new GuacheraPen(request.kind(), request.name().trim(), by, LocalDateTime.now(clock)));
+		pens.findByNameKey(GuacheraPen.nameKey(request.name())).ifPresent(existing -> {
+			throw new PenConflictException("Ya existe un corral llamado «" + existing.getName() + "».");
+		});
+		GuacheraPen pen = pens.save(new GuacheraPen(request.kind(), request.name(), by, LocalDateTime.now(clock)));
 		return toResponse(pen, List.of());
+	}
+
+	/**
+	 * Fix: several calves into one pen in one step. All or none: the room is checked first, and
+	 * a calf that cannot go rolls the whole step back, its number leading the message.
+	 */
+	PenResponse assignMany(UUID penId, List<UUID> calfIds, String performedBy) {
+		String by = performedBy.trim();
+		access.requireVet(by);
+		GuacheraPen pen = pens.findById(penId).orElseThrow(() -> new PenNotFoundException("No existe el corral."));
+		List<UUID> ids = calfIds.stream().distinct().toList();
+		// Everything is checked before the first write, so a rejected step changes nothing.
+		for (UUID id : ids) {
+			CalfSummary calf = calfOrThrow(id);
+			String problem = problemWith(calf, pen);
+			if (problem != null) {
+				throw new PenConflictException(label(calf) + ": " + problem);
+			}
+		}
+		long room = GuacheraPen.CAPACITY - members.countByPenId(penId);
+		if (ids.size() > room) {
+			throw new PenConflictException(room <= 0 ? "El corral ya tiene " + GuacheraPen.CAPACITY + " animales."
+					: "El corral tiene lugar para " + room + (room == 1 ? " animal más." : " animales más."));
+		}
+		ids.forEach(id -> place(id, penId, by));
+		members.flush();
+		return toResponse(pen, members.findByPenIdOrderByJoinedAtAsc(penId).stream()
+				.map(GuacheraPenMember::getCalfId).toList());
+	}
+
+	private static String label(CalfSummary calf) {
+		return calf.caravana() != null && !calf.caravana().isBlank() ? calf.caravana() : calf.senasaId();
 	}
 
 	/** S2: puts a guachera calf in a pen, or moves it from the one it is in, and records the move. */
@@ -78,21 +113,41 @@ class GuacheraPenService {
 		String by = performedBy.trim();
 		access.requireVet(by);
 		GuacheraPen pen = pens.findById(penId).orElseThrow(() -> new PenNotFoundException("No existe el corral."));
-		CalfSummary calf = animals.findById(calfId)
-				.orElseThrow(() -> new PenNotFoundException("No existe un ternero con id " + calfId + "."));
-		if (calf.status() != CalfStatus.EN_GUACHERA) {
-			throw new PenConflictException("El ternero no está en Guachera.");
-		}
-		if (!pen.getKind().accepts(calf.sex())) {
-			throw new PenConflictException(pen.getKind().wrongSexMessage());
-		}
-		GuacheraPenMember member = members.findById(calfId).orElse(null);
-		if (member != null && member.getPenId().equals(penId)) {
-			throw new PenConflictException("El ternero ya está en ese corral.");
+		String problem = problemWith(calfOrThrow(calfId), pen);
+		if (problem != null) {
+			throw new PenConflictException(problem);
 		}
 		if (members.countByPenId(penId) >= GuacheraPen.CAPACITY) {
 			throw new PenConflictException("El corral ya tiene " + GuacheraPen.CAPACITY + " animales.");
 		}
+		place(calfId, penId, by);
+		members.flush();
+		return toResponse(pen, members.findByPenIdOrderByJoinedAtAsc(penId).stream()
+				.map(GuacheraPenMember::getCalfId).toList());
+	}
+
+	private CalfSummary calfOrThrow(UUID calfId) {
+		return animals.findById(calfId)
+				.orElseThrow(() -> new PenNotFoundException("No existe un ternero con id " + calfId + "."));
+	}
+
+	/** Why the calf cannot go into the pen, or null when it can (room is checked apart). */
+	private String problemWith(CalfSummary calf, GuacheraPen pen) {
+		if (calf.status() != CalfStatus.EN_GUACHERA) {
+			return "El ternero no está en Guachera.";
+		}
+		if (!pen.getKind().accepts(calf.sex())) {
+			return pen.getKind().wrongSexMessage();
+		}
+		if (members.findById(calf.id()).map(m -> m.getPenId().equals(pen.getId())).orElse(false)) {
+			return "El ternero ya está en ese corral.";
+		}
+		return null;
+	}
+
+	/** Puts the calf in the pen, or moves it from its pen, and records the move. */
+	private void place(UUID calfId, UUID penId, String by) {
+		GuacheraPenMember member = members.findById(calfId).orElse(null);
 		LocalDateTime now = LocalDateTime.now(clock);
 		UUID from = member == null ? null : member.getPenId();
 		if (member == null) {
@@ -103,9 +158,6 @@ class GuacheraPenService {
 		moves.save(new GuacheraPenMove(calfId, from, penId, by, now));
 		// S5: putting a returned calf in a pen is the vet's decision on it.
 		returns.clear(calfId);
-		members.flush();
-		return toResponse(pen, members.findByPenIdOrderByJoinedAtAsc(penId).stream()
-				.map(GuacheraPenMember::getCalfId).toList());
 	}
 
 	@Transactional(readOnly = true)

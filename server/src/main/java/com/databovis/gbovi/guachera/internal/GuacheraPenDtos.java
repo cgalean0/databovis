@@ -6,6 +6,7 @@ import java.util.UUID;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
@@ -23,6 +24,18 @@ final class GuacheraPenDtos {
 			@NotBlank(message = "Poné un nombre al corral.")
 			@Size(max = 60, message = "El nombre del corral no puede superar los 60 caracteres.")
 			String name,
+
+			@NotBlank(message = "El usuario que registra es obligatorio.")
+			@Email(message = "El usuario debe ser un email.")
+			String performedBy) {
+	}
+
+	/** Fix: several calves into one pen in a single step, all or none. */
+	record AssignManyRequest(
+
+			@NotEmpty(message = "Elegí al menos un animal.")
+			@Size(max = 12, message = "Un corral lleva como máximo 12 animales.")
+			List<@NotNull(message = "Elegí al menos un animal.") UUID> calfIds,
 
 			@NotBlank(message = "El usuario que registra es obligatorio.")
 			@Email(message = "El usuario debe ser un email.")
