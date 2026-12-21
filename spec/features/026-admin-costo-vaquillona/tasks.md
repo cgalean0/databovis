@@ -19,9 +19,9 @@
 
 ## 2. Datos
 
-- [ ] T09. Agregar `listCalfEvents` en `client/src/api/calves.ts` con su prueba.
-- [ ] T10. Exportar las constantes de leche desde `modules/guachera/index.ts`.
-- [ ] T11. Cargador en lotes con manejo de fallo parcial.
+- [x] T09. ~~`listCalfEvents`~~ No hace falta: `GET /api/v1/calves/{id}` ya devuelve los eventos (`RECRIA_ADMITTED`, `RECRIA_EXITED`) y el cargador los lee de ahí.
+- [x] T10. ~~Exportar las constantes de Guachera~~ No hace falta: la tabla sale de `utils/consumption.ts` y el grupo de 12 machos queda en `milk.ts`, con referencia a `LOOSE_GROUP_SIZE`. El barril de Guachera exporta vistas de React y no se puede importar desde las pruebas de Node.
+- [x] T11. Cargador en lotes con manejo de fallo parcial (`data/costRecords.ts`). Las llamadas a la API se inyectan (`CostSources`) y Recría exporta por su `index.ts` las lecturas de corrales, cambios de dieta, movimientos y pesajes. El peso de cada dosis es el último conocido antes de darla (ingreso a Guachera o pesaje de Recría); si no hay, se usa el de referencia por edad (025, D-11). Evidencia: 3 pruebas.
 - [ ] T12. (Si P-05 se acepta) PR del servidor con el destino del egreso de Recría.
 
 ## 3. Frontend
