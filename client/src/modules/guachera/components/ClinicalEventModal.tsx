@@ -29,7 +29,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "../../../app/components/ui/dialog";
-import { editedDrugs } from "../domain/treatmentEdit";
+import { editedDrugs, shownDrug } from "../domain/treatmentEdit";
 
 export type ClinicalEditTarget =
   | { kind: "tratamiento"; record: TratamientoRecord }
@@ -236,12 +236,14 @@ export default function ClinicalEventModal({
     if (editTarget) {
       if (editTarget.kind === "tratamiento") {
         const r = editTarget.record;
+        // The form edits the first drug: load its own values, not the joined names of the cards.
+        const shown = shownDrug(r);
         setTratMode("individual");
         setTratForm({
-          medicamento: r.medicamento,
-          dosis: r.dosis,
-          via: r.via,
-          frecuencia: normalizeFrequency(r.frecuencia),
+          medicamento: shown.medicamento,
+          dosis: shown.dosis,
+          via: shown.via,
+          frecuencia: normalizeFrequency(shown.frecuencia),
           fechaInicio: toDateInput(r.fechaInicio) || todayIsoDate(),
           horaInicio: toTimeInput(r.fechaInicio) || "00:00",
           duracionDias: String(r.medicamentos?.[0]?.duracionDias ?? daysBetween(r.fechaInicio, r.fechaFin)),

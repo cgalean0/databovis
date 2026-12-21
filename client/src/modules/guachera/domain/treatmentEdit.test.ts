@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import type { ProtocoloMedicamento } from "../../../app/data/clinicalTypes.ts";
-import { editedDrugs } from "./treatmentEdit.ts";
+import { editedDrugs, shownDrug } from "./treatmentEdit.ts";
 
 const protocol: ProtocoloMedicamento[] = [
   { id: "d1", medicamento: "Amoxicilina", dosis: "5 ml", via: "IM", frecuencia: "c/24h", duracionDias: 3 },
@@ -34,5 +34,17 @@ describe("editedDrugs (finding 017-01)", () => {
   it("a new treatment gets one new drug", () => {
     const { id: _ignored, ...shown } = protocol[0];
     assert.deepEqual(editedDrugs(undefined, shown, newId), [{ ...shown, id: "NEW" }]);
+  });
+});
+
+describe("shownDrug (finding 017-01, joined names)", () => {
+  it("loads the first drug's own name, not the names of the whole protocol joined", () => {
+    const record = { medicamento: "Amoxicilina, Meloxicam, Vitamina", dosis: "5 ml", via: "IM" as const, frecuencia: "c/24h", medicamentos: protocol };
+    assert.deepEqual(shownDrug(record), { medicamento: "Amoxicilina", dosis: "5 ml", via: "IM", frecuencia: "c/24h" });
+  });
+
+  it("falls back to the record when it has no drug list", () => {
+    const record = { medicamento: "Ceftiofur", dosis: "3 ml", via: "SC" as const, frecuencia: "c/12h" };
+    assert.deepEqual(shownDrug(record), { medicamento: "Ceftiofur", dosis: "3 ml", via: "SC", frecuencia: "c/12h" });
   });
 });

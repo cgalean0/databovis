@@ -15,3 +15,21 @@ export function editedDrugs(
   const [first, ...rest] = previous;
   return [{ ...first, ...shown, id: first.id }, ...rest];
 }
+
+/**
+ * The drug the clinical form shows when editing (finding 017-01): the first
+ * drug's own values. A record of several drugs carries their names joined for
+ * the cards; loading that text into the form would rename the first drug.
+ */
+export function shownDrug(record: {
+  medicamento: string;
+  dosis: string;
+  via: ProtocoloMedicamento["via"];
+  frecuencia: string;
+  medicamentos?: readonly ProtocoloMedicamento[];
+}): Pick<ProtocoloMedicamento, "medicamento" | "dosis" | "via" | "frecuencia"> {
+  const first = record.medicamentos?.[0];
+  return first
+    ? { medicamento: first.medicamento, dosis: first.dosis, via: first.via, frecuencia: first.frecuencia }
+    : { medicamento: record.medicamento, dosis: record.dosis, via: record.via, frecuencia: record.frecuencia };
+}
