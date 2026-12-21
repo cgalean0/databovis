@@ -1,6 +1,7 @@
 import { useState } from "react";
 import RoleSwitcher from "../../../app/components/RoleSwitcher";
 import type { Usuario } from "../../../types";
+import { PeonAlertsSection } from "../../alertas";
 import AnimalsSection from "../components/AnimalsSection";
 import LiveMessage from "../components/LiveMessage";
 import ReadingsSection from "../components/ReadingsSection";
@@ -42,6 +43,9 @@ export default function RecriaOperatorEntry({ currentUser, onSwitchUser }: Recri
           performedBy={currentUser.email}
           onWeighed={handleWeighed}
         />
+        <div className="mt-8">
+          <PeonAlertsSection area="RECRIA" email={currentUser.email} />
+        </div>
         <ReadingsSection
           pens={pens.pens}
           loading={pens.loading}

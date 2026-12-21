@@ -14,6 +14,8 @@ interface AnimalsSectionProps {
   onMoved?: (message: string) => void | Promise<void>;
   /** Vet-only actions for the selected calf (death, exit). */
   renderActions?: (calf: RecriaCalf) => ReactNode;
+  /** Calf to open on mount, e.g. when arriving from an alert (spec 022 R-06). */
+  initialSelectedId?: string | null;
 }
 
 /** List + detail of the calves in recría; on small screens the detail replaces the list. */
@@ -26,8 +28,9 @@ export default function AnimalsSection({
   pens,
   onMoved,
   renderActions,
+  initialSelectedId = null,
 }: AnimalsSectionProps) {
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(initialSelectedId);
   // Derived in render: a calf that left recría (death/exit) simply stops matching.
   const selected = animals.find((c) => c.id === selectedId) ?? null;
 

@@ -21,8 +21,8 @@ test("each user opens the module of their area (R-04)", () => {
   assert.equal(homeViewFor(user("ENCARGADO_FARMACIA", ["FARMACIA"])), "farmacia-dashboard");
 });
 
-test("areas without a module yet open the pending-area view", () => {
-  assert.equal(homeViewFor(user("PEON_GUACHERA", ["GUACHERA"])), "area-pendiente");
+test("the guachera peón opens their own alert screen; areas without a module open the pending-area view", () => {
+  assert.equal(homeViewFor(user("PEON_GUACHERA", ["GUACHERA"])), "guachera-peon");
   assert.equal(homeViewFor(user("VETERINARIO", ["FARMACIA"])), "area-pendiente");
 });
 

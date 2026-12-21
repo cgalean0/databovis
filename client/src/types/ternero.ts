@@ -107,4 +107,5 @@ export type View =
   | "admin-report"
   | "farmacia-dashboard"
   | "recria-operario"
+  | "guachera-peon"
   | "area-pendiente";

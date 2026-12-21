@@ -1,4 +1,5 @@
 import { useAuth } from "../hooks/useAuth";
+import { GuacheraPeonEntry } from "../modules/alertas";
 import { AdminEntry } from "../modules/admin";
 import { FarmaciaDashboard } from "../modules/farmacia";
 import { PrePartoOperatorEntry } from "../modules/preparto";
@@ -40,6 +41,8 @@ export default function App() {
       return <FarmaciaDashboard currentUser={currentUser} onSwitchUser={switchUser} />;
     case "recria-operario":
       return <RecriaOperatorEntry currentUser={currentUser} onSwitchUser={switchUser} />;
+    case "guachera-peon":
+      return <GuacheraPeonEntry currentUser={currentUser} onSwitchUser={switchUser} />;
     case "area-pendiente":
       return <PendingAreaView currentUser={currentUser} onSwitchUser={switchUser} />;
     default:

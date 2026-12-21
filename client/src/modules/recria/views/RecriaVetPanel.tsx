@@ -1,10 +1,11 @@
 import { useState, type ReactNode } from "react";
-import { Cross, Fence, LogOut, PackagePlus, PawPrint, Pill, Stethoscope } from "lucide-react";
+import { AlertTriangle, Cross, Fence, LogOut, PackagePlus, PawPrint, Pill, Stethoscope } from "lucide-react";
 import VetLayout, { type VetNavItem } from "../../../app/components/VetLayout";
 import DeathFormModal from "../../../app/components/DeathFormModal";
 import { useDeathRegistration } from "../../../hooks/useDeathRegistration";
 import type { Usuario } from "../../../types";
 import { formatAnimalId } from "../../../utils/ids";
+import { AlertInbox, useOpenAlerts } from "../../alertas";
 import { VetPharmacyOrders } from "../../farmacia";
 import { registerRecriaDeath } from "../adapters/recriaApi.ts";
 import AdmitDialog from "../components/AdmitDialog";
@@ -18,7 +19,7 @@ import type { ReadyCalf, RecriaCalf } from "../domain/types.ts";
 import { usePens } from "../hooks/usePens";
 import { useRecriaArea } from "../hooks/useRecriaArea";
 
-type RecriaSection = "listos" | "animales" | "corrales" | "sanidad" | "farmacia";
+type RecriaSection = "alertas" | "listos" | "animales" | "corrales" | "sanidad" | "farmacia";
 
 const ACTION =
   "inline-flex min-h-11 items-center gap-2 rounded-lg border px-4 text-sm font-semibold touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
@@ -39,6 +40,8 @@ export default function RecriaVetPanel({ currentUser, onSwitchUser, areaSelector
 
   const area = useRecriaArea();
   const { refresh } = area;
+  const alerts = useOpenAlerts("RECRIA");
+  const refreshAlerts = alerts.refresh;
   const pens = usePens();
   const refreshPens = pens.refresh;
 
@@ -52,6 +55,7 @@ export default function RecriaVetPanel({ currentUser, onSwitchUser, areaSelector
   });
 
   const navItems: VetNavItem[] = [
+    { id: "alertas", label: "Alertas", icon: AlertTriangle, count: alerts.alerts.length },
     { id: "listos", label: "Listos para ingresar", icon: PackagePlus, count: area.ready.length },
     { id: "animales", label: "Animales", icon: PawPrint, count: area.animals.length },
     { id: "corrales", label: "Corrales", icon: Fence, count: pens.pens.length || undefined },
@@ -69,8 +73,12 @@ export default function RecriaVetPanel({ currentUser, onSwitchUser, areaSelector
     </>
   );
 
+  // Calf opened from an alert's "Ir al animal"; plain navigation clears it.
+  const [focusCalfId, setFocusCalfId] = useState<string | null>(null);
+
   function select(id: string) {
     setMessage(null);
+    setFocusCalfId(null);
     setSection(id as RecriaSection);
   }
 
@@ -93,7 +101,7 @@ export default function RecriaVetPanel({ currentUser, onSwitchUser, areaSelector
         panelTitle="Panel Veterinario"
         userName={currentUser.nombre}
         navItems={navItems}
-        bottomItemIds={["listos", "animales", "sanidad"]}
+        bottomItemIds={["alertas", "listos", "animales", "sanidad"]}
         activeId={section}
         onSelect={select}
         onSwitchUser={onSwitchUser}
@@ -103,7 +111,22 @@ export default function RecriaVetPanel({ currentUser, onSwitchUser, areaSelector
         <div className="mx-auto max-w-5xl">
           <LiveMessage message={message} />
 
-          {section === "listos" ? (
+          {section === "alertas" ? (
+            <AlertInbox
+              alerts={alerts.alerts}
+              loading={alerts.loading}
+              error={alerts.error}
+              performedBy={currentUser.email}
+              onChanged={async (text) => {
+                await refreshAlerts();
+                setMessage(text);
+              }}
+              onGoToAnimal={(alert) => {
+                select("animales");
+                setFocusCalfId(alert.calfId);
+              }}
+            />
+          ) : section === "listos" ? (
             <section aria-labelledby="recria-ready-title">
               <h2 id="recria-ready-title" className="mb-3 font-serif text-xl text-foreground">
                 Listos para ingresar
@@ -143,6 +166,7 @@ export default function RecriaVetPanel({ currentUser, onSwitchUser, areaSelector
             />
           ) : (
             <AnimalsSection
+              initialSelectedId={focusCalfId}
               animals={area.animals}
               loading={area.loading}
               error={area.error}
