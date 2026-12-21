@@ -27,11 +27,8 @@ import com.databovis.gbovi.recria.internal.RecriaDtos.WeighingRequest;
 import com.databovis.gbovi.recria.internal.RecriaDtos.WeighingResponse;
 import com.databovis.gbovi.recria.internal.RecriaExceptions.CalfNotFound;
 import com.databovis.gbovi.recria.internal.RecriaExceptions.InvalidWeighingDateException;
-import com.databovis.gbovi.recria.internal.RecriaExceptions.NotRecriaStaffException;
 import com.databovis.gbovi.recria.internal.RecriaExceptions.RecriaConflictException;
 import com.databovis.gbovi.recria.ExitDestination;
-import com.databovis.gbovi.users.Area;
-import com.databovis.gbovi.users.UsersPort;
 
 /**
  * Recría use cases. State transitions stay in the animals core (reached through
@@ -43,9 +40,13 @@ class RecriaService {
 
 	private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
+	private static final String WEIGH_FORBIDDEN = "Solo el personal de Recría puede registrar pesajes.";
+
 	private final AnimalsPort animals;
 
-	private final UsersPort users;
+	private final RecriaAccess access;
+
+	private final PenService penService;
 
 	private final RecriaStayRepository stays;
 
@@ -55,10 +56,11 @@ class RecriaService {
 
 	private final Clock clock;
 
-	RecriaService(AnimalsPort animals, UsersPort users, RecriaStayRepository stays, WeighingRepository weighings,
+	RecriaService(AnimalsPort animals, RecriaAccess access, PenService penService, RecriaStayRepository stays, WeighingRepository weighings,
 			ApplicationEventPublisher events, Clock clock) {
 		this.animals = animals;
-		this.users = users;
+		this.access = access;
+		this.penService = penService;
 		this.stays = stays;
 		this.weighings = weighings;
 		this.events = events;
@@ -70,9 +72,12 @@ class RecriaService {
 		return animals.list(CalfStatus.EGRESADO_TRANSICION, null);
 	}
 
-	CalfResponse admit(UUID id, String performedBy) {
+	CalfResponse admit(UUID id, UUID penId, String performedBy) {
+		Pen pen = penService.requirePen(penId);
 		CalfResponse calf = animals.admitToRecria(id, performedBy);
-		stays.save(new RecriaStay(id, LocalDateTime.now(clock), performedBy.trim()));
+		LocalDateTime now = LocalDateTime.now(clock);
+		stays.save(new RecriaStay(id, now, performedBy.trim(), pen.getId()));
+		penService.recordFirstMove(id, pen.getId(), performedBy.trim(), now);
 		return calf;
 	}
 
@@ -85,13 +90,19 @@ class RecriaService {
 		Map<UUID, List<Weighing>> byCalf = new HashMap<>();
 		weighings.findByCalfIdInOrderByCalfIdAscWeighedOnAsc(ids)
 				.forEach(w -> byCalf.computeIfAbsent(w.getCalfId(), k -> new ArrayList<>()).add(w));
-		return calves.stream().map(calf -> toRecriaCalf(calf, stayByCalf.get(calf.id()),
+		Map<UUID, Integer> penNumbers = penService.numbersById();
+		return calves.stream().map(calf -> toRecriaCalf(calf, stayByCalf.get(calf.id()), penNumbers,
 				byCalf.getOrDefault(calf.id(), List.of()))).toList();
+	}
+
+	RecriaCalfResponse move(UUID id, UUID penId, String performedBy) {
+		penService.moveCalf(id, penId, performedBy);
+		return inRecria().stream().filter(c -> c.id().equals(id)).findFirst().orElseThrow(() -> new CalfNotFound(id));
 	}
 
 	WeighingResponse weigh(UUID id, WeighingRequest request) {
 		String by = request.performedBy().trim();
-		requireRecriaStaff(by);
+		access.requireStaff(by, WEIGH_FORBIDDEN);
 		CalfSummary calf = animals.findById(id).orElseThrow(() -> new CalfNotFound(id));
 		if (calf.status() != CalfStatus.EN_RECRIA) {
 			throw new RecriaConflictException("Solo un ternero en Recría puede pesarse.");
@@ -141,24 +152,16 @@ class RecriaService {
 		return calf;
 	}
 
-	/**
-	 * R-12. Identity is still the body field until login (feature 007), so this
-	 * is a business rule over the staff directory, not authentication.
-	 */
-	private void requireRecriaStaff(String email) {
-		boolean allowed = users.find(email).map(user -> user.areas().contains(Area.RECRIA)).orElse(false);
-		if (!allowed) {
-			throw new NotRecriaStaffException();
-		}
-	}
-
-	private RecriaCalfResponse toRecriaCalf(CalfSummary calf, RecriaStay stay, List<Weighing> history) {
+	private RecriaCalfResponse toRecriaCalf(CalfSummary calf, RecriaStay stay, Map<UUID, Integer> penNumbers,
+			List<Weighing> history) {
 		Weighing last = history.isEmpty() ? null : history.get(history.size() - 1);
 		Weighing before = history.size() < 2 ? null : history.get(history.size() - 2);
 		LocalDate lastOn = last == null ? null : last.getWeighedOn();
+		UUID penId = stay == null ? null : stay.getPenId();
 		return new RecriaCalfResponse(calf.id(), calf.senasaId(), calf.caravana(), calf.sex(), calf.status(),
 				calf.birthDateTime(), stay == null ? null : stay.getAdmittedAt(),
-				last == null ? null : last.getWeightKg(), lastOn, gainOf(before, last));
+				last == null ? null : last.getWeightKg(), lastOn, gainOf(before, last), penId,
+				penId == null ? null : penNumbers.get(penId));
 	}
 
 	private static BigDecimal gainOf(Weighing previous, Weighing current) {

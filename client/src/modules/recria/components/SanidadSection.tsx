@@ -27,7 +27,7 @@ export default function SanidadSection({ animals, loading, error, responsable, o
   }, [selectedId]);
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
       <div className={selected ? "hidden lg:block" : undefined}>
         <h2 className="mb-3 font-serif text-xl text-foreground">Sanidad</h2>
         {error ? (

@@ -76,7 +76,7 @@ export default function PrePartoVetPanel({
       ) : (
         <VetPharmacyOrders
           defaultArea="PREPARTO"
-          user={{ email: currentUser.email, nombre: currentUser.nombre, rol: "VETERINARIO" }}
+          user={{ email: currentUser.email, nombre: currentUser.nombre, rol: "VETERINARIO", areas: currentUser.areas }}
         />
       )}
     </VetLayout>

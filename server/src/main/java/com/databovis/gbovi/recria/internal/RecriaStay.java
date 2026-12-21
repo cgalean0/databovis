@@ -37,6 +37,9 @@ class RecriaStay {
 	@Column(name = "admitted_by", nullable = false, updatable = false)
 	private String admittedBy;
 
+	@Column(name = "pen_id")
+	private UUID penId;
+
 	@Column(name = "exited_at")
 	private LocalDateTime exitedAt;
 
@@ -51,6 +54,19 @@ class RecriaStay {
 		this.calfId = calfId;
 		this.admittedAt = admittedAt;
 		this.admittedBy = admittedBy;
+	}
+
+	RecriaStay(UUID calfId, LocalDateTime admittedAt, String admittedBy, UUID penId) {
+		this(calfId, admittedAt, admittedBy);
+		this.penId = penId;
+	}
+
+	void moveTo(UUID penId) {
+		this.penId = penId;
+	}
+
+	boolean isOpen() {
+		return exitedAt == null;
 	}
 
 	void close(LocalDateTime at, String by, ExitDestination destination) {

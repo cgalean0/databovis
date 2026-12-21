@@ -15,8 +15,8 @@ import {
 } from "./rules.ts";
 import type { Actor, PharmacyState, ProductInput } from "./types.ts";
 
-const PHARMACIST: Actor = { id: "U-FARM", name: "Laura Farmacia", role: "ENCARGADO_FARMACIA" };
-const VET: Actor = { id: "U-VET", name: "Dr. Vet", role: "VETERINARIO" };
+const PHARMACIST: Actor = { id: "U-FARM", name: "Laura Farmacia", role: "ENCARGADO_FARMACIA", areas: ["FARMACIA"] };
+const VET: Actor = { id: "U-VET", name: "Dr. Vet", role: "VETERINARIO", areas: ["GUACHERA", "PREPARTO", "RECRIA", "TAMBO_1", "TAMBO_2", "FEEDLOT"] };
 
 function ctx(): CommandContext {
   let seq = 0;

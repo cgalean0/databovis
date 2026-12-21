@@ -24,7 +24,11 @@ final class RecriaExceptions {
 	/** R-12: the author is not staff of recría. Maps to 403. */
 	static class NotRecriaStaffException extends RuntimeException {
 		NotRecriaStaffException() {
-			super("Solo el personal de Recría puede registrar pesajes.");
+			this("Solo el personal de Recría puede registrar pesajes.");
+		}
+
+		NotRecriaStaffException(String message) {
+			super(message);
 		}
 	}
 
@@ -32,6 +36,27 @@ final class RecriaExceptions {
 	static class CalfNotFound extends RuntimeException {
 		CalfNotFound(UUID id) {
 			super("No existe un ternero con id " + id + ".");
+		}
+	}
+
+	/** The pen id does not exist. Maps to 404. */
+	static class PenNotFound extends RuntimeException {
+		PenNotFound() {
+			super("No existe el corral.");
+		}
+	}
+
+	/** The diet id does not exist. Maps to 404. */
+	static class DietNotFound extends RuntimeException {
+		DietNotFound() {
+			super("No existe la dieta.");
+		}
+	}
+
+	/** A request that breaks a pen or diet rule. Maps to 400. */
+	static class InvalidPenRequestException extends RuntimeException {
+		InvalidPenRequestException(String message) {
+			super(message);
 		}
 	}
 
@@ -68,7 +93,7 @@ final class RecriaExceptions {
 			return build(HttpStatus.FORBIDDEN, ex, request);
 		}
 
-		@ExceptionHandler(CalfNotFound.class)
+		@ExceptionHandler({ CalfNotFound.class, PenNotFound.class, DietNotFound.class })
 		ResponseEntity<ApiError> notFound(RuntimeException ex, HttpServletRequest request) {
 			return build(HttpStatus.NOT_FOUND, ex, request);
 		}
@@ -78,7 +103,7 @@ final class RecriaExceptions {
 			return build(HttpStatus.CONFLICT, ex, request);
 		}
 
-		@ExceptionHandler(InvalidWeighingDateException.class)
+		@ExceptionHandler({ InvalidWeighingDateException.class, InvalidPenRequestException.class })
 		ResponseEntity<ApiError> badRequest(RuntimeException ex, HttpServletRequest request) {
 			return build(HttpStatus.BAD_REQUEST, ex, request);
 		}

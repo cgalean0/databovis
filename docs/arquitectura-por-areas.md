@@ -162,7 +162,7 @@ flowchart TD
 | `modules/preparto` | `PrePartoOperatorEntry`, `PrePartoVetPanel`, `usePrePartoArea` | **Operario:** alta de terneros, marcar LISTO, registrar muerte. **Vet:** ingresos y detalle de los terneros en preparto. Carga los terneros `EN_PREPARTO`, y también los `EN_GUACHERA` como solo lectura para que el partero vea que su ternero ya fue ingresado. |
 | `modules/guachera` | `GuacheraVetPanel`, `useGuacheraArea` | Panel del vet de guachera: vista general, "Listos para trasladar" (cola de traslado), animales, clínica, historial, leche, exportar y farmacia. Carga los terneros `EN_GUACHERA`. |
 | `modules/admin` | `AdminEntry` | Tablero de administración. Lee los datos de preparto y guachera **a través de sus API públicas** (`usePrePartoArea`, `useGuacheraArea`). |
-| `modules/farmacia` | `FarmaciaDashboard`, `VetPharmacyOrders` | Sin cambios de dominio. `VetPharmacyOrders` recibe `defaultArea`, así que, dentro del panel de cada área, el pedido arranca con esa área elegida. Tambo 1, Tambo 2 y Feedlot siguen disponibles como destinos. |
+| `modules/farmacia` | `FarmaciaDashboard`, `VetPharmacyOrders` | Sin cambios de dominio. `VetPharmacyOrders` recibe `defaultArea`, así que, dentro del panel de cada área, el pedido arranca con esa área elegida. Tambo 1, Tambo 2 y Feedlot siguen disponibles como destinos. **Reemplazado por la feature 021 (sección 12): cada vet pide solo para su área a cargo.** |
 
 ### 5.3 El vet con varias áreas
 
@@ -505,7 +505,7 @@ Cierra la feature: el vet de recría ahora pide medicamentos a la farmacia, tien
 |---|---|
 | `RECRIA` en farmacia | Es un área más de `AREAS` (etiqueta "Recría"). Pedidos, stock por área, consumo y ajuste ya se indexan por área, así que no hubo que tocar reglas. "Stock por área" del encargado la muestra sola. |
 | Sección "Farmacia" del panel | Reusa `VetPharmacyOrders` (API pública del módulo `farmacia`) con `defaultArea="RECRIA"`. |
-| `orderAreasFor(area)` (dominio de `farmacia`) | Decide para qué áreas puede pedir cada panel (R-10): su propia área más Tambo 1, Tambo 2 y Feedlot, que no tienen módulo. Así ningún panel pide en nombre de otra área productiva: el panel de Recría ofrece Recría, Tambo 1, Tambo 2 y Feedlot, y lo mismo vale para Preparto y Guachera. |
+| `orderAreasFor(area)` (dominio de `farmacia`) | Decide para qué áreas puede pedir cada panel (R-10): su propia área más Tambo 1, Tambo 2 y Feedlot, que no tienen módulo. Así ningún panel pide en nombre de otra área productiva: el panel de Recría ofrece Recría, Tambo 1, Tambo 2 y Feedlot, y lo mismo vale para Preparto y Guachera. **Reemplazado por la feature 021 (sección 12).** |
 | Sección "Sanidad" del panel | Lista de animales de recría; al elegir uno, se registra un tratamiento (medicamento, dosis, vía, frecuencia, motivo, observaciones) o se aplica un protocolo, y se ve su historial clínico de recría. |
 
 Datos guardados: `farmacia` no necesita migración, porque el stock por área es una lista de entradas `{area, producto, cantidad}` y una entrada de `RECRIA` aparece recién con la primera recepción. Un test carga datos viejos sin ninguna entrada de recría y completa un pedido hasta el stock.
@@ -591,3 +591,97 @@ Pendientes menores:
 - El vet no tiene acceso a registrar muerte desde el panel de Preparto. Tampoco lo tenía antes.
 - Un pesaje puede tener fecha anterior al ingreso a recría: el server solo exige que no sea futura y que sea posterior al último pesaje. Definir si debe ser posterior al ingreso.
 - Falta definir **qué hace el peón de guachera**. Por eso ve el aviso de "Módulo en preparación".
+
+## 12. Feature 021: cada vet pide solo para sus áreas a cargo
+
+Pedido del usuario: "si un veterinario no está encargado de esa area directamente no pueda realizar el pedido". Esto reemplaza la regla de E6 (`orderAreasFor`), que dejaba pedir también para Tambo 1, Tambo 2 y Feedlot.
+
+| Parte | Qué hace |
+|---|---|
+| `Actor.areas` (dominio de `farmacia`) | El actor de farmacia lleva las áreas a cargo del usuario (las mismas de `usuarios`). |
+| `createOrder` | Además del rol, exige que el área del pedido esté entre las áreas a cargo del vet. Si no, rechaza con "Solo podés pedir medicamentos para las áreas que tenés a cargo.". La regla vive en el dominio, así no depende de que la pantalla esconda la opción. |
+| `VetPharmacyOrders` | Pide solo para el área del panel en el que está. No muestra el selector de área. Si el vet no está a cargo de esa área, muestra el mismo mensaje en lugar del carrito. |
+| Datos de demo | El pedido de ejemplo para Tambo 1 pasa a Guachera, porque ningún vet está a cargo de Tambo 1. |
+
+```mermaid
+flowchart LR
+    V[Vet en el panel de un área] --> Q{¿El área está entre sus áreas a cargo?}
+    Q -- sí --> C[Carrito y pedido para esa área]
+    Q -- no --> X["Solo podés pedir medicamentos para las áreas que tenés a cargo."]
+```
+
+Consecuencia: Tambo 1, Tambo 2 y Feedlot quedan sin pedidos nuevos hasta que tengan un vet a cargo. Los pedidos viejos para esas áreas siguen visibles en farmacia.
+
+Verificación: tests del cliente 89/89 (la regla nueva se escribió RED primero); build OK; en el navegador, 5/5: la vet de recría ve solo "Medicamentos de Recría" y ningún selector, el Dr. Villalba en Preparto ve solo Preparto, sin errores de página.
+
+## 13. Feature 021: corrales, dietas y lectura de comederos en Recría
+
+Pedido del usuario: que la vet de recría sepa qué come cada corral y pueda ajustar la ración según cuánto comieron los animales, puntuando los comederos al recorrerlos. Spec: `spec/features/021-recria-corrales-dietas/spec.md` (con el plano de los 12 corrales).
+
+### 13.1 Modelo
+
+```mermaid
+erDiagram
+    RECRIA_PEN ||--o{ RECRIA_STAY : "aloja"
+    RECRIA_DIET ||--o{ RECRIA_PEN : "dieta actual"
+    RECRIA_PEN ||--o{ RECRIA_PEN_DIET_CHANGE : "historial de ración"
+    RECRIA_PEN ||--o{ RECRIA_FEED_READING : "lecturas 1-5"
+    RECRIA_PEN ||--o{ RECRIA_PEN_MOVE : "destino"
+    RECRIA_PEN {
+        uuid id
+        int number "1 a 12"
+        string name
+        string location "GeoJSON opcional, vista satelital futura"
+        decimal kg_per_animal_per_day "ración vigente"
+    }
+    RECRIA_DIET {
+        uuid id
+        string name
+        decimal kg_per_animal_per_day "valor sugerido"
+    }
+    RECRIA_STAY {
+        uuid calf_id
+        uuid pen_id "null en estadías previas: Sin corral"
+    }
+```
+
+| Parte | Qué hace |
+|---|---|
+| `V7__recria_pens.sql` | Crea corrales, dietas, cambios de ración, lecturas y movimientos, y suma `pen_id` (opcional) a la estadía de recría. Inserta los 12 corrales sin dieta. No toca datos existentes. |
+| `PenService` (server) | Lista los corrales con su dieta, sus animales (estadías abiertas), su ración del día (kg × animales) y su última lectura. Crea dietas, cambia la ración (pide motivo si el corral ya tenía dieta), registra lecturas y mueve animales. Cada cambio queda con quién y cuándo. |
+| `RecriaAccess` (server) | Autoriza con `UsersPort`: dietas, raciones y movimientos solo la vet de Recría; lecturas, el operario y la vet de Recría. Otro usuario recibe 403. |
+| Ingreso a recría | Ahora exige corral ("Elegí el corral del animal.") y registra el primer movimiento. |
+| Sección "Corrales" (cliente) | Grilla de los 12 corrales con dieta, kg/animal/día, animales, ración del día y última lectura. Al elegir uno: sus animales, asignar o cambiar la ración, historial de dieta, registrar lectura e historial de lecturas. El botón "Dietas" crea dietas. |
+| Detalle del animal | Muestra su corral, permite moverlo (solo la vet) y muestra el historial de movimientos. |
+| Vista del operario | Suma "Lectura de comederos": elige el corral y marca del 1 (vacío) al 5 (lleno), con observación opcional. |
+
+### 13.2 La recorrida de comederos
+
+```mermaid
+sequenceDiagram
+    participant O as Operario o vet
+    participant S as Server (recria)
+    participant V as Vet de recría
+    O->>S: POST /pens/{id}/readings (1 = vacío … 5 = lleno)
+    S-->>V: el corral muestra la última lectura
+    V->>V: decide a mano (no hay sugerencia automática)
+    V->>S: PUT /pens/{id}/diet (kg nuevos + motivo)
+    S-->>V: ración del día recalculada + historial
+```
+
+### 13.3 Pensado para la vista satelital
+
+Cada corral guarda `location`, un contorno GeoJSON opcional. La vista satelital queda para una feature posterior: mapa (Leaflet o MapLibre) con imagen satelital, corrales dibujados o importados (KML de Google Earth, o caminando el perímetro con GPS), y detección del corral donde está parado el operario. Hay que resolver el uso sin señal en el campo.
+
+### 13.4 Verificación
+
+| Chequeo | Resultado |
+|---|---|
+| Suite del server | 119/119 (17 nuevos, escritos RED primero; incluyen 403 por rol y área) |
+| Tests del cliente | 108/108 (19 nuevos) |
+| Build y chequeo de tipos estricto | OK |
+| Migraciones en PostgreSQL 16 real | V1 a V7 aplicadas, validación del esquema de Hibernate OK, 12 corrales creados. Cierra también el pendiente de V5 y V6. |
+| Prueba en el navegador | La vet crea una dieta; el ingreso sin corral se rechaza y con Corral 3 queda en el 3; asigna "Recría crecimiento" a 4 kg sin motivo; cambiar a 4,5 sin motivo se rechaza y con "comederos vacíos" queda en el historial; lectura 1 → "Vacío"; mueve el animal al Corral 5 (conteos 0 y 1, historial con 2 movimientos); el operario registra una lectura 3 en el Corral 5 y no ve dietas ni movimientos; mobile sin contenido cortado; sin errores de página. |
+
+Arreglos encontrados al probar: los historiales mostraban el email en lugar del nombre (ahora usan el directorio de `usuarios`), y en mobile el detalle de corral, animal y sanidad quedaba cortado a la derecha porque la grilla no tenía columna definida (`grid-cols-1`, que en Tailwind 4 es `minmax(0,1fr)`).
+

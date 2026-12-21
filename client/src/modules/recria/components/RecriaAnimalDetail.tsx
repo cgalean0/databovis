@@ -1,9 +1,13 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { ArrowLeft } from "lucide-react";
 import { formatAnimalId } from "../../../utils/ids";
+import { penLabel } from "../domain/pens.ts";
 import { dailyGainLabel, daysInRecria, formatIsoDate, weightLabel } from "../domain/rules.ts";
-import type { RecriaCalf } from "../domain/types.ts";
+import type { Pen, RecriaCalf } from "../domain/types.ts";
+import { usePenMoves } from "../hooks/useHistory";
 import { useWeighings } from "../hooks/useWeighings";
+import MovePenForm from "./MovePenForm";
+import PenMoveHistory from "./PenMoveHistory";
 import WeighingForm from "./WeighingForm";
 import WeighingHistory from "./WeighingHistory";
 
@@ -13,6 +17,10 @@ interface RecriaAnimalDetailProps {
   /** Refreshes the area list after a weighing so "último peso" and gain update. */
   onWeighed: (message: string) => void | Promise<void>;
   onBack: () => void;
+  /** Vet-only: pens to move the animal to; without them there is no move form. */
+  pens?: Pen[];
+  /** Refreshes the area after a pen move. */
+  onMoved?: (message: string) => void | Promise<void>;
   /** Vet-only actions (death, exit). */
   actions?: ReactNode;
 }
@@ -23,9 +31,12 @@ export default function RecriaAnimalDetail({
   performedBy,
   onWeighed,
   onBack,
+  pens,
+  onMoved,
   actions,
 }: RecriaAnimalDetailProps) {
   const { weighings, loading, error, reload } = useWeighings(calf.id);
+  const moves = usePenMoves(calf.id);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const days = daysInRecria(calf.admittedAt, new Date());
 
@@ -60,6 +71,7 @@ export default function RecriaAnimalDetail({
         </h2>
         <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-4">
           <Fact label="SENASA" value={formatAnimalId(calf.senasaId)} />
+          <Fact label="Corral" value={penLabel(calf.penNumber)} />
           <Fact label="Días en recría" value={days == null ? "—" : String(days)} />
           <Fact label="Último peso" value={weightLabel(calf.lastWeightKg)} />
           <Fact label="Ganancia diaria" value={dailyGainLabel(calf.dailyGainKg)} />
@@ -80,6 +92,26 @@ export default function RecriaAnimalDetail({
       <div>
         <h3 className="mb-2 font-semibold text-foreground">Historial de pesajes</h3>
         <WeighingHistory weighings={weighings} loading={loading} error={error} />
+      </div>
+
+      {pens && onMoved ? (
+        <div className="rounded-xl border border-border bg-card p-4">
+          <h3 className="mb-3 font-semibold text-foreground">Mover de corral</h3>
+          <MovePenForm
+            key={calf.penId ?? "none"}
+            calf={calf}
+            pens={pens}
+            performedBy={performedBy}
+            onMoved={async (message) => {
+              await Promise.all([moves.reload(), onMoved(message)]);
+            }}
+          />
+        </div>
+      ) : null}
+
+      <div>
+        <h3 className="mb-2 font-semibold text-foreground">Historial de corrales</h3>
+        <PenMoveHistory moves={moves.rows} loading={moves.loading} error={moves.error} />
       </div>
 
       {actions ? <div className="flex flex-wrap gap-2 border-t border-border pt-4">{actions}</div> : null}

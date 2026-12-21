@@ -42,7 +42,7 @@ Decisiones del usuario (2026-12-20):
 - Personal: "Uno por área, vet puede varias".
 - Identidad: "Usuarios en back, sin login".
 - Farmacia en el server: "Para despues, tenerlo en cuenta cuando implementemos cada módulo del back".
-- Áreas que piden a farmacia: "Las 3 + Tambo/Feedlot".
+- Áreas que piden a farmacia: "Las 3 + Tambo/Feedlot". **Reemplazado por la feature 021 (S5): cada vet pide solo para sus áreas a cargo.**
 
 ## Alcance
 

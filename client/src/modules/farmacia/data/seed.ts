@@ -19,11 +19,13 @@ export const SEED_PHARMACIST: Actor = {
   id: "farmacia@campo.com",
   name: "Laura Benítez",
   role: "ENCARGADO_FARMACIA",
+  areas: ["FARMACIA"],
 };
 export const SEED_VET: Actor = {
   id: "veterinario@campo.com",
   name: "Dr. Marcos Villalba",
   role: "VETERINARIO",
+  areas: ["PREPARTO", "GUACHERA"],
 };
 
 type SeedProduct = ProductInput & { initialStock: number };
@@ -98,7 +100,7 @@ export function seedPharmacyState(): PharmacyState {
   state = createOrder(
     state,
     {
-      area: "TAMBO_1",
+      area: "GUACHERA",
       items: [
         { productId: byName("Oxitocina"), quantity: 4 },
         { productId: byName("Meloxicam 2%"), quantity: 1 },

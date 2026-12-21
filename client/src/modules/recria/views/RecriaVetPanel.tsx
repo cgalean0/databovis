@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { Cross, LogOut, PackagePlus, PawPrint, Pill, Stethoscope } from "lucide-react";
+import { Cross, Fence, LogOut, PackagePlus, PawPrint, Pill, Stethoscope } from "lucide-react";
 import VetLayout, { type VetNavItem } from "../../../app/components/VetLayout";
 import DeathFormModal from "../../../app/components/DeathFormModal";
 import { useDeathRegistration } from "../../../hooks/useDeathRegistration";
@@ -11,12 +11,14 @@ import AdmitDialog from "../components/AdmitDialog";
 import AnimalsSection from "../components/AnimalsSection";
 import LiveMessage from "../components/LiveMessage";
 import ReadyToAdmitList from "../components/ReadyToAdmitList";
+import PensSection from "../components/PensSection";
 import SanidadSection from "../components/SanidadSection";
 import RecriaExitDialog from "../components/RecriaExitDialog";
 import type { ReadyCalf, RecriaCalf } from "../domain/types.ts";
+import { usePens } from "../hooks/usePens";
 import { useRecriaArea } from "../hooks/useRecriaArea";
 
-type RecriaSection = "listos" | "animales" | "sanidad" | "farmacia";
+type RecriaSection = "listos" | "animales" | "corrales" | "sanidad" | "farmacia";
 
 const ACTION =
   "inline-flex min-h-11 items-center gap-2 rounded-lg border px-4 text-sm font-semibold touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
@@ -37,12 +39,14 @@ export default function RecriaVetPanel({ currentUser, onSwitchUser, areaSelector
 
   const area = useRecriaArea();
   const { refresh } = area;
+  const pens = usePens();
+  const refreshPens = pens.refresh;
 
   const death = useDeathRegistration<RecriaCalf>({
     performedBy: currentUser.email,
     register: registerRecriaDeath,
     onRegistered: async () => {
-      await refresh();
+      await Promise.all([refresh(), refreshPens()]);
       setMessage("Baja registrada.");
     },
   });
@@ -50,6 +54,7 @@ export default function RecriaVetPanel({ currentUser, onSwitchUser, areaSelector
   const navItems: VetNavItem[] = [
     { id: "listos", label: "Listos para ingresar", icon: PackagePlus, count: area.ready.length },
     { id: "animales", label: "Animales", icon: PawPrint, count: area.animals.length },
+    { id: "corrales", label: "Corrales", icon: Fence, count: pens.pens.length || undefined },
     { id: "sanidad", label: "Sanidad", icon: Stethoscope },
     { id: "farmacia", label: "Farmacia", icon: Pill },
   ];
@@ -70,13 +75,13 @@ export default function RecriaVetPanel({ currentUser, onSwitchUser, areaSelector
   }
 
   async function handleAdmitted(calf: ReadyCalf) {
-    await refresh();
+    await Promise.all([refresh(), refreshPens()]);
     setAdmitting(null);
     setMessage(`${calf.caravana || formatAnimalId(calf.senasaId)} ingresó a Recría.`);
   }
 
   async function handleExited(calf: RecriaCalf, destinationLabel: string) {
-    await refresh();
+    await Promise.all([refresh(), refreshPens()]);
     setExiting(null);
     setMessage(`${calf.caravana || formatAnimalId(calf.senasaId)} egresó a ${destinationLabel}.`);
   }
@@ -110,6 +115,19 @@ export default function RecriaVetPanel({ currentUser, onSwitchUser, areaSelector
               ) : null}
               <ReadyToAdmitList ready={area.ready} loading={area.loading} onAdmit={setAdmitting} />
             </section>
+          ) : section === "corrales" ? (
+            <PensSection
+              pens={pens.pens}
+              diets={pens.diets}
+              animals={area.animals}
+              loading={pens.loading}
+              error={pens.error}
+              performedBy={currentUser.email}
+              onChanged={async (text) => {
+                await refreshPens();
+                setMessage(text);
+              }}
+            />
           ) : section === "sanidad" ? (
             <SanidadSection
               animals={area.animals}
@@ -121,7 +139,7 @@ export default function RecriaVetPanel({ currentUser, onSwitchUser, areaSelector
           ) : section === "farmacia" ? (
             <VetPharmacyOrders
               defaultArea="RECRIA"
-              user={{ email: currentUser.email, nombre: currentUser.nombre, rol: "VETERINARIO" }}
+              user={{ email: currentUser.email, nombre: currentUser.nombre, rol: "VETERINARIO", areas: currentUser.areas }}
             />
           ) : (
             <AnimalsSection
@@ -131,6 +149,11 @@ export default function RecriaVetPanel({ currentUser, onSwitchUser, areaSelector
               performedBy={currentUser.email}
               onWeighed={async (text) => {
                 await refresh();
+                setMessage(text);
+              }}
+              pens={pens.pens}
+              onMoved={async (text) => {
+                await Promise.all([refresh(), refreshPens()]);
                 setMessage(text);
               }}
               renderActions={(calf) => (
@@ -161,6 +184,7 @@ export default function RecriaVetPanel({ currentUser, onSwitchUser, areaSelector
       {admitting ? (
         <AdmitDialog
           calf={admitting}
+          pens={pens.pens}
           performedBy={currentUser.email}
           onAdmitted={handleAdmitted}
           onCancel={() => setAdmitting(null)}

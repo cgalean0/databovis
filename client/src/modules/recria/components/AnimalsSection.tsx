@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import type { RecriaCalf } from "../domain/types.ts";
+import type { Pen, RecriaCalf } from "../domain/types.ts";
 import RecriaAnimalDetail from "./RecriaAnimalDetail";
 import RecriaAnimalList from "./RecriaAnimalList";
 
@@ -9,6 +9,9 @@ interface AnimalsSectionProps {
   error: string | null;
   performedBy: string;
   onWeighed: (message: string) => void | Promise<void>;
+  /** Vet-only: pens and refresh callback enable moving the selected calf. */
+  pens?: Pen[];
+  onMoved?: (message: string) => void | Promise<void>;
   /** Vet-only actions for the selected calf (death, exit). */
   renderActions?: (calf: RecriaCalf) => ReactNode;
 }
@@ -20,6 +23,8 @@ export default function AnimalsSection({
   error,
   performedBy,
   onWeighed,
+  pens,
+  onMoved,
   renderActions,
 }: AnimalsSectionProps) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -27,7 +32,7 @@ export default function AnimalsSection({
   const selected = animals.find((c) => c.id === selectedId) ?? null;
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
       <div className={selected ? "hidden lg:block" : undefined}>
         <h2 className="mb-3 font-serif text-xl text-foreground">Animales</h2>
         {error ? (
@@ -45,6 +50,8 @@ export default function AnimalsSection({
             performedBy={performedBy}
             onWeighed={onWeighed}
             onBack={() => setSelectedId(null)}
+            pens={pens}
+            onMoved={onMoved}
             actions={renderActions?.(selected)}
           />
         ) : (
