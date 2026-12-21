@@ -96,6 +96,7 @@ public record CalfResponse(
 
 		List<CalfEventResponse> events,
 
-		List<TreatmentResponse> treatments) {
+		List<TreatmentResponse> treatments,
+
 		List<BirthTreatmentResponse> birthTreatments) {
 }
