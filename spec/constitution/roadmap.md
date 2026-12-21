@@ -72,7 +72,7 @@ Con 025 y 026 hechas, la 008 se cierra: su cálculo (`client/src/utils/productio
 |---|---|
 | Persistencia del dominio (ex 010) | Incremental: PostgreSQL + Flyway V1–V13 en 001, 020, 021, 022 y 024 |
 | Historial clínico, tratamientos y agenda (ex 011, 012) | Parcial en 009 y 024 (tratamientos con calendario de dosis en el servidor) |
-| Ración láctea (ex 013) | Parcial en 024 (pedido de leche por toma, atrasos por ternero) |
+| Ración láctea (ex 013) | Parcial en 024 (pedido de leche por toma, atrasos por ternero). Falta el historial de los atrasos: deuda [DT-01 de la 026](../features/026-admin-costo-vaquillona/spec.md#deuda-pendiente) |
 | Parámetros diarios (ex 014) | Parcial en 024 (temperatura y Brix de la leche) |
 | Integración de inventario (ex 015) | 027. El descuento automático desde tratamientos sigue fuera de alcance |
 | Reportes y KPIs (ex 016) | Parcial en 007; costos en 025 y 026 |

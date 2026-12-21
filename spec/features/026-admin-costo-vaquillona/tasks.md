@@ -5,14 +5,14 @@
 ## 0. Decisiones
 
 - [ ] T01. Preguntar al cliente P-01: peso o edad de salida de Recría a servicio.
-- [ ] T02. Responder P-02, P-03, P-04 y P-05.
+- [ ] T02. Responder P-02, P-03, P-04 y P-05. P-03 resuelta el 21/12/2026: tabla estándar; deuda DT-01.
 - [ ] T03. 025 en `especificada` como mínimo (rubros confirmados).
 - [ ] T04. Aprobar spec y plan con el otro desarrollador. Pasar el estado a `especificada`.
 
 ## 1. Dominio
 
 - [ ] T05. Escribir las pruebas antes del código (deben fallar): timeline, consumo diario, costo por animal, promedio de vaquillona, simulador.
-- [ ] T06. Implementar `timeline.ts` y `dailyConsumption.ts`.
+- [x] T06. Implementar `timeline.ts` y el consumo diario. El consumo quedó en `milk.ts` (leche por semana) y `feeding.ts` (dieta de cada momento en Recría, AC-04). Evidencia: 11 pruebas en `costoAnimal/domain` (`timeline`, `milk`, `feeding`).
 - [ ] T07. Implementar `animalCost.ts` usando `priceAt` y `toTodayPesos` de 025.
 - [ ] T08. Implementar `heiferAverage.ts` y `simulator.ts`.
   - Hecho cuando: AC-02 a AC-07 pasan en pruebas.

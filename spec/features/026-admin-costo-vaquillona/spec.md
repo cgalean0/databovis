@@ -56,7 +56,7 @@ No incluye:
   - Recría: del ingreso a Recría a su egreso, muerte o hoy.
   - Se corta en la muerte, en el egreso o en el día de hoy si sigue activo.
 - **D-02 Consumo diario por rubro** (los rubros los define 025):
-  - Leche: litros por día de la tabla de consumo según sexo y semana en Guachera (`consumption.ts`; los machos se alimentan en grupos de 12, así que se divide por 12; en el recibidor, 2 L por toma y 2 tomas). No se usan los atrasos por ternero (P-03).
+  - Leche: litros por día de la tabla de consumo según sexo y semana en Guachera (`consumption.ts`; los machos se alimentan en grupos de 12, así que se divide por 12; en el recibidor, 2 L por toma y 2 tomas). No se usan los atrasos por ternero (P-03, resuelta: ver deuda DT-01).
   - Sanidad: cada dosis **dada** del animal valorada con `doseCost` de 025 (precio del medicamento cruzado con la dosis; respaldo por promedio marcado como estimado).
   - Dieta de Recría: kg por animal y día de la dieta del corral donde estaba ese día × precio por kg de esa dieta (o el genérico). Se reconstruye con los movimientos de corral y los cambios de dieta (021).
   - No se suman iniciador ni inseminación (decisión del usuario, 21/12/2026).
@@ -114,9 +114,17 @@ No aplica.
 
 1. **P-01 (cliente) Salida de Recría.** ¿Con qué peso (o edad) una hembra está lista para la primera inseminación? Hasta tener la respuesta, el simulador pide los días de Recría a mano y no hay alerta de "lista para servicio".
 2. **P-02** ¿Alcanza con tomar el egreso de Recría a `SERVICIO` como primera inseminación (D-03), o hace falta registrar la inseminación con su fecha? Registrarla sería otra feature con cambio en el servidor.
-3. **P-03** ¿La leche se calcula con la tabla estándar o teniendo en cuenta los atrasos de alimentación que carga el vet (024)? Propuesta: la tabla estándar, porque los atrasos no tienen historial de fechas.
+3. ~~**P-03**~~ **Resuelta (21/12/2026, decisión del usuario):** la leche se calcula con la tabla estándar. Los atrasos de alimentación que carga el veterinario (024) quedan afuera por ahora. Ver la deuda DT-01.
 4. **P-04** ¿Se muestra también un costo por vaquillona que reparta las pérdidas, como dato aparte? Hoy D-04 lo deja afuera, a pedido tuyo.
 5. **P-05** El destino del egreso de Recría no viaja como dato propio: solo aparece en el texto de la nota del evento. Leerlo del texto se rompe si cambia la etiqueta. Propuesta: agregar el destino como campo del evento o de la respuesta del ternero, en un PR chico del servidor sin migración nueva si cabe en la columna existente. ¿Se acepta ese cambio en el servidor dentro de esta feature?
+
+## Deuda pendiente
+
+- **DT-01 Historial de los atrasos de alimentación** (anotada el 21/12/2026, a pedido del usuario).
+  - **Hoy:** el servidor guarda un solo atraso por ternero, el último (`guachera_feeding_delay`: semanas, quién y cuándo). Si el veterinario lo cambia (por ejemplo, 1 semana, después 3, después sin atraso), se pierden los valores anteriores y desde cuándo rigió cada uno.
+  - **Impacto en el costo:** la leche se calcula con la tabla estándar, sin atrasos. Según la semana en que se pone, un atraso suma o resta leche. Ejemplo: una hembra con 2 semanas de atraso desde el día 22 toma 322 L en lugar de 308 L (+14 L, unos $7.832 a $559,41 el litro).
+  - **Qué hace falta:** guardar cada cambio de atraso como un registro con fecha, sin pisar el anterior. Es una migración nueva de Flyway y un PR del servidor. Después, el costo de la leche usa, para cada día, el atraso vigente ese día.
+  - **Límite:** solo corrige los atrasos que se carguen después del cambio. Los anteriores siguen sin historial.
 
 ## Referencias
 
