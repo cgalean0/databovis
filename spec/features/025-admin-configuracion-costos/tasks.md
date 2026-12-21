@@ -35,7 +35,7 @@
 
 ## 4. Frontend
 
-- [ ] T14. `useCostSettings` con el usuario actual como actor.
+- [x] T14. `useCostSettings` con el usuario actual como actor, raíz de composición `repository.ts` y `views/presenters.ts` (formato e historial, 6 pruebas).
 - [ ] T15. `CostSettingsView` con las pestañas Leche, Medicamentos, Dietas, Inflación e Historial.
 - [ ] T16. Entrada "Configuración de costos" en el menú, solo con rol `ADMIN`.
 - [ ] T17. Exportar `listDiets` desde `modules/recria/index.ts` y lo que usa 026 desde `modules/admin/index.ts`.
