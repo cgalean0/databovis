@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 import {
   balanceToCsv,
   closeBalance,
+  countsToSave,
   discardBalance,
   openBalance,
   openBalanceOf,
@@ -86,6 +87,35 @@ describe("balance", () => {
     assert.throws(() => openBalance(opened, PHARMACIST, ctx()), {
       message: "Ya hay un balance abierto (BAL-0001). Cerralo o descartalo antes de iniciar otro.",
     });
+  });
+
+  it("two tabs on one balance keep both counts (finding 019-01)", () => {
+    const { state, flor, flun } = setup();
+    const { state: opened, value: balance } = openBalance(state, PHARMACIST, ctx());
+    // Both tabs opened the sheet with every line empty.
+    const baseline = { [flor.id]: null, [flun.id]: null };
+    // Tab A saves 7 for the first product.
+    const afterA = saveBalanceCounts(
+      opened, balance.id, countsToSave(balance.lines, { [flor.id]: "7", [flun.id]: "" }, baseline), PHARMACIST, ctx(),
+    ).state;
+    // Tab B changes only the second product: its stale empty first line must not travel.
+    const fromB = countsToSave(balance.lines, { [flor.id]: "", [flun.id]: "3" }, baseline);
+    assert.deepEqual(fromB, [{ productId: flun.id, counted: 3, previous: null }]);
+    const afterB = saveBalanceCounts(afterA, balance.id, fromB, PHARMACIST, ctx()).state;
+    assert.deepEqual(openBalanceOf(afterB)!.lines.map((l) => l.counted), [7, 3]);
+  });
+
+  it("reports the conflict instead of overwriting a count another tab saved (finding 019-01)", () => {
+    const { state, flor } = setup();
+    const { state: opened, value: balance } = openBalance(state, PHARMACIST, ctx());
+    const afterA = saveBalanceCounts(opened, balance.id, [{ productId: flor.id, counted: 7, previous: null }], PHARMACIST, ctx()).state;
+    assert.throws(
+      () => saveBalanceCounts(afterA, balance.id, [{ productId: flor.id, counted: 5, previous: null }], PHARMACIST, ctx()),
+      {
+        message: "Otra pestaña guardó 7 para Florfenicol 30% mientras contabas. Revisá el conteo y, si querés dejar el tuyo, guardá de nuevo.",
+      },
+    );
+    assert.deepEqual(openBalanceOf(afterA)!.lines.map((l) => l.counted)[0], 7);
   });
 
   it("saves partial counts and validates them", () => {

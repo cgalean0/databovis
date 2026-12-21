@@ -14,6 +14,7 @@ import {
   type Actor,
   type Balance,
   type BalanceCountInput,
+  type BalanceLine,
   type BalanceLineSummary,
   type PharmacyState,
   type StockMovement,
@@ -67,6 +68,27 @@ export function openBalance(state: PharmacyState, actor: Actor, ctx: CommandCont
 }
 
 /** Saves (partial) counts; `counted: null` clears a line. */
+/**
+ * What a count sheet sends when saving (finding 019-01): only the lines this tab
+ * changed since it loaded (`baseline`), each with the value it started from, so
+ * a stale line never overwrites what another tab saved.
+ */
+export function countsToSave(
+  lines: readonly BalanceLine[],
+  draft: Readonly<Record<string, string>>,
+  baseline: Readonly<Record<string, number | null>>,
+): BalanceCountInput[] {
+  const result: BalanceCountInput[] = [];
+  for (const line of lines) {
+    const text = (draft[line.productId] ?? "").trim();
+    // Same rule as the sheet's input: whole numbers only; anything else is rejected by the save.
+    const counted = text === "" ? null : /^-?\d+$/.test(text) ? Number(text) : Number.NaN;
+    const previous = baseline[line.productId] ?? null;
+    if (counted !== previous) result.push({ productId: line.productId, counted, previous });
+  }
+  return result;
+}
+
 export function saveBalanceCounts(
   state: PharmacyState,
   balanceId: string,
@@ -77,9 +99,16 @@ export function saveBalanceCounts(
   requireRole(actor, "ENCARGADO_FARMACIA");
   const balance = requireOpen(state, balanceId);
   const byProduct = new Map<string, number | null>();
-  for (const { productId, counted } of counts) {
-    if (!balance.lines.some((l) => l.productId === productId)) {
+  for (const { productId, counted, previous } of counts) {
+    const line = balance.lines.find((l) => l.productId === productId);
+    if (!line) {
       throw new PharmacyError("El producto no forma parte de este balance.");
+    }
+    if (previous !== undefined && line.counted !== previous && line.counted !== counted) {
+      throw new PharmacyError(
+        `Otra pestaña guardó ${line.counted ?? "vacío"} para ${line.name} mientras contabas. Revisá el conteo y, si querés dejar el tuyo, guardá de nuevo.`,
+        `count.${productId}`,
+      );
     }
     if (counted !== null && !isCount(counted)) {
       throw new PharmacyError("El conteo debe ser un número entero mayor o igual a 0.", `count.${productId}`);
