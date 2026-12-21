@@ -28,7 +28,7 @@
 
 - [ ] T13. `useAnimalCosts` y `AnimalCostsView` (tarjeta de vaquillona y tabla por animal).
 - [ ] T14. `CostSimulatorView`.
-- [ ] T15. Entrada "Costos por animal" en el menú de Administración.
+- [ ] T15. Pestaña "Por animal" dentro de la sección Costos de Administración (la sección existe desde T23 de la 025).
 - [ ] T16. La tarjeta de la 008 lee los precios de 025.
 
 ## 4. Verificación

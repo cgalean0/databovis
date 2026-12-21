@@ -40,26 +40,11 @@ export default function AdminEntry({ currentUser, view, setView, onSwitchUser }:
       setAdminArea={nav.setAdminArea}
       adminChartPeriod={nav.adminChartPeriod}
       setAdminChartPeriod={nav.setAdminChartPeriod}
-      adminGuacheraExport={nav.adminGuacheraExport}
-      setAdminGuacheraExport={nav.setAdminGuacheraExport}
       serverTerneros={allTerneros}
-      ingresados={guachera.ingresados}
-      egresados={guachera.egresados}
       jaulasOcupadas={guachera.jaulasOcupadas}
       jaulasCapacidad={guachera.jaulasCapacidad}
-      setJaulasCapacidad={guachera.setJaulasCapacidad}
       corralesOcupados={guachera.corralesOcupados}
       corralesCapacidad={guachera.corralesCapacidad}
-      setCorralesCapacidad={guachera.setCorralesCapacidad}
-      corralesTernerosPorGrupo={guachera.corralesTernerosPorGrupo}
-      setCorralesTernerosPorGrupo={guachera.setCorralesTernerosPorGrupo}
-      exportarDeslechado={guachera.exportarDeslechado}
-      exportarTodosDeslechados={guachera.exportarTodosDeslechados}
-      handleImport={guachera.handleImport}
-      importedData={guachera.importedData}
-      setImportedData={guachera.setImportedData}
-      importError={guachera.importError}
-      setImportError={guachera.setImportError}
     />
   );
 }

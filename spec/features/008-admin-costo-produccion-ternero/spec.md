@@ -8,7 +8,7 @@
 | Requisitos | soporte a RF-10/RF-12 (insumos/stock) cuando exista; RNF-01 |
 | Rama sugerida | `feature/008-admin-costo-produccion-ternero` |
 
-> **Ampliada por 025 y 026 (21/12/2026).** D-001 ("sin carga por usuario") queda reemplazada: el administrador edita los precios en la [configuración de costos (025)](../025-admin-configuracion-costos/spec.md) y las constantes de `costReferences.ts` pasan a ser sus valores iniciales. El costo por animal y el de la vaquillona los calcula la [026](../026-admin-costo-vaquillona/spec.md). Esta feature se cierra cuando ambas estén hechas.
+> **Ampliada por 025 y 026 (21/12/2026).** D-001 ("sin carga por usuario") queda reemplazada: el administrador edita los precios en la [configuración de costos (025)](../025-admin-configuracion-costos/spec.md) y las constantes de `costReferences.ts` pasan a ser sus valores iniciales. El costo por animal y el de la vaquillona los calcula la [026](../026-admin-costo-vaquillona/spec.md). Esta feature se cierra cuando ambas estén hechas. Desde el 21/12/2026 la tarjeta de costo de producción está en Administración → **Costos** → "Costo de producción", no en el Dashboard General (T23 de la 025).
 
 ## Contexto
 

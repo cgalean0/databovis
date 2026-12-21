@@ -175,9 +175,7 @@ export default function CostSettingsView({ currentUser }: { currentUser: Pick<Us
   }
 
   return (
-    <div className="max-w-5xl mx-auto space-y-5">
-      {/* The admin header is hidden on phones, so the screen names itself there. */}
-      <h1 className="font-serif text-xl text-foreground md:hidden">Configuración de costos</h1>
+    <div className="space-y-5">
       <p className="text-sm text-muted-foreground text-pretty">
         Precios generales que se aplican a cada ternero según los días que estuvo y las dosis que recibió. Cada cambio pide un motivo y queda en el historial.
       </p>
@@ -187,7 +185,7 @@ export default function CostSettingsView({ currentUser }: { currentUser: Pick<Us
       )}
       <p role="status" aria-live="polite" className="sr-only">{announcement}</p>
 
-      <div role="group" aria-label="Sección de costos" className="flex flex-wrap gap-1 rounded-xl bg-muted p-1 sm:inline-flex">
+      <div role="group" aria-label="Precios" className="flex flex-wrap gap-1 rounded-xl bg-muted p-1 sm:inline-flex">
         {TABS.map((t) => (
           <button
             key={t.id}
