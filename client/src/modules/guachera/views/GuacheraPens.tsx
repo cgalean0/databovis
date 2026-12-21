@@ -5,6 +5,7 @@ import { Pagination, usePagination } from "../../../components/ui/Pagination";
 import { applyGroupEvent, assignCalfToPen, createGuacheraPen, describePenError } from "../adapters/pensApi.ts";
 import {
   GROUP_EVENT_LABEL,
+  splitWeaned,
   validateGroupEvent,
   weanedCalfIds,
   type GroupEvent,
@@ -356,6 +357,12 @@ function PenDetail({ pen, pens, groupEvents, calves, performedBy, message, onBac
       {members.length > 0 ? (
         <GroupEventForm
           calfIds={pickedIds}
+          weaned={weaned}
+          labelOf={(id) => {
+            const calf = members.find((c) => c.id === id);
+            return calf ? calfLabel(calf) : id;
+          }}
+          onCancel={() => setPicked(new Set())}
           performedBy={performedBy}
           onApplied={async (text) => {
             setPicked(new Set());
@@ -549,7 +556,7 @@ function MemberRow({
   );
 }
 
-const EVENT_TYPES: GroupEventType[] = ["VACUNAR", "DESLECHAR", "EGRESAR"];
+const EVENT_TYPES: GroupEventType[] = ["TRATAMIENTO", "DESLECHAR", "EGRESAR"];
 
 function todayInput(): string {
   const d = new Date();
@@ -557,22 +564,30 @@ function todayInput(): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
-/** S4: one event for the selected animals, same date (and vaccine) for all of them. */
+/** S4: one event for the selected animals, same date (and treatment) for all of them. */
 function GroupEventForm({
   calfIds,
+  weaned,
+  labelOf,
+  onCancel,
   performedBy,
   onApplied,
 }: {
   calfIds: string[];
+  weaned: ReadonlySet<string>;
+  labelOf: (id: string) => string;
+  onCancel: () => void;
   performedBy: string;
   onApplied: (message: string) => Promise<void>;
 }) {
   const uid = useId();
-  const [type, setType] = useState<GroupEventType>("VACUNAR");
-  const [vaccine, setVaccine] = useState("");
+  const [type, setType] = useState<GroupEventType>("TRATAMIENTO");
+  const [treatment, setTreatment] = useState("");
   const [date, setDate] = useState(todayInput());
   const [error, setError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
+  // S6: weaning a selection that includes calves already weaned asks the vet first.
+  const [weanChoice, setWeanChoice] = useState<{ already: string[]; rest: string[] } | null>(null);
   const [saving, setSaving] = useState(false);
   const count = calfIds.length;
   const noun = count === 1 ? "animal" : "animales";
@@ -580,9 +595,22 @@ function GroupEventForm({
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (saving) return;
-    const invalid = validateGroupEvent(type, calfIds, vaccine);
+    const invalid = validateGroupEvent(type, calfIds, treatment);
     setError(invalid);
     if (invalid) return;
+    if (type === "DESLECHAR") {
+      const split = splitWeaned(calfIds, weaned);
+      if (split.already.length > 0) {
+        setWeanChoice(split);
+        return;
+      }
+    }
+    await send(calfIds);
+  }
+
+  async function send(ids: string[]) {
+    const n = ids.length;
+    const word = n === 1 ? "animal" : "animales";
     // Exiting cannot be undone: ask once more.
     if (type === "EGRESAR" && !confirming) {
       setConfirming(true);
@@ -593,20 +621,21 @@ function GroupEventForm({
       const today = todayInput();
       await applyGroupEvent({
         type,
-        calfIds,
-        vaccine: type === "VACUNAR" ? vaccine.trim() : undefined,
+        calfIds: ids,
+        treatment: type === "TRATAMIENTO" ? treatment.trim() : undefined,
         // Today means now; an earlier day is recorded at 08:00 for the whole group.
         appliedAt: date && date !== today ? `${date}T08:00:00` : undefined,
         performedBy,
       });
       const done =
-        type === "VACUNAR"
-          ? `Vacuna "${vaccine.trim()}" registrada en ${count} ${noun}.`
+        type === "TRATAMIENTO"
+          ? `"${treatment.trim()}" registrado en ${n} ${word}.`
           : type === "DESLECHAR"
-            ? `${count} ${count === 1 ? "animal deslechado" : "animales deslechados"}.`
-            : `${count} ${count === 1 ? "animal egresado" : "animales egresados"} de Guachera.`;
-      setVaccine("");
+            ? `${n} ${n === 1 ? "animal deslechado" : "animales deslechados"}.`
+            : `${n} ${n === 1 ? "animal egresado" : "animales egresados"} de Guachera.`;
+      setTreatment("");
       setConfirming(false);
+      setWeanChoice(null);
       await onApplied(done);
     } catch (e) {
       setError(describePenError(e));
@@ -638,6 +667,7 @@ function GroupEventForm({
               onChange={() => {
                 setType(t);
                 setConfirming(false);
+                setWeanChoice(null);
                 setError(null);
               }}
             />
@@ -646,16 +676,16 @@ function GroupEventForm({
         ))}
       </fieldset>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        {type === "VACUNAR" ? (
+        {type === "TRATAMIENTO" ? (
           <label className="block">
-            <span className={LABEL}>Vacuna</span>
+            <span className={LABEL}>Qué se aplicó</span>
             <input
-              name="vaccine"
-              value={vaccine}
-              onChange={(e) => setVaccine(e.target.value)}
+              name="treatment"
+              value={treatment}
+              onChange={(e) => setTreatment(e.target.value)}
               maxLength={120}
               autoComplete="off"
-              placeholder="Ej.: Rotavirus…"
+              placeholder="Ej.: Desparasitación, Vacuna Rotavirus…"
               className={FIELD}
             />
           </label>
@@ -673,6 +703,38 @@ function GroupEventForm({
         </label>
       </div>
       {error ? <p role="alert" className={ALERT}>{error}</p> : null}
+      {weanChoice ? (
+        <div role="alert" className="space-y-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+          <p>
+            {weanChoice.already.length === 1
+              ? `${labelOf(weanChoice.already[0])} ya está deslechado.`
+              : `${weanChoice.already.map(labelOf).join(", ")} ya están deslechados.`}{" "}
+            ¿Es un error?
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setWeanChoice(null);
+                onCancel();
+              }}
+              className="inline-flex min-h-11 items-center rounded-lg border border-amber-300 bg-white px-3 font-semibold touch-manipulation"
+            >
+              Cancelar el deslechado del grupo
+            </button>
+            {weanChoice.rest.length > 0 ? (
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => void send(weanChoice.rest)}
+                className={PRIMARY}
+              >
+                {`Deslechar solo ${weanChoice.rest.length === 1 ? "el otro animal" : `los otros ${weanChoice.rest.length}`}`}
+              </button>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
       {confirming ? (
         <p role="status" className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
           Van a egresar {count} {noun} de Guachera. Esto no se puede deshacer.

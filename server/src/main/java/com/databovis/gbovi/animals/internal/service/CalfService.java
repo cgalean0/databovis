@@ -40,6 +40,12 @@ public interface CalfService {
 	CalfResponse exit(UUID id, ExitRequest request);
 
 	/**
+	 * Records on the calf's timeline a treatment applied at {@code at} (spec 024
+	 * S4): the event detail is what was applied, for example "Desparasitación".
+	 */
+	void recordTreatment(UUID id, String treatment, LocalDateTime at, String performedBy);
+
+	/**
 	 * Why the calf could not exit guachera at {@code at} (now when null), with the
 	 * same message {@link #exit} would fail with; empty when it can exit.
 	 */

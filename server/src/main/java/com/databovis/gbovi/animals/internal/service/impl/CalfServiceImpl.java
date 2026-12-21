@@ -197,6 +197,17 @@ public class CalfServiceImpl implements CalfService {
 	}
 
 	@Override
+	public void recordTreatment(UUID id, String treatment, LocalDateTime at, String performedBy) {
+		Calf calf = load(id);
+		calf.addEvent(new CalfEvent(CalfEventType.TREATED, at, performedBy.trim(), truncate(treatment.trim())));
+		repository.save(calf);
+	}
+
+	private static String truncate(String detail) {
+		return detail.length() > 255 ? detail.substring(0, 255) : detail;
+	}
+
+	@Override
 	@Transactional(readOnly = true)
 	public Optional<String> exitBlocker(UUID id, LocalDateTime at) {
 		try {

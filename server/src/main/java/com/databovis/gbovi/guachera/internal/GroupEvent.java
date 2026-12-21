@@ -21,7 +21,7 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
-/** One event applied to a group of calves, with one date (and vaccine) for all of them (spec 024 S4). */
+/** One event applied to a group of calves, with one date (and treatment) for all of them (spec 024 S4). */
 @Entity
 @Table(name = "guachera_group_event")
 @Getter
@@ -36,8 +36,9 @@ class GroupEvent {
 	@Column(nullable = false, updatable = false, length = 20)
 	private GroupEventType type;
 
+	/** What was applied, for TRATAMIENTO: "Desparasitación", "Vacuna Rotavirus", … */
 	@Column(updatable = false, length = 120)
-	private String vaccine;
+	private String treatment;
 
 	@Column(name = "applied_at", nullable = false, updatable = false)
 	private LocalDateTime appliedAt;
@@ -53,10 +54,10 @@ class GroupEvent {
 	@Column(name = "calf_id", nullable = false)
 	private List<UUID> calfIds = new ArrayList<>();
 
-	GroupEvent(GroupEventType type, String vaccine, LocalDateTime appliedAt, String performedBy,
+	GroupEvent(GroupEventType type, String treatment, LocalDateTime appliedAt, String performedBy,
 			LocalDateTime createdAt, List<UUID> calfIds) {
 		this.type = type;
-		this.vaccine = vaccine;
+		this.treatment = treatment;
 		this.appliedAt = appliedAt;
 		this.performedBy = performedBy;
 		this.createdAt = createdAt;

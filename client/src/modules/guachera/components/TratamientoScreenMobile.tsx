@@ -59,7 +59,7 @@ function describeEvent(ev: MobileEvent): {
       };
     case "vacuna":
       return {
-        title: `Vacuna: ${ev.record.nombre}`,
+        title: ev.record.titulo ?? `Vacuna: ${ev.record.nombre}`,
         detail: [
           ev.record.laboratorio,
           ev.record.lote ? `Lote ${ev.record.lote}` : null,

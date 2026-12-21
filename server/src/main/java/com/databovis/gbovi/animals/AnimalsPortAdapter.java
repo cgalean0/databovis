@@ -70,6 +70,11 @@ public class AnimalsPortAdapter implements AnimalsPort {
 	}
 
 	@Override
+	public void recordTreatment(UUID id, String treatment, LocalDateTime at, String performedBy) {
+		calfService.recordTreatment(id, treatment, at, performedBy);
+	}
+
+	@Override
 	public Optional<String> exitBlocker(UUID id, LocalDateTime at) {
 		return calfService.exitBlocker(id, at);
 	}

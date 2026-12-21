@@ -186,8 +186,10 @@ function buildTimeline(
       terneroId: v.terneroId,
       tipo: "vacuna",
       fecha: v.fecha,
-      titulo: `Vacuna: ${v.nombre}`,
-      descripcion: `Lote: ${v.lote ?? "—"}${v.proximaDosis ? ` · Próxima: ${fmtDate(v.proximaDosis)}` : ""}`,
+      titulo: v.titulo ?? `Vacuna: ${v.nombre}`,
+      descripcion: v.titulo
+        ? `Aplicado por ${v.responsable}`
+        : `Lote: ${v.lote ?? "—"}${v.proximaDosis ? ` · Próxima: ${fmtDate(v.proximaDosis)}` : ""}`,
     });
   }
 

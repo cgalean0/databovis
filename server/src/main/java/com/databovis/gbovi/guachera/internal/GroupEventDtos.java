@@ -24,8 +24,8 @@ final class GroupEventDtos {
 			@NotEmpty(message = "Elegí al menos un animal.")
 			List<@NotNull UUID> calfIds,
 
-			@Size(max = 120, message = "El nombre de la vacuna no puede superar los 120 caracteres.")
-			String vaccine,
+			@Size(max = 120, message = "Lo aplicado no puede superar los 120 caracteres.")
+			String treatment,
 
 			/** Optional: now when absent. One date for the whole group. */
 			LocalDateTime appliedAt,
@@ -35,11 +35,11 @@ final class GroupEventDtos {
 			String performedBy) {
 	}
 
-	record GroupEventResponse(UUID id, GroupEventType type, String vaccine, LocalDateTime appliedAt,
+	record GroupEventResponse(UUID id, GroupEventType type, String treatment, LocalDateTime appliedAt,
 			String performedBy, List<UUID> calfIds) {
 
 		static GroupEventResponse of(GroupEvent e) {
-			return new GroupEventResponse(e.getId(), e.getType(), e.getVaccine(), e.getAppliedAt(),
+			return new GroupEventResponse(e.getId(), e.getType(), e.getTreatment(), e.getAppliedAt(),
 					e.getPerformedBy(), List.copyOf(e.getCalfIds()));
 		}
 	}

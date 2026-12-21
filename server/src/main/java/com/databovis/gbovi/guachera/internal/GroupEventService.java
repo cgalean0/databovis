@@ -56,9 +56,9 @@ class GroupEventService {
 		if (at.isAfter(now)) {
 			throw new GroupEventInvalidException("La fecha no puede ser posterior a ahora.");
 		}
-		String vaccine = request.vaccine() == null ? "" : request.vaccine().trim();
-		if (request.type() == GroupEventType.VACUNAR && vaccine.isEmpty()) {
-			throw new GroupEventInvalidException("Indicá la vacuna.");
+		String treatment = request.treatment() == null ? "" : request.treatment().trim();
+		if (request.type() == GroupEventType.TRATAMIENTO && treatment.isEmpty()) {
+			throw new GroupEventInvalidException("Indicá qué se aplicó.");
 		}
 		List<UUID> ids = new ArrayList<>(new LinkedHashSet<>(request.calfIds()));
 		List<CalfSummary> calves = ids.stream().map(this::calf).toList();
@@ -82,8 +82,14 @@ class GroupEventService {
 				guachera.exit(calf.id(), new ExitRequest(at, by));
 			}
 		}
+		if (request.type() == GroupEventType.TRATAMIENTO) {
+			// L8: each calf gets the treatment on its own timeline, not a group entry.
+			for (CalfSummary calf : calves) {
+				animals.recordTreatment(calf.id(), treatment, at, by);
+			}
+		}
 		GroupEvent saved = events.save(new GroupEvent(request.type(),
-				request.type() == GroupEventType.VACUNAR ? vaccine : null, at, by, now, ids));
+				request.type() == GroupEventType.TRATAMIENTO ? treatment : null, at, by, now, ids));
 		return GroupEventResponse.of(saved);
 	}
 

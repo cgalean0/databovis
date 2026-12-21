@@ -34,7 +34,7 @@ final class GuacheraPenExceptions {
 		}
 	}
 
-	/** A group event is invalid before touching any calf: missing vaccine, future date. Maps to 400. */
+	/** A group event is invalid before touching any calf: missing treatment, future date. Maps to 400. */
 	static class GroupEventInvalidException extends RuntimeException {
 		GroupEventInvalidException(String message) {
 			super(message);

@@ -29,13 +29,14 @@ export function describePenError(error: unknown): string {
 export interface GroupEventPayload {
   type: GroupEventType;
   calfIds: string[];
-  vaccine?: string;
+  /** What was applied, for TRATAMIENTO. */
+  treatment?: string;
   /** Local date-time "YYYY-MM-DDTHH:mm"; now when absent. */
   appliedAt?: string;
   performedBy: string;
 }
 
-/** One event for the whole group: same date (and vaccine) for every calf (spec 024 S4). */
+/** One event for the whole group: same date (and treatment) for every calf (spec 024 S4). */
 export function applyGroupEvent(payload: GroupEventPayload): Promise<GroupEvent> {
   return request<GroupEvent>(`${BASE}/group-events`, post(payload));
 }

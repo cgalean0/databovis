@@ -20,5 +20,8 @@ public enum CalfEventType {
 
 	RECRIA_ADMITTED,
 
-	RECRIA_EXITED
+	RECRIA_EXITED,
+
+	/** A treatment applied in guachera (spec 024 S4): the detail is what was applied. */
+	TREATED
 }

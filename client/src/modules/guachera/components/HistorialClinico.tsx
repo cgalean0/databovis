@@ -4,7 +4,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { listGroupEvents } from "../adapters/pensApi.ts";
-import { withGroupVaccines, type GroupEvent } from "../domain/groupEvents.ts";
+import { withGroupTreatments, type GroupEvent } from "../domain/groupEvents.ts";
 import { useViewportTier } from "../../../hooks/useViewportTier";
 import { Pagination, usePagination } from "../../../components/ui/Pagination";
 import {
@@ -85,7 +85,7 @@ export default function HistorialClinico({
   setServerTerneros,
 }: HistorialClinicoProps) {
   const store = useClinicalLocalStore();
-  // Spec 024 S4: group vaccinations come from the server and show in each animal's history.
+  // Spec 024 S4: treatments applied to a group come from the server and show in each animal's history.
   const [groupEvents, setGroupEvents] = useState<GroupEvent[]>([]);
   useEffect(() => {
     let active = true;
@@ -101,7 +101,7 @@ export default function HistorialClinico({
     };
   }, []);
   const getClinica = useCallback(
-    (id: string) => withGroupVaccines(store.getClinica(id), groupEvents),
+    (id: string) => withGroupTreatments(store.getClinica(id), groupEvents),
     [store.getClinica, groupEvents],
   );
   const tier = useViewportTier(); // "mobile" | "tablet" | "desktop"
