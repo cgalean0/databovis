@@ -10,6 +10,7 @@ import com.databovis.gbovi.animals.CalfSummary;
 import com.databovis.gbovi.animals.dtos.AdmissionRequest;
 import com.databovis.gbovi.animals.dtos.CalfEventResponse;
 import com.databovis.gbovi.animals.dtos.CalfRequest;
+import com.databovis.gbovi.animals.dtos.CalfUpdateRequest;
 import com.databovis.gbovi.animals.dtos.CalfResponse;
 import com.databovis.gbovi.animals.dtos.DeathRequest;
 import com.databovis.gbovi.animals.dtos.ExitRequest;
@@ -23,6 +24,8 @@ import com.databovis.gbovi.animals.dtos.ReadyRequest;
 public interface CalfService {
 
 	CalfResponse register(CalfRequest request);
+
+	CalfResponse update(UUID id, CalfUpdateRequest request);
 
 	CalfResponse getById(UUID id);
 

@@ -7,6 +7,7 @@ import java.util.UUID;
 
 import com.databovis.gbovi.animals.dtos.AdmissionRequest;
 import com.databovis.gbovi.animals.dtos.CalfRequest;
+import com.databovis.gbovi.animals.dtos.CalfUpdateRequest;
 import com.databovis.gbovi.animals.dtos.CalfResponse;
 import com.databovis.gbovi.animals.dtos.DeathRequest;
 import com.databovis.gbovi.animals.dtos.ExitRequest;
@@ -30,6 +31,9 @@ public interface AnimalsPort {
 
 	/** Registers a calf in Pre-parto (core rules: SENASA uniqueness, clinical record). */
 	CalfResponse register(CalfRequest request);
+
+	/** Corrects the record of a calf still in preparto (feature 025); recorded treatments are kept. */
+	CalfResponse update(UUID id, CalfUpdateRequest request);
 
 	/** Calves filtered by state and partial SENASA, oldest birth first. */
 	List<CalfSummary> list(CalfStatus status, String q);

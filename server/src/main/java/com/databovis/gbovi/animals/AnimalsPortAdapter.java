@@ -11,6 +11,7 @@ import org.springframework.stereotype.Component;
 
 import com.databovis.gbovi.animals.dtos.AdmissionRequest;
 import com.databovis.gbovi.animals.dtos.CalfRequest;
+import com.databovis.gbovi.animals.dtos.CalfUpdateRequest;
 import com.databovis.gbovi.animals.dtos.CalfResponse;
 import com.databovis.gbovi.animals.dtos.DeathRequest;
 import com.databovis.gbovi.animals.dtos.ExitRequest;
@@ -53,6 +54,11 @@ public class AnimalsPortAdapter implements AnimalsPort {
 	@Override
 	public CalfResponse register(CalfRequest request) {
 		return calfService.register(request);
+	}
+
+	@Override
+	public CalfResponse update(UUID id, CalfUpdateRequest request) {
+		return calfService.update(id, request);
 	}
 
 	@Override

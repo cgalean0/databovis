@@ -1,15 +1,18 @@
 import { useForm } from "react-hook-form";
 import { ArrowLeft } from "lucide-react";
-import type { CalfRequest } from "../../../api/calves";
-import { SENASA_PATTERN, padAnimalId } from "../../../utils/ids";
+import type { CalfResponse } from "../../../api/calves";
+import {
+  EMPTY_FORM,
+  TREATMENT_FIELDS,
+  buildRequest,
+  recordedDrugs,
+  valuesFromCalf,
+  type FormValues,
+  type PrePartoFormData,
+} from "../domain/calfForm.ts";
+import { animalNumber } from "../../../utils/ids";
 
-type Sexo = "M" | "H";
-type EstadoGeneral = "ESTABLE" | "DEPRIMIDO" | "CRITICO";
-type ColorMucosas = "ROSADO" | "PALIDO" | "CIANOTICO" | "ICTERICO";
-type ReflejoSuccion = "NORMAL" | "DEBIL" | "AUSENTE";
-type BirthType = CalfRequest["birthType"];
-
-export type PrePartoFormData = Omit<CalfRequest, "createdBy">;
+export type { PrePartoFormData };
 
 interface PrePartoFormProps {
   offline: boolean;
@@ -17,111 +20,12 @@ interface PrePartoFormProps {
   submitError?: string | null;
   onSave: (data: PrePartoFormData) => void | Promise<void>;
   onCancel: () => void;
+  /** Feature 025: the recorded calf the partero edits; without it the form registers a new one. */
+  initial?: CalfResponse | null;
+  /** Called instead of onSave when editing, with the form values. */
+  onUpdate?: (values: FormValues) => void | Promise<void>;
 }
-
-interface FormValues {
-  fechaNacimiento: string;
-  horaParto: string;
-  birthType: BirthType;
-  motherCow: string;
-  sex: Sexo;
-  senasaId: string;
-  caravana: string;
-  weightKg: string;
-  calostrado: "si" | "no";
-  colostrumBrix: string;
-  horaCalostrado: string;
-  niketamida: boolean;
-  niketamidaHora: string;
-  niketamidaDosis: string;
-  dexa: boolean;
-  dexaHora: string;
-  dexaDosis: string;
-  metacam: boolean;
-  metacamHora: string;
-  metacamDosis: string;
-  bisolvon: boolean;
-  bisolvonHora: string;
-  bisolvonDosis: string;
-  atb: boolean;
-  atbHora: string;
-  atbDosis: string;
-  estadoGeneral: EstadoGeneral;
-  colorMucosas: ColorMucosas;
-  reflejoSuccion: ReflejoSuccion;
-  stands: boolean;
-  breathingDifficulty: boolean;
-  weakness: boolean;
-  malformations: boolean;
-  dystocicBirth: boolean;
-}
-
-function normalizeTime(value: string): string {
-  return value.length === 5 ? `${value}:00` : value;
-}
-
-function buildRequest(values: FormValues): PrePartoFormData {
-  const treatments: CalfRequest["treatments"] = [];
-  if (values.niketamida)
-    treatments.push({
-      drug: "NIKETAMIDA",
-      dose: values.niketamidaDosis.trim(),
-      appliedAt: normalizeTime(values.niketamidaHora),
-    });
-  if (values.dexa)
-    treatments.push({
-      drug: "DEXA",
-      dose: values.dexaDosis.trim(),
-      appliedAt: normalizeTime(values.dexaHora),
-    });
-  if (values.metacam)
-    treatments.push({
-      drug: "METACAM",
-      dose: values.metacamDosis.trim(),
-      appliedAt: normalizeTime(values.metacamHora),
-    });
-  if (values.bisolvon)
-    treatments.push({
-      drug: "BISOLVON",
-      dose: values.bisolvonDosis.trim(),
-      appliedAt: normalizeTime(values.bisolvonHora),
-    });
-  if (values.atb)
-    treatments.push({
-      drug: "ATB",
-      dose: values.atbDosis.trim(),
-      appliedAt: normalizeTime(values.atbHora),
-    });
-
-  const weight = values.weightKg.trim();
-  const payload: PrePartoFormData = {
-    senasaId: values.senasaId.trim().toUpperCase(),
-    birthDateTime: `${values.fechaNacimiento}T${values.horaParto}:00`,
-    birthType: values.birthType,
-    sex: values.sex,
-    motherCow: values.motherCow.trim().toUpperCase(),
-    colostrumGiven: values.calostrado === "si",
-    generalState: values.estadoGeneral,
-    mucousColor: values.colorMucosas,
-    suctionReflex: values.reflejoSuccion,
-    stands: values.stands,
-    breathingDifficulty: values.breathingDifficulty,
-    weakness: values.weakness,
-    malformations: values.malformations,
-    dystocicBirth: values.dystocicBirth,
-    treatments,
-  };
-
-  const caravana = values.caravana.trim();
-  if (caravana) payload.caravana = caravana;
-  if (weight) payload.weightKg = Number(weight);
-  if (values.calostrado === "si") {
-    payload.colostrumTime = normalizeTime(values.horaCalostrado);
-    payload.colostrumBrix = Number(values.colostrumBrix);
-  }
-
-  return payload;
-}
+import { SENASA_PATTERN, padAnimalId } from "../../../utils/ids";
 
 const INPUT_CLS =
   "w-full px-3 py-2.5 bg-input-background border border-border rounded-lg text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary/60 transition-all";
@@ -138,7 +42,11 @@ export default function PrePartoForm({
   submitError,
   onSave,
   onCancel,
+  initial = null,
+  onUpdate,
 }: PrePartoFormProps) {
+  const editing = initial != null;
+  const recorded = initial ? recordedDrugs(initial) : new Set<string>();
   const {
     register,
     handleSubmit,
@@ -146,42 +54,7 @@ export default function PrePartoForm({
     formState: { errors },
     setValue,
   } = useForm<FormValues>({
-    defaultValues: {
-      fechaNacimiento: "",
-      horaParto: "",
-      birthType: "A0",
-      motherCow: "",
-      sex: "M",
-      senasaId: "",
-      caravana: "",
-      weightKg: "",
-      calostrado: "no",
-      colostrumBrix: "",
-      horaCalostrado: "",
-      niketamida: false,
-      niketamidaHora: "",
-      niketamidaDosis: "",
-      dexa: false,
-      dexaHora: "",
-      dexaDosis: "",
-      metacam: false,
-      metacamHora: "",
-      metacamDosis: "",
-      bisolvon: false,
-      bisolvonHora: "",
-      bisolvonDosis: "",
-      atb: false,
-      atbHora: "",
-      atbDosis: "",
-      estadoGeneral: "ESTABLE",
-      colorMucosas: "ROSADO",
-      reflejoSuccion: "NORMAL",
-      stands: true,
-      breathingDifficulty: false,
-      weakness: false,
-      malformations: false,
-      dystocicBirth: false,
-    },
+    defaultValues: initial ? valuesFromCalf(initial) : EMPTY_FORM,
   });
 
   const calostrado = watch("calostrado");
@@ -190,7 +63,8 @@ export default function PrePartoForm({
   const senasaVal = watch("senasaId").trim().toUpperCase();
 
   const onSubmit = (values: FormValues) => {
-    void onSave(buildRequest(values));
+    if (editing && onUpdate) void onUpdate(values);
+    else void onSave(buildRequest(values));
   };
 
   return (
@@ -206,8 +80,13 @@ export default function PrePartoForm({
           </button>
           <div className="flex-1">
             <p className="font-mono text-xs tracking-[0.2em] uppercase text-primary-foreground/50">
-              Nuevo registro
+              {editing ? "Editar registro" : "Nuevo registro"}
             </p>
+            {initial ? (
+              <p className="font-mono text-[32px] leading-none font-bold tabular-nums text-primary-foreground">
+                {animalNumber(initial)}
+              </p>
+            ) : null}
           </div>
         </div>
       </header>
@@ -227,7 +106,7 @@ export default function PrePartoForm({
               </p>
             </div>
             <div className="p-4 space-y-4">
-              <div className="grid grid-cols-2 gap-3">
+              <div className="flex flex-wrap gap-2">
                 <div>
                   <label className="block text-sm font-medium text-foreground mb-1.5">
                     Fecha de nacimiento *
@@ -363,7 +242,7 @@ export default function PrePartoForm({
                   </p>
                 )}
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="flex flex-wrap gap-2">
                 <div>
                   <label className="block text-sm font-medium text-foreground mb-1.5">
                     Sexo *
@@ -378,7 +257,7 @@ export default function PrePartoForm({
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-foreground mb-1.5">
-                    Peso al nacer (kg)
+                    Peso al nacer (opcional)
                   </label>
                   <input
                     type="number"
@@ -464,107 +343,6 @@ export default function PrePartoForm({
                   </div>
                 </>
               )}
-            </div>
-          </section>
-
-          <section className="bg-card border border-border rounded-xl overflow-hidden">
-            <div className="bg-muted px-4 py-2.5 border-b border-border">
-              <p className="font-mono text-xs font-semibold tracking-widest uppercase text-muted-foreground">
-                Tratamientos pre-parto
-              </p>
-            </div>
-            <div className="divide-y divide-border">
-              {[
-                {
-                  key: "niketamida" as const,
-                  hora: "niketamidaHora" as const,
-                  dosis: "niketamidaDosis" as const,
-                  label: "NIKETAMIDA",
-                },
-                {
-                  key: "dexa" as const,
-                  hora: "dexaHora" as const,
-                  dosis: "dexaDosis" as const,
-                  label: "DEXA",
-                },
-                {
-                  key: "metacam" as const,
-                  hora: "metacamHora" as const,
-                  dosis: "metacamDosis" as const,
-                  label: "METACAM",
-                },
-                {
-                  key: "bisolvon" as const,
-                  hora: "bisolvonHora" as const,
-                  dosis: "bisolvonDosis" as const,
-                  label: "BISOLVON",
-                },
-                {
-                  key: "atb" as const,
-                  hora: "atbHora" as const,
-                  dosis: "atbDosis" as const,
-                  label: "ATB",
-                },
-              ].map(({ key, hora, dosis, label }) => {
-                const checked = watch(key);
-                return (
-                  <div key={key} className="px-4 py-3 space-y-2">
-                    <div className="flex items-center justify-between">
-                      <label className="text-sm font-medium text-foreground">
-                        {label}
-                      </label>
-                      <button
-                        type="button"
-                        onClick={() => setValue(key, !checked)}
-                        className={`w-12 h-6 rounded-full transition-all relative flex-shrink-0 ${checked ? "bg-primary" : "bg-switch-background"}`}
-                      >
-                        <span
-                          className={`absolute top-1 w-4 h-4 bg-white rounded-full transition-all shadow-sm ${checked ? "left-7" : "left-1"}`}
-                        />
-                      </button>
-                    </div>
-                    {checked && (
-                      <div className="grid grid-cols-2 gap-3">
-                        <div>
-                          <label className="block text-xs font-medium text-muted-foreground mb-1">
-                            Dosis *
-                          </label>
-                          <input
-                            type="text"
-                            {...register(dosis, {
-                              required: checked ? "Requerido" : false,
-                            })}
-                            placeholder="ej. 2 ml"
-                            className={`${INPUT_CLS} font-mono ${errors[dosis] ? "border-red-400" : ""}`}
-                          />
-                          {errors[dosis] && (
-                            <p className="text-xs text-red-600 mt-1 font-mono">
-                              Requerido
-                            </p>
-                          )}
-                        </div>
-                        <div>
-                          <label className="block text-xs font-medium text-muted-foreground mb-1">
-                            Hora *
-                          </label>
-                          <input
-                            type="time"
-                            {...register(hora, {
-                              required: checked ? "Requerido" : false,
-                            })}
-                            className={`${INPUT_CLS} font-mono ${errors[hora] ? "border-red-400" : ""}`}
-                          />
-                          {errors[hora] && (
-                            <p className="text-xs text-red-600 mt-1 font-mono">
-                              Requerido
-                            </p>
-                          )}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
             </div>
           </section>
 
@@ -664,6 +442,89 @@ export default function PrePartoForm({
           <section className="bg-card border border-border rounded-xl overflow-hidden">
             <div className="bg-muted px-4 py-2.5 border-b border-border">
               <p className="font-mono text-xs font-semibold tracking-widest uppercase text-muted-foreground">
+                Tratamientos pre-parto
+              </p>
+            </div>
+            <div className="divide-y divide-border">
+              {TREATMENT_FIELDS.map(({ drug: label, key, hora, dosis }) => {
+                // Already given: clinical history, shown but not editable (RNF-02).
+                const given = recorded.has(label);
+                const checked = watch(key);
+                return (
+                  <div key={key} className="px-4 py-3 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <label className="text-sm font-medium text-foreground">
+                        {label}
+                        {given ? (
+                          <span className="ml-2 font-mono text-xs font-normal text-muted-foreground">
+                            Ya aplicado
+                          </span>
+                        ) : null}
+                      </label>
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={checked}
+                        aria-label={label}
+                        disabled={given}
+                        onClick={() => setValue(key, !checked)}
+                        className={`w-12 h-6 rounded-full transition-all relative flex-shrink-0 disabled:opacity-50 ${checked ? "bg-primary" : "bg-switch-background"}`}
+                      >
+                        <span
+                          className={`absolute top-1 w-4 h-4 bg-white rounded-full transition-all shadow-sm ${checked ? "left-7" : "left-1"}`}
+                        />
+                      </button>
+                    </div>
+                    {checked && (
+                      <div className="grid grid-cols-2 gap-3">
+                        <div>
+                          <label className="block text-xs font-medium text-muted-foreground mb-1">
+                            Dosis *
+                          </label>
+                          <input
+                            type="text"
+                            {...register(dosis, {
+                              required: checked ? "Requerido" : false,
+                            })}
+                            placeholder="ej. 2 ml"
+                            readOnly={given}
+                            className={`${INPUT_CLS} font-mono ${errors[dosis] ? "border-red-400" : ""}`}
+                          />
+                          {errors[dosis] && (
+                            <p className="text-xs text-red-600 mt-1 font-mono">
+                              Requerido
+                            </p>
+                          )}
+                        </div>
+                        <div>
+                          <label className="block text-xs font-medium text-muted-foreground mb-1">
+                            Hora *
+                          </label>
+                          <input
+                            type="time"
+                            readOnly={given}
+                            {...register(hora, {
+                              required: checked ? "Requerido" : false,
+                            })}
+                            className={`${INPUT_CLS} font-mono ${errors[hora] ? "border-red-400" : ""}`}
+                          />
+                          {errors[hora] && (
+                            <p className="text-xs text-red-600 mt-1 font-mono">
+                              Requerido
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+
+          <section className="bg-card border border-border rounded-xl overflow-hidden">
+            <div className="bg-muted px-4 py-2.5 border-b border-border">
+              <p className="font-mono text-xs font-semibold tracking-widest uppercase text-muted-foreground">
                 Factores de riesgo
               </p>
             </div>
@@ -707,7 +568,7 @@ export default function PrePartoForm({
               disabled={submitting}
               className="w-full bg-primary text-primary-foreground py-4 rounded-xl font-semibold text-base hover:bg-primary/90 active:scale-[0.99] transition-all disabled:opacity-60"
             >
-              {submitting ? "Guardando..." : "Guardar ternero"}
+              {submitting ? "Guardando..." : editing ? "Guardar cambios" : "Guardar ternero"}
             </button>
           </div>
         </div>

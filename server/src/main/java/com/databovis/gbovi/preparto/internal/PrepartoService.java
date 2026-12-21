@@ -14,9 +14,11 @@ import com.databovis.gbovi.animals.CalfStatus;
 import com.databovis.gbovi.animals.CalfSummary;
 import com.databovis.gbovi.animals.dtos.CalfRequest;
 import com.databovis.gbovi.animals.dtos.CalfResponse;
+import com.databovis.gbovi.animals.dtos.CalfUpdateRequest;
 import com.databovis.gbovi.animals.dtos.DeathRequest;
 import com.databovis.gbovi.animals.dtos.ReadyRequest;
 import com.databovis.gbovi.preparto.CalfReadyForGuachera;
+import com.databovis.gbovi.preparto.internal.PrepartoExceptions.NotInPrepartoException;
 
 /** Pre-parto use cases over the calf core; business rules stay in animals. */
 @Service
@@ -39,6 +41,10 @@ class PrepartoService {
 		return animals.register(request);
 	}
 
+	CalfResponse update(UUID id, CalfUpdateRequest request) {
+		return animals.update(id, request);
+	}
+
 	@Transactional(readOnly = true)
 	List<CalfSummary> inPreparto() {
 		return animals.list(CalfStatus.EN_PREPARTO, null);
@@ -51,7 +57,18 @@ class PrepartoService {
 		return calf;
 	}
 
+	/**
+	 * The shared death rule also accepts calves in guachera or recría; through
+	 * this route only a calf still in preparto may die, so a partero with a
+	 * stale list cannot act on a calf that already left (feature 025). An
+	 * unknown id falls through to the core, which answers 404.
+	 */
 	CalfResponse die(UUID id, DeathRequest request) {
+		animals.findById(id).ifPresent(calf -> {
+			if (calf.status() != CalfStatus.EN_PREPARTO) {
+				throw new NotInPrepartoException();
+			}
+		});
 		return animals.die(id, request);
 	}
 }

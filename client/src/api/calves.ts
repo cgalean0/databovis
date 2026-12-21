@@ -70,7 +70,15 @@ export interface CalfResponse extends CalfSummary {
   deathCategory: CausaMuerte | null;
   deathDetail: string | null;
   createdAt: string;
+  /** Pre-parto treatments already given (feature 025); they cannot be changed. */
+  treatments?: TreatmentRequest[];
 }
+
+/** Body of the partero's edit (feature 025): the whole record plus only the treatments to add. */
+export type CalfUpdateRequest = Omit<CalfRequest, "createdBy" | "treatments"> & {
+  newTreatments: TreatmentRequest[];
+  performedBy: string;
+};
 
 export interface AdmissionRequest {
   senasaId: string;
@@ -138,6 +146,13 @@ export function registerCalf(payload: CalfRequest): Promise<CalfResponse> {
   });
 }
 
+export function updateCalf(id: string, body: CalfUpdateRequest): Promise<CalfResponse> {
+  return request<CalfResponse>(`/api/v1/preparto/calves/${encodeURIComponent(id)}`, {
+    method: "PUT",
+    body: JSON.stringify(body),
+  });
+}
+
 export function getReadyForTransfer(): Promise<CalfSummary[]> {
   return request<CalfSummary[]>("/api/v1/guachera/ready-to-admit");
 }
@@ -185,6 +200,17 @@ export function registerDeath(
       body: JSON.stringify(payload),
     }
   );
+}
+
+/**
+ * The partero's death route (feature 025): only accepts a calf still in
+ * preparto, so a stale list cannot act on a calf that already left.
+ */
+export function registerPrepartoDeath(id: string, payload: DeathRequest): Promise<CalfResponse> {
+  return request<CalfResponse>(`/api/v1/preparto/calves/${encodeURIComponent(id)}/death`, {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
 }
 
 /** Spec 024 S7: new caravana and/or botón (SENASA) on the same calf; the history stays. */

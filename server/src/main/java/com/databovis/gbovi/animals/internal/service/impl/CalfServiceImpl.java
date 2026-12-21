@@ -1,5 +1,6 @@
 package com.databovis.gbovi.animals.internal.service.impl;
 
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
@@ -19,6 +20,7 @@ import com.databovis.gbovi.animals.CalfSummary;
 import com.databovis.gbovi.animals.dtos.AdmissionRequest;
 import com.databovis.gbovi.animals.dtos.CalfEventResponse;
 import com.databovis.gbovi.animals.dtos.CalfRequest;
+import com.databovis.gbovi.animals.dtos.CalfUpdateRequest;
 import com.databovis.gbovi.animals.dtos.CalfResponse;
 import com.databovis.gbovi.animals.dtos.DeathRequest;
 import com.databovis.gbovi.animals.dtos.ExitRequest;
@@ -84,6 +86,97 @@ public class CalfServiceImpl implements CalfService {
 						new CalfTreatment(treatment.drug(), treatment.dose(), treatment.appliedAt())));
 		calf.addEvent(new CalfEvent(CalfEventType.CREATED, now, request.createdBy(), "Alta en Pre-parto"));
 		return toResponse(repository.save(calf));
+	}
+
+	/**
+	 * Feature 025: the partero corrects the whole record while the calf is in
+	 * preparto. Recorded treatments stay (RNF-02) and new ones are appended; one
+	 * UPDATED event lists every change with its author, and an edit that changes
+	 * nothing records nothing.
+	 */
+	@Override
+	public CalfResponse update(UUID id, CalfUpdateRequest request) {
+		Calf calf = load(id);
+		requireNotTerminal(calf);
+		if (calf.getStatus() != CalfStatus.EN_PREPARTO) {
+			throw new InvalidTransitionException("Solo un ternero en Pre-parto puede editarse.");
+		}
+		if (!request.senasaId().equals(calf.getSenasaId())
+				&& repository.existsBySenasaIdAndStatusNotIn(request.senasaId(), SENASA_RELEASED)) {
+			throw new DuplicateSenasaException(request.senasaId());
+		}
+		List<String> changes = new ArrayList<>();
+		track(changes, "Botón", calf.getSenasaId(), request.senasaId());
+		track(changes, "Caravana", calf.getCaravana(), request.caravana());
+		track(changes, "Nacimiento", calf.getBirthDateTime(), request.birthDateTime());
+		track(changes, "Tipo de parto", calf.getBirthType(), request.birthType());
+		track(changes, "Sexo", calf.getSex(), request.sex());
+		track(changes, "Peso", calf.getWeightKg(), request.weightKg());
+		track(changes, "Madre", calf.getMotherCow(), request.motherCow());
+		track(changes, "Calostro", calf.isColostrumGiven(), request.colostrumGiven());
+		track(changes, "Hora calostro", calf.getColostrumTime(), request.colostrumTime());
+		track(changes, "Brix", calf.getColostrumBrix(), request.colostrumBrix());
+		track(changes, "Estado general", calf.getGeneralState(), request.generalState());
+		track(changes, "Mucosas", calf.getMucousColor(), request.mucousColor());
+		track(changes, "Reflejo de succión", calf.getSuctionReflex(), request.suctionReflex());
+		track(changes, "Se para", calf.isStands(), request.stands());
+		track(changes, "Dificultad respiratoria", calf.isBreathingDifficulty(), request.breathingDifficulty());
+		track(changes, "Debilidad", calf.isWeakness(), request.weakness());
+		track(changes, "Malformaciones", calf.isMalformations(), request.malformations());
+		track(changes, "Parto distócico", calf.isDystocicBirth(), request.dystocicBirth());
+		track(changes, "Notas", calf.getNotes(), request.notes());
+		calf.setSenasaId(request.senasaId());
+		calf.setCaravana(blankToNull(request.caravana()));
+		calf.setBirthDateTime(request.birthDateTime());
+		calf.setBirthType(request.birthType());
+		calf.setSex(request.sex());
+		calf.setWeightKg(request.weightKg());
+		calf.setMotherCow(blankToNull(request.motherCow()));
+		calf.setColostrumGiven(request.colostrumGiven());
+		calf.setColostrumTime(request.colostrumTime());
+		calf.setColostrumBrix(request.colostrumBrix());
+		calf.setGeneralState(request.generalState());
+		calf.setMucousColor(request.mucousColor());
+		calf.setSuctionReflex(request.suctionReflex());
+		calf.setStands(request.stands());
+		calf.setBreathingDifficulty(request.breathingDifficulty());
+		calf.setWeakness(request.weakness());
+		calf.setMalformations(request.malformations());
+		calf.setDystocicBirth(request.dystocicBirth());
+		calf.setNotes(blankToNull(request.notes()));
+		request.newTreatments().forEach(treatment -> {
+			calf.addTreatment(new CalfTreatment(treatment.drug(), treatment.dose(), treatment.appliedAt()));
+			changes.add("+ " + treatment.drug() + " " + treatment.dose() + " " + treatment.appliedAt());
+		});
+		if (changes.isEmpty()) {
+			return toResponse(calf);
+		}
+		calf.addEvent(new CalfEvent(CalfEventType.UPDATED, LocalDateTime.now(clock), request.performedBy().trim(),
+				truncate(String.join(" · ", changes))));
+		return toResponse(repository.save(calf));
+	}
+
+	/** Adds "label before → after" when the value really changed (blank text and 38.0 vs 38 count as equal). */
+	private static void track(List<String> changes, String label, Object before, Object after) {
+		Object a = comparable(before);
+		Object b = comparable(after);
+		if (!Objects.equals(a, b)) {
+			changes.add(label + " " + (a == null ? "—" : a) + " → " + (b == null ? "—" : b));
+		}
+	}
+
+	private static Object comparable(Object value) {
+		if (value instanceof String text) {
+			return blankToNull(text);
+		}
+		if (value instanceof BigDecimal number) {
+			return number.stripTrailingZeros().toPlainString();
+		}
+		return value;
+	}
+
+	private static String blankToNull(String text) {
+		return text == null || text.isBlank() ? null : text.trim();
 	}
 
 	@Override
