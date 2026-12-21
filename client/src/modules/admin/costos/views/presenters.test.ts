@@ -71,7 +71,7 @@ describe("filas de la pantalla", () => {
     assert.equal(describeTarget({ kind: "milk" }, SETTINGS), "Precio de la leche");
     assert.equal(describeTarget({ kind: "drugAliases", drugId: "florfenicol" }, SETTINGS), "Alias de Florfenicol 30 %");
     assert.equal(describeTarget({ kind: "drugPrice", drugId: "borrado" }, SETTINGS), "Precio de borrado");
-    assert.equal(describeTarget({ kind: "dietPrice", dietId: "GENERICA" }, SETTINGS), "Precio de la dieta GENERICA");
+    assert.equal(describeTarget({ kind: "dietPrice", dietId: "GENERICA" }, SETTINGS), "Precio de la dieta Genérica, materia seca");
     assert.equal(describeTarget({ kind: "cpi", month: "2026-10" }, SETTINGS), "IPC de 2026-10");
     assert.equal(describeTarget({ kind: "cpiSeries", from: "2024-01", to: "2026-10" }, SETTINGS), "Serie de IPC 2024-01 a 2026-10");
   });
@@ -81,7 +81,8 @@ describe("dietas e IPC (D-04, R-08)", () => {
   const settings: CostSettings = {
     ...SETTINGS,
     diets: [
-      { dietId: "GENERICA", name: "Dieta genérica", prices: [{ validFrom: "2026-12-21", value: 357.87 }] },
+      { dietId: "GENERICA", name: "Genérica (materia seca)", prices: [{ validFrom: "2026-12-21", value: 357.87 }] },
+      { dietId: "GENERICA_TAL_CUAL", name: "Genérica (tal cual)", prices: [{ validFrom: "2026-12-21", value: 178.94 }] },
       { dietId: "d1", name: "Recría 1", prices: [{ validFrom: "2026-12-21", value: 400 }] },
     ],
     cpi: [
@@ -94,16 +95,41 @@ describe("dietas e IPC (D-04, R-08)", () => {
     { id: "d2", name: "Recría 2", kgPerAnimalPerDay: 5 },
   ];
 
-  it("la genérica va primero y cada dieta del servidor usa su precio o el genérico", () => {
+  it("las dos genéricas van primero, marcada la de la base, y cada dieta usa su precio o esa genérica (D-13)", () => {
     const rows = dietRows(settings, server, "2026-12-21");
     assert.deepEqual(
-      rows.map((r) => [r.dietId, r.price, r.usesGeneric, r.kgPerAnimalPerDay]),
-      [["GENERICA", 357.87, false, null], ["d1", 400, false, 4], ["d2", 357.87, true, 5]],
+      rows.map((r) => [r.dietId, r.price, r.usesGeneric, r.kgPerAnimalPerDay, r.inUse]),
+      [
+        ["GENERICA_TAL_CUAL", 178.94, false, null, true],
+        ["GENERICA", 357.87, false, null, false],
+        ["d1", 400, false, 4, true],
+        ["d2", 178.94, true, 5, true],
+      ],
     );
   });
 
-  it("sin el servidor muestra solo la genérica", () => {
-    assert.deepEqual(dietRows(settings, null, "2026-12-21").map((r) => r.dietId), ["GENERICA"]);
+  it("con base materia seca, las dietas sin precio usan la genérica de MS", () => {
+    const rows = dietRows({ ...settings, dietBasis: "MS" }, server, "2026-12-21");
+    assert.deepEqual(rows.map((r) => [r.dietId, r.price, r.inUse]), [
+      ["GENERICA_TAL_CUAL", 178.94, false],
+      ["GENERICA", 357.87, true],
+      ["d1", 400, true],
+      ["d2", 357.87, true],
+    ]);
+  });
+
+  it("sin el servidor muestra solo las genéricas, con nombre fijo aunque lo guardado diga otro", () => {
+    assert.deepEqual(dietRows(settings, null, "2026-12-21").map((r) => [r.dietId, r.name]), [
+      ["GENERICA_TAL_CUAL", "Genérica, tal cual"],
+      ["GENERICA", "Genérica, materia seca"],
+    ]);
+  });
+
+  it("describe el cambio de base en el historial", () => {
+    assert.equal(describeTarget({ kind: "dietBasis" }, settings), "Base de los kg de las dietas");
+    assert.equal(describeTarget({ kind: "dietPrice", dietId: "GENERICA" }, settings), "Precio de la dieta Genérica, materia seca");
+    assert.equal(formatChangeValue("MS", { kind: "dietBasis" }), "Materia seca");
+    assert.equal(formatChangeValue("TAL_CUAL", { kind: "dietBasis" }), "Tal cual");
   });
 
   it("IPC: el mes más nuevo primero, con la variación contra el anterior", () => {

@@ -47,14 +47,21 @@ export interface DrugEntry {
   prices: PriceEntry<DrugPresentation>[];
 }
 
-/** Generic price used by the recría diets without a price of their own (D-04). */
+/** Generic price per kg of dry matter, for the recría diets without a price of their own (D-04). */
 export const GENERIC_DIET_ID = "GENERICA";
+/** The same generic price per kg as fed (D-13). */
+export const GENERIC_DIET_AS_FED_ID = "GENERICA_TAL_CUAL";
+
+/** How the kg of the recría diets are loaded: as fed or dry matter (D-13). */
+export type DietBasis = "TAL_CUAL" | "MS";
+/** As fed: what the mixer loads and the pen receives, the usual record on a mid-size dairy farm. */
+export const DEFAULT_DIET_BASIS: DietBasis = "TAL_CUAL";
 
 export interface DietEntry {
   /** Server diet id (spec 021), or GENERIC_DIET_ID. */
   dietId: string;
   name: string;
-  /** Price per kg. */
+  /** Price per kg, in the diet basis of the settings (the generic ones carry their own). */
   prices: PriceEntry<number>[];
 }
 
@@ -69,9 +76,10 @@ export type ChangeTarget =
   | { kind: "drugAliases"; drugId: string }
   | { kind: "dietPrice"; dietId: string }
   | { kind: "cpi"; month: IsoMonth }
-  | { kind: "cpiSeries"; from: IsoMonth; to: IsoMonth };
+  | { kind: "cpiSeries"; from: IsoMonth; to: IsoMonth }
+  | { kind: "dietBasis" };
 
-export type ChangeValue = number | DrugPresentation | readonly string[] | null;
+export type ChangeValue = number | DrugPresentation | readonly string[] | DietBasis | null;
 
 /** One entry of the change history (D-07). */
 export interface CostChange {
@@ -87,10 +95,12 @@ export interface CostChange {
 }
 
 export interface CostSettings {
-  version: 1;
+  /** 2 adds `dietBasis` and the generic diet as fed (D-13); version 1 data is migrated on load. */
+  version: 2;
   /** Price per liter of milk (D-02). */
   milk: PriceEntry<number>[];
   drugs: DrugEntry[];
+  dietBasis: DietBasis;
   diets: DietEntry[];
   cpi: CpiEntry[];
   changes: CostChange[];

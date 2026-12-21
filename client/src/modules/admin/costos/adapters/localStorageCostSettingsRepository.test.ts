@@ -57,6 +57,39 @@ describe("adaptador localStorage de costos (D-08, AC-10)", () => {
     assert.match(repository.loadIssue() ?? "", /dañados/);
   });
 
+  it("migra los datos de la versión 1: base tal cual y genérico tal cual, sin perder lo cargado (D-13)", async () => {
+    const v1 = {
+      version: 1,
+      milk: [{ validFrom: "2026-11-01", value: 559.41 }, { validFrom: "2026-12-21", value: 600 }],
+      drugs: [],
+      diets: [{ dietId: "GENERICA", name: "Genérica", prices: [{ validFrom: "2026-12-21", value: 357.87 }] }],
+      cpi: [],
+      changes: [{ id: "c1", target: { kind: "milk" }, from: 559.41, to: 600, validFrom: "2026-12-21", reason: "Precio de diciembre", actor: { id: "a", name: "Ana" }, at: "2026-12-21T12:00:00.000Z" }],
+    };
+    const asFed = { dietId: "GENERICA_TAL_CUAL", name: "Genérica (tal cual)", prices: [{ validFrom: "2026-12-21", value: 178.94 }] };
+    const asFedChange = { ...v1.changes[0], id: "seed-tal-cual", target: { kind: "dietPrice", dietId: "GENERICA_TAL_CUAL" }, from: null, to: 178.94 };
+    const storage = memoryStorage({ [COST_SETTINGS_STORAGE_KEY]: JSON.stringify(v1) });
+    const repository = createLocalStorageCostSettingsRepository({
+      storage,
+      seed: () => ({ ...emptyCostSettings(), diets: [asFed], changes: [asFedChange as CostSettings["changes"][number]] }),
+    });
+
+    const snapshot = await repository.getSnapshot();
+    assert.equal(snapshot.version, 2);
+    assert.equal(snapshot.dietBasis, "TAL_CUAL");
+    assert.deepEqual(snapshot.milk.map((m) => m.value), [559.41, 600]);
+    assert.deepEqual(snapshot.diets.map((d) => d.dietId), ["GENERICA", "GENERICA_TAL_CUAL"]);
+    assert.deepEqual(snapshot.changes.map((c) => c.id), ["c1", "seed-tal-cual"]);
+    assert.equal(storage.data[`${COST_SETTINGS_STORAGE_KEY}.corrupto`], undefined);
+    assert.equal(repository.loadIssue(), null);
+  });
+
+  it("cambia la base y la persiste", async () => {
+    const storage = memoryStorage();
+    await repo(storage).setDietBasis({ basis: "MS", reason: "El vet carga kg de MS" }, ADMIN);
+    assert.equal((await repo(storage).getSnapshot()).dietBasis, "MS");
+  });
+
   it("un rechazo del dominio no guarda nada", async () => {
     const storage = memoryStorage();
     const repository = repo(storage);

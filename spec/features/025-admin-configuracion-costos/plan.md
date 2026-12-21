@@ -164,4 +164,6 @@ No se encontró un precio de 2026 por kg de ración de recría. La referencia m�
 
 **Precio genérico precargado, aproximado por IPC:** $170.000 × 12.785,9321 / 6.073,7165 (may. 2024) = **$357.871,24 por tonelada de MS = $357,87 por kg de MS**. Se marca como estimado hasta que el cliente informe su costo real de ración.
 
-Ojo con la unidad: las dietas de 021 guardan **kg por animal y día** sin aclarar si es materia seca o tal cual. Si es tal cual, el precio por kg de MS sobrestima el costo. Se aclara con el veterinario de Recría al implementar.
+Ojo con la unidad: las dietas de 021 guardan **kg por animal y día** sin aclarar si es materia seca o tal cual. Resuelto con D-13: el administrador elige la base y el genérico existe en las dos versiones.
+
+**Genérico tal cual:** $357,8712 × 0,50 = **$178,94 por kg tal cual**. El 50 % de MS es el de una ración de recría típica con silo de maíz (30–35 % de MS), concentrado y heno (85–90 %). Los cálculos de consumo se hacen en MS, pero el alimento se pesa tal cual ([Cálculo de MS para suplementación en bovinos](https://www.slideshare.net/slideshow/calculo-de-ms-para-suplementacion-en-bovinos-pptx/284224125)); por eso la base por defecto es tal cual. Se marca como estimado, igual que el de MS.

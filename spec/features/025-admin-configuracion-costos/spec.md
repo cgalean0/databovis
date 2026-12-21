@@ -81,7 +81,7 @@ Relevado del código el 21/12/2026. Es la lista que se investiga para el precarg
   - **Dosis por peso** (`"2 ml / 15 kg"`): ml = 2 × peso del animal / 15. El peso sale del último pesaje o del peso de ingreso; sin peso, se usa el peso de referencia por edad de D-11.
   - **Medicamento sin precio o dosis que no se puede leer:** se usa el **costo promedio por dosis** de las dosis que sí se pudieron valorar, y se marca como estimado. Nunca se toma como $0.
   - El nombre escrito en el tratamiento se asocia a un medicamento de la tabla por nombre o alias (por ejemplo, "Metacam" → Meloxicam), sin distinguir mayúsculas ni acentos.
-- **D-04 Dietas.** Las dietas las crea el veterinario de Recría (021) con nombre y kg por animal y día. El administrador fija un precio por kg para cada dieta. Las dietas sin precio propio usan un **precio genérico de dieta de Recría**, precargado desde una referencia investigada.
+- **D-04 Dietas.** Las dietas las crea el veterinario de Recría (021) con nombre y kg por animal y día. El administrador fija un precio por kg para cada dieta. Las dietas sin precio propio usan un **precio genérico de dieta de Recría**, precargado desde una referencia investigada. El precio de una dieta es por kg en la base que fija D-13.
 - **D-05 Vigencia.** Cada precio tiene una fecha "vigente desde". Un día de consumo se valora con el precio vigente ese día (costo nominal). Un cambio nunca reescribe valores anteriores: agrega una nueva vigencia.
 - **D-06 Inflación.** Se precarga la serie mensual del IPC (INDEC, nivel general) **desde el mes del primer nacimiento registrado**. El costo en pesos de hoy es `costo del mes × IPC del último mes cargado / IPC del mes del consumo`. Si aparece un nacimiento anterior al primer mes cargado, o falta un mes, ese costo se muestra sin ajustar y se avisa; nunca se completa con 1 ni con 0.
 - **D-07 Historial obligatorio.** Cada cambio (de precio, de alias o de IPC) guarda el valor anterior, el nuevo, la fecha de vigencia, el motivo (obligatorio), el usuario y la fecha del cambio. Los valores precargados figuran como primera entrada, con su fuente.
@@ -89,6 +89,10 @@ Relevado del código el 21/12/2026. Es la lista que se investiga para el precarg
 - **D-10 Precios viejos actualizados por inflación.** Si una fuente indica, aunque sea aproximadamente, la antigüedad del precio, se lleva a pesos de hoy: `precio × IPC del último mes cargado / IPC del mes del precio`. Se registra el precio original, su mes estimado y el resultado, marcado como "aproximado por IPC". Un precio sin fecha conocida se toma como actual.
 - **D-11 Peso de referencia (P-01, aprobada el 21/12/2026).** Para una dosis por peso en un animal sin pesaje ni peso de ingreso: línea recta de 38,4 kg al nacer a 107 kg a los 80 días de vida. Pasados los 80 días sin pesaje, el importe se marca como estimado con el peso de los 80 días.
 - **D-12 Precios hacia atrás con IPC (aprobada el 21/12/2026).** Para un día anterior a la primera vigencia de un precio, se usa esa primera vigencia llevada a pesos de ese momento: `precio × IPC del mes del día / IPC del mes de la vigencia`. Así, un ternero nacido antes de diciembre se valora con la inflación de su época. El importe se marca como "aproximado por IPC". Un mes posterior al último IPC publicado usa el último índice cargado (todavía no hay dato para ajustar). Si falta el IPC de un mes dentro de la serie, el precio queda "Sin valor".
+- **D-13 Base de los kg de las dietas: tal cual o materia seca (pedido del usuario, 21/12/2026).** Los kg de las dietas de 021 no dicen si son de materia seca (MS) o de alimento tal cual. El administrador elige la base con la que se cargan; por defecto, **tal cual**. Es lo habitual en un tambo mediano: la ración se formula en MS, pero lo que se carga en el mixer y se reparte en el comedero se pesa tal cual, y esos son los kg que registra el corral. El precio genérico existe en las dos versiones y se usa el de la base elegida:
+  - Materia seca: $357,87/kg MS (D-04, plan).
+  - Tal cual: el de MS × 50 % de MS, el contenido típico de una ración de recría con silo de maíz, concentrado y heno: $178,94/kg.
+  - Cambiar la base sigue R-02 (motivo obligatorio) y D-07 (historial), sin fecha de vigencia: describe cómo están cargados los kg, no un precio que cambia en el tiempo. El precio propio de una dieta se entiende en la base elegida.
 - **D-08 Sin servidor.** Se guarda en `localStorage`, clave `databovis.costos.v1`, detrás del puerto `CostSettingsRepository`, igual que farmacia en 019.
 
 ## Reglas
@@ -113,6 +117,7 @@ Relevado del código el 21/12/2026. Es la lista que se investiga para el precarg
 | AC-04 | El historial muestra, para cada cambio: valor anterior, valor nuevo, vigencia, motivo, usuario y fecha. | Test de reglas + manual |
 | AC-05 | El precio de una fecha anterior a un cambio sigue siendo el anterior. | Test de reglas |
 | AC-13 | Un día anterior a la primera vigencia usa ese precio llevado hacia atrás con el IPC y queda marcado como aproximado (D-12). | Test de reglas |
+| AC-14 | La pestaña Dietas muestra el precio genérico tal cual y el de MS, con la base elegida (por defecto tal cual). Las dietas sin precio propio usan el genérico de esa base. Cambiar la base exige motivo y queda en el historial. Los datos guardados antes de este cambio se migran con base tal cual sin perder lo cargado (D-13). | Test de reglas + adaptador + manual |
 | AC-06 | Una dosis `"2 ml / 15 kg"` en un animal de 45 kg con un medicamento a $10/ml cuesta $60. Una dosis `"3 ml"` cuesta 3 × precio por ml. | Test de reglas |
 | AC-07 | Un medicamento sin precio o con dosis ilegible se valora con el promedio por dosis y se marca como estimado. | Test de reglas |
 | AC-08 | "Metacam" y "meloxicam" se valoran con el mismo precio. | Test de reglas |
@@ -131,10 +136,11 @@ No aplica en base. En `localStorage`, clave `databovis.costos.v1`:
 
 ```ts
 {
-  version: 1,
+  version: 2, // la 1 no tenía dietBasis ni el genérico tal cual: se migra al leer (D-13)
   milk: Validity<{ pricePerLiter }>[],
   drugs: { id, name, aliases[], prices: Validity<{ presentationAmount, unit: "ml" | "dosis", presentationPrice, source, consultedOn }>[] }[],
-  diets: { dietId | "GENERICA", prices: Validity<{ pricePerKg, source? }>[] }[],
+  dietBasis: "TAL_CUAL" | "MS",
+  diets: { dietId | "GENERICA" | "GENERICA_TAL_CUAL", prices: Validity<{ pricePerKg, source? }>[] }[],
   cpi: { month: "YYYY-MM", value }[],
   changes: { id, target, from, to, validFrom, reason, actor, at }[]
 }

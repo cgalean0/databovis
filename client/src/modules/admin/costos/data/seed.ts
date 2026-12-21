@@ -7,7 +7,7 @@ import {
   emptyCostSettings,
   type CommandContext,
 } from "../domain/rules.ts";
-import { GENERIC_DIET_ID, type Actor, type CostSettings, type DrugEntry, type DrugPresentation, type PriceSource } from "../domain/types.ts";
+import { GENERIC_DIET_AS_FED_ID, GENERIC_DIET_ID, type Actor, type CostSettings, type DrugEntry, type DrugPresentation, type PriceSource } from "../domain/types.ts";
 
 // Reference values preloaded for the proposal (spec 025, D-07). Sources and
 // dates are documented in spec/features/025-admin-configuracion-costos/plan.md,
@@ -57,6 +57,10 @@ function updated(price: number, month: string): { price: number; cpiAdjusted: Pr
 
 const toltrazuril = updated(16_400, "2026-05");
 const genericDiet = updated(170, "2024-05"); // $170.000 per tonne of dry matter = $170 per kg
+/** D-13: dry matter share of a typical recría ration (corn silage, concentrate and hay). */
+const RATION_DRY_MATTER = 0.5;
+// From the unrounded dry matter price, so the cents do not drift.
+const genericDietAsFed = Math.round((adjustByCpi(170, "2024-05", LAST_CPI_MONTH, cpiSeries) as number) * RATION_DRY_MATTER * 100) / 100;
 
 const DRUGS: DrugSeed[] = [
   { id: "florfenicol", name: "Florfenicol 30 %", aliases: ["Florfenicol", "Florfenicol 300", "Nuflor"],
@@ -128,7 +132,7 @@ export function seedCostSettings(): CostSettings {
 
   state = changeDietPrice(state, {
     dietId: GENERIC_DIET_ID,
-    dietName: "Dieta de Recría (precio genérico)",
+    dietName: "Genérica, materia seca",
     value: genericDiet.price,
     validFrom: CONSULTED_ON,
     reason: REASON,
@@ -138,6 +142,21 @@ export function seedCostSettings(): CostSettings {
       consultedOn: CONSULTED_ON,
       note: "$170.000 por tonelada de materia seca, de hace unos 949 días. Estimado hasta tener el costo real del cliente",
       cpiAdjusted: genericDiet.cpiAdjusted,
+    },
+  }, SYSTEM, ctx).state;
+
+  state = changeDietPrice(state, {
+    dietId: GENERIC_DIET_AS_FED_ID,
+    dietName: "Genérica, tal cual",
+    value: genericDietAsFed,
+    validFrom: CONSULTED_ON,
+    reason: REASON,
+    source: {
+      label: "De Frente al Campo",
+      url: "https://www.defrentealcampo.com.ar/cria-recria-vs-recria-feedlot-quien-da-mas/",
+      consultedOn: CONSULTED_ON,
+      // No cpiAdjusted: its original $170 is per kg of dry matter, so showing it here would mislead.
+      note: "El genérico de materia seca ($357,87/kg, actualizado por IPC) × 50 % de MS, el de una ración de recría típica con silo de maíz, concentrado y heno. Estimado hasta tener el costo real del cliente",
     },
   }, SYSTEM, ctx).state;
 
