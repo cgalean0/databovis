@@ -26,9 +26,9 @@
 
 ## 3. Frontend
 
-- [ ] T13. `useAnimalCosts` y `AnimalCostsView` (tarjeta de vaquillona y tabla por animal).
+- [ ] T13. `useAnimalCosts` y `AnimalCostsView` (tarjeta de vaquillona y tabla por animal). Hecha la tabla por animal: costo por etapa, total, ajustado y marcas, con filtro por sexo y paginado. Probada con los 307 animales de docker a 375, 768 y 1280 px sin desborde. Falta la tarjeta de vaquillona, que espera P-02 y P-05.
 - [ ] T14. `CostSimulatorView`.
-- [ ] T15. Pestaña "Por animal" dentro de la sección Costos de Administración (la sección existe desde T23 de la 025).
+- [x] T15. Pestaña "Por animal" dentro de la sección Costos de Administración. Para que las tres pestañas entren en un teléfono, "Costo de producción" pasa a llamarse "Producción".
 - [ ] T16. La tarjeta de la 008 lee los precios de 025.
 
 ## 4. Verificación
