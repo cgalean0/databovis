@@ -2,7 +2,14 @@ import { useId, useMemo, useState, type FormEvent } from "react";
 import { ArrowLeft, Plus, MoveRight, Syringe } from "lucide-react";
 import type { Ternero } from "../../../types";
 import { Pagination, usePagination } from "../../../components/ui/Pagination";
-import { applyGroupEvent, assignCalfToPen, createGuacheraPen, describePenError } from "../adapters/pensApi.ts";
+import {
+  applyGroupEvent,
+  assignCalfToPen,
+  createGuacheraPen,
+  describePenError,
+  resolveReturn,
+  type GuacheraReturn,
+} from "../adapters/pensApi.ts";
 import {
   GROUP_EVENT_LABEL,
   splitWeaned,
@@ -34,6 +41,8 @@ const KINDS: PenKind[] = ["MACHOS", "TRANSICION"];
 interface GuacheraPensProps {
   pens: GuacheraPen[];
   groupEvents: GroupEvent[];
+  /** Calves recría rejected, back in guachera (S5). */
+  returns: GuacheraReturn[];
   loading: boolean;
   error: string | null;
   /** Calves currently in guachera. */
@@ -47,6 +56,7 @@ interface GuacheraPensProps {
 export default function GuacheraPens({
   pens,
   groupEvents,
+  returns,
   loading,
   error,
   calves,
@@ -95,6 +105,8 @@ export default function GuacheraPens({
           {message}
         </p>
       ) : null}
+
+      <ReturnedCalves returns={returns} pens={pens} calves={calves} performedBy={performedBy} onChanged={changed} />
 
       <CreatePenForm
         performedBy={performedBy}
@@ -749,5 +761,136 @@ function GroupEventForm({
             : `${GROUP_EVENT_LABEL[type]} ${count} ${noun}`}
       </button>
     </form>
+  );
+}
+
+/** S5: calves recría rejected, with the reason; the guachera vet sends each to a pen or takes it off the list. */
+function ReturnedCalves({
+  returns,
+  pens,
+  calves,
+  performedBy,
+  onChanged,
+}: {
+  returns: GuacheraReturn[];
+  pens: GuacheraPen[];
+  calves: Ternero[];
+  performedBy: string;
+  onChanged: (message: string) => Promise<void>;
+}) {
+  if (returns.length === 0) return null;
+  return (
+    <section aria-labelledby="returned-title" className="space-y-3 rounded-xl border border-amber-200 bg-amber-50/60 p-4">
+      <h3 id="returned-title" className="font-semibold text-amber-900">
+        Devueltos por Recría · {returns.length}
+      </h3>
+      <ul className="space-y-3">
+        {returns.map((r) => (
+          <ReturnedRow
+            key={r.calfId}
+            item={r}
+            calf={calves.find((c) => c.id === r.calfId) ?? null}
+            pens={pens}
+            performedBy={performedBy}
+            onChanged={onChanged}
+          />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function ReturnedRow({
+  item,
+  calf,
+  pens,
+  performedBy,
+  onChanged,
+}: {
+  item: GuacheraReturn;
+  calf: Ternero | null;
+  pens: GuacheraPen[];
+  performedBy: string;
+  onChanged: (message: string) => Promise<void>;
+}) {
+  const uid = useId();
+  const [target, setTarget] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const name = calf ? calfLabel(calf) : item.calfId;
+  const kind: PenKind | null = calf ? (calf.sexo === "H" ? "TRANSICION" : "MACHOS") : null;
+  const options = pens.filter((p) => p.kind === kind && p.animals < PEN_CAPACITY);
+
+  async function run(action: () => Promise<unknown>, done: string) {
+    if (saving) return;
+    setError(null);
+    setSaving(true);
+    try {
+      await action();
+      await onChanged(done);
+    } catch (e) {
+      setError(describePenError(e));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <li className="space-y-2 rounded-lg border border-amber-200 bg-card p-3">
+      <div>
+        <p className="whitespace-nowrap font-mono text-lg font-bold">{name}</p>
+        <p className="text-sm">
+          <span className="font-semibold">Motivo:</span> {item.reason}
+        </p>
+        <p className="text-xs text-muted-foreground">
+          Rechazado por {item.rejectedBy} · {new Date(item.rejectedAt).toLocaleDateString("es-AR")}
+        </p>
+      </div>
+      <div className="flex flex-wrap items-end gap-2">
+        {options.length > 0 ? (
+          <>
+            <label htmlFor={uid} className="sr-only">
+              Mandar {name} a un corral
+            </label>
+            <select
+              id={uid}
+              name="returnPen"
+              value={target}
+              onChange={(e) => setTarget(e.target.value)}
+              className="min-h-11 rounded-lg border bg-background px-3 text-base sm:text-sm"
+            >
+              <option value="">Mandar a corral…</option>
+              {options.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name} ({p.animals}/{PEN_CAPACITY})
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              disabled={saving || !target}
+              onClick={() =>
+                void run(
+                  () => assignCalfToPen(item.calfId, target, performedBy),
+                  `${name} va a ${options.find((p) => p.id === target)?.name ?? "el corral"}.`,
+                )
+              }
+              className="inline-flex min-h-11 items-center gap-1 rounded-lg border px-3 text-sm font-semibold disabled:opacity-60 touch-manipulation"
+            >
+              <MoveRight size={15} aria-hidden="true" /> Mandar
+            </button>
+          </>
+        ) : null}
+        <button
+          type="button"
+          disabled={saving}
+          onClick={() => void run(() => resolveReturn(item.calfId, performedBy), `${name} quedó en Guachera sin corral.`)}
+          className="inline-flex min-h-11 items-center rounded-lg border px-3 text-sm font-semibold disabled:opacity-60 touch-manipulation"
+        >
+          Dejar sin corral
+        </button>
+      </div>
+      {error ? <p role="alert" className={ALERT}>{error}</p> : null}
+    </li>
   );
 }

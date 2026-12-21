@@ -102,6 +102,8 @@ export class ApiRequestError extends Error {
 }
 
 async function parseJson<T>(response: Response): Promise<T> {
+  // 204 No Content (for example resolving a returned calf) has no body to read.
+  if (response.status === 204) return undefined as T;
   return (await response.json()) as T;
 }
 

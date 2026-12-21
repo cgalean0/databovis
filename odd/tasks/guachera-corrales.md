@@ -35,7 +35,7 @@ User text (verbatim, `docs/cosas-que-agregar.md`):
 | T3 | S4 | inline | done: V10 + POST/GET group-events, exit checked for every calf before any exit (AnimalsPort.exitBlocker); RED 9/9 → GREEN, server 164/164, V1–V10 on PostgreSQL 16. Client: domain (+4 tests), selection + group form in pen detail, group vaccines in each animal's history, weaned stage; client 197/198, E2E 14/14 | e9d3e447, 3cabcba0 |
 | T5 | S4 | inline | done: TRATAMIENTO replaces VACUNAR; each calf gets a TREATED CalfEvent (detail = what was applied); client timeline titled with it (VacunaRecord.titulo). Group tests rewritten (RED 5 → GREEN 9/9) | (this commit) |
 | T6 | S6 | inline | done: splitWeaned (+1 test); the form asks "¿Es un error?" with "Cancelar el deslechado del grupo" or "Deslechar solo los otros N"; the server still rejects as a safety net | (this commit) |
-| T4 | S5 | inline | pending: recría receives a group, accepts or rejects with a reason; rejected back to guachera, listed for the vet | |
+| T4 | S5 | inline | done: server 48753e59 — V11 recria_arrival + guachera_return, group exit carries transferGroupId, GET /recria/arrivals, POST /recria/arrivals/receive, AnimalsPort.returnToGuachera + CalfReturnedToGuachera (animals public, no guachera→recría dependency), GET /guachera/returns + resolve; RED 7/7 → GREEN, suite 170/170, V1–V11 on PostgreSQL 16. Client: recría ArrivalGroups (receive.ts +4 tests) replaces ReadyToAdmitList/AdmitDialog; "Devueltos por Recría" in Corrales; request() accepts 204; E2E 13/13 | 48753e59, (this commit) |
 | T7 | S7 | inline | pending: confirm or replace caravana/botón on admission to guachera and recría, recorded on the timeline | |
 
 ## Log

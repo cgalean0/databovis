@@ -10,6 +10,7 @@ import type {
   RecriaCalf,
   Weighing,
 } from "../domain/types.ts";
+import type { ArrivalGroup } from "../domain/receive.ts";
 
 const BASE = "/api/v1/recria";
 const calf = (id: string) => `${BASE}/calves/${encodeURIComponent(id)}`;
@@ -113,4 +114,21 @@ export function listPenMoves(id: string): Promise<PenMove[]> {
 /** Server messages (400/403/409) are shown verbatim; anything else is a connection problem. */
 export function describeError(error: unknown): string {
   return error instanceof ApiRequestError ? error.message : "No se pudo conectar con el servidor.";
+}
+
+/** Spec 024 S5: what guachera sent, by transfer group. */
+export function listArrivals(): Promise<ArrivalGroup[]> {
+  return request<ArrivalGroup[]>(`${BASE}/arrivals`);
+}
+
+export interface ReceivePayload {
+  penId?: string;
+  accepted: string[];
+  rejected: { calfId: string; reason: string }[];
+  performedBy: string;
+}
+
+/** Accepts calves into one pen and rejects others with their reason; rejected ones go back to guachera. */
+export function receiveArrivals(payload: ReceivePayload): Promise<{ admitted: number; rejected: number }> {
+  return request<{ admitted: number; rejected: number }>(`${BASE}/arrivals/receive`, post(payload));
 }

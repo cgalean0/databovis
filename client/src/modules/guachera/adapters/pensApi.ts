@@ -44,3 +44,20 @@ export function applyGroupEvent(payload: GroupEventPayload): Promise<GroupEvent>
 export function listGroupEvents(): Promise<GroupEvent[]> {
   return request<GroupEvent[]>(`${BASE}/group-events`);
 }
+
+/** A calf recría rejected, back in guachera with its reason (spec 024 S5). */
+export interface GuacheraReturn {
+  calfId: string;
+  reason: string;
+  rejectedBy: string;
+  rejectedAt: string;
+}
+
+export function listReturns(): Promise<GuacheraReturn[]> {
+  return request<GuacheraReturn[]>(`${BASE}/returns`);
+}
+
+/** The vet decided on the calf without a pen: it leaves the list. */
+export function resolveReturn(calfId: string, performedBy: string): Promise<void> {
+  return request<void>(`${BASE}/returns/${encodeURIComponent(calfId)}/resolve`, post({ performedBy }));
+}

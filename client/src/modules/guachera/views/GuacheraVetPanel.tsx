@@ -207,6 +207,7 @@ export default function GuacheraVetPanel({
           <GuacheraPens
             pens={area.pens.pens}
             groupEvents={area.pens.groupEvents}
+            returns={area.pens.returns}
             loading={area.pens.loading}
             error={area.pens.error}
             calves={ingresados}
