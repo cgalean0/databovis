@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../../../../app/components/ui/dialog";
 import { errorMessage } from "../hooks/useCostSettings";
+import { parseAmount } from "../views/presenters";
 
 export const inputClass =
   "w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 aria-[invalid=true]:border-red-400";
@@ -11,9 +12,16 @@ export const secondaryButtonClass =
 
 export interface PriceChangeInput {
   value: number;
+  /** YYYY-MM-DD, or YYYY-MM when `period` is "month". */
   validFrom: string;
   reason: string;
+  /** Only with `presentation`: what the bottle or box holds (R-05). */
+  amount?: number;
+  unit?: "ml" | "dosis";
 }
+
+/** Domain fields shown by another control of this form. */
+const FIELD_ALIASES: Record<string, string> = { month: "validFrom", price: "value" };
 
 interface PriceChangeDialogProps {
   open: boolean;
@@ -23,6 +31,10 @@ interface PriceChangeDialogProps {
   valueLabel: string;
   initialValue: number | null;
   today: string;
+  /** "month" asks for a month instead of a date (CPI). */
+  period?: "day" | "month";
+  /** Asks for the presentation too (drug prices). */
+  presentation?: { amount: number | null; unit: "ml" | "dosis" } | null;
   /** Rejects with the domain error; its `field` puts the message next to the control. */
   onSubmit: (input: PriceChangeInput) => Promise<unknown>;
 }
@@ -48,10 +60,15 @@ function Labeled({ id, label, hint, children }: { id: string; label: string; hin
 }
 
 /** Value, validity and mandatory reason of a price change (R-01, R-02, D-07). */
-export default function PriceChangeDialog({ open, onOpenChange, title, description, valueLabel, initialValue, today, onSubmit }: PriceChangeDialogProps) {
+export default function PriceChangeDialog({
+  open, onOpenChange, title, description, valueLabel, initialValue, today, onSubmit, period = "day", presentation = null,
+}: PriceChangeDialogProps) {
   const id = useId();
   const [value, setValue] = useState("");
-  const [validFrom, setValidFrom] = useState(today);
+  const firstPeriod = period === "month" ? today.slice(0, 7) : today;
+  const [validFrom, setValidFrom] = useState(firstPeriod);
+  const [amount, setAmount] = useState("");
+  const [unit, setUnit] = useState<"ml" | "dosis">("ml");
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<{ field: string | null; message: string } | null>(null);
@@ -60,10 +77,13 @@ export default function PriceChangeDialog({ open, onOpenChange, title, descripti
   useEffect(() => {
     if (!open) return;
     setValue(initialValue === null ? "" : String(initialValue).replace(".", ","));
-    setValidFrom(today);
+    setValidFrom(firstPeriod);
+    setAmount(presentation?.amount ? String(presentation.amount) : "");
+    setUnit(presentation?.unit ?? "ml");
     setReason("");
     setError(null);
-  }, [open, initialValue, today]);
+    // Reset only when the dialog opens: `presentation` is a new object on each render.
+  }, [open]);
 
   useEffect(() => {
     if (!error) return;
@@ -72,18 +92,18 @@ export default function PriceChangeDialog({ open, onOpenChange, title, descripti
   }, [error, id]);
 
   const errorFor = (field: string) => (error?.field === field ? error.message : null);
-  const known = ["value", "validFrom", "reason"];
+  const known = ["value", "validFrom", "reason", "amount", "unit"];
 
   async function submit() {
     setBusy(true);
     setError(null);
     try {
-      // Accepts "1.234,56" and "1234.56"; the domain rejects anything that is not a number.
-      const normalized = value.includes(",") ? value.replace(/\./g, "").replace(",", ".") : value;
-      await onSubmit({ value: value.trim() === "" ? Number.NaN : Number(normalized), validFrom, reason });
+      const extra = presentation ? { amount: parseAmount(amount), unit } : {};
+      await onSubmit({ value: parseAmount(value), validFrom, reason, ...extra });
       onOpenChange(false);
     } catch (e) {
-      const field = e instanceof Error && "field" in e && typeof e.field === "string" ? e.field : null;
+      const raw = e instanceof Error && "field" in e && typeof e.field === "string" ? e.field : null;
+      const field = raw ? (FIELD_ALIASES[raw] ?? raw) : null;
       setError({ field: field && known.includes(field) ? field : null, message: errorMessage(e) });
     } finally {
       setBusy(false);
@@ -109,12 +129,37 @@ export default function PriceChangeDialog({ open, onOpenChange, title, descripti
             <DialogDescription>{description}</DialogDescription>
           </DialogHeader>
 
+          {presentation && (
+            <div className="grid grid-cols-[minmax(0,1fr)_7rem] gap-3">
+              <Labeled id={`${id}-amount`} label="Contenido de la presentación">
+                <input
+                  id={`${id}-amount`}
+                  name="amount"
+                  inputMode="decimal"
+                  placeholder="Ej.: 100…"
+                  value={amount}
+                  onChange={(e) => setAmount(e.target.value)}
+                  aria-invalid={Boolean(errorFor("amount")) || undefined}
+                  aria-describedby={describedBy("amount")}
+                  className={`${inputClass} font-mono tabular-nums`}
+                />
+                <FieldError id={`${id}-amount-error`} message={errorFor("amount")} />
+              </Labeled>
+              <Labeled id={`${id}-unit`} label="Unidad">
+                <select id={`${id}-unit`} name="unit" value={unit} onChange={(e) => setUnit(e.target.value as "ml" | "dosis")} className={inputClass}>
+                  <option value="ml">ml</option>
+                  <option value="dosis">dosis</option>
+                </select>
+              </Labeled>
+            </div>
+          )}
+
           <Labeled id={`${id}-value`} label={valueLabel}>
             <input
               id={`${id}-value`}
               name="value"
               inputMode="decimal"
-              placeholder="Ej.: 559,41…"
+              placeholder="Ej.: 1.234,56…"
               value={value}
               onChange={(e) => setValue(e.target.value)}
               aria-invalid={Boolean(errorFor("value")) || undefined}
@@ -124,12 +169,16 @@ export default function PriceChangeDialog({ open, onOpenChange, title, descripti
             <FieldError id={`${id}-value-error`} message={errorFor("value")} />
           </Labeled>
 
-          <Labeled id={`${id}-validFrom`} label="Vigente desde" hint="No puede ser posterior a hoy. Para una fecha ya cargada, reemplaza el valor.">
+          <Labeled
+            id={`${id}-validFrom`}
+            label={period === "month" ? "Mes" : "Vigente desde"}
+            hint={period === "month" ? "No se carga un mes futuro. Si el mes ya está, se corrige." : "No puede ser posterior a hoy. Para una fecha ya cargada, reemplaza el valor."}
+          >
             <input
               id={`${id}-validFrom`}
               name="validFrom"
-              type="date"
-              max={today}
+              type={period === "month" ? "month" : "date"}
+              max={firstPeriod}
               value={validFrom}
               onChange={(e) => setValidFrom(e.target.value)}
               aria-invalid={Boolean(errorFor("validFrom")) || undefined}

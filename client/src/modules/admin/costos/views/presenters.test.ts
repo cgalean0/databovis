@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { emptyCostSettings } from "../domain/rules.ts";
 import type { CostChange, CostSettings } from "../domain/types.ts";
-import { describeTarget, drugRows, formatChangeValue, formatMoney, historyRows, milkRows } from "./presenters.ts";
+import { describeTarget, drugRows, formatChangeValue, formatMoney, historyRows, milkRows, parseAmount } from "./presenters.ts";
 
 const SETTINGS: CostSettings = {
   ...emptyCostSettings(),
@@ -74,5 +74,28 @@ describe("filas de la pantalla", () => {
     assert.equal(describeTarget({ kind: "dietPrice", dietId: "GENERICA" }, SETTINGS), "Precio de la dieta GENERICA");
     assert.equal(describeTarget({ kind: "cpi", month: "2026-10" }, SETTINGS), "IPC de 2026-10");
     assert.equal(describeTarget({ kind: "cpiSeries", from: "2024-01", to: "2026-10" }, SETTINGS), "Serie de IPC 2024-01 a 2026-10");
+  });
+});
+
+describe("lectura de importes escritos a mano", () => {
+  it("entiende el formato argentino y el punto decimal", () => {
+    assert.equal(parseAmount("5.000"), 5000);
+    assert.equal(parseAmount("1.234,56"), 1234.56);
+    assert.equal(parseAmount("22706"), 22706);
+    assert.equal(parseAmount("559,41"), 559.41);
+    assert.equal(parseAmount("559.41"), 559.41);
+    assert.equal(parseAmount(" 12.785,9321 "), 12785.9321);
+  });
+
+  it("lo vacío o ilegible no es un número (el dominio lo rechaza)", () => {
+    assert.ok(Number.isNaN(parseAmount("")));
+    assert.ok(Number.isNaN(parseAmount("abc")));
+  });
+});
+
+describe("el historial muestra el IPC como índice, no como dinero", () => {
+  it("formatea según lo que cambió", () => {
+    assert.equal(formatChangeValue(13100, { kind: "cpi", month: "2026-11" }), "13.100");
+    assert.equal(formatChangeValue(600, { kind: "milk" }), "$ 600,00");
   });
 });

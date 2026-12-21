@@ -1,10 +1,11 @@
-import { useMemo, useState } from "react";
-import { History, Pencil } from "lucide-react";
+import { useMemo, useState, type ComponentProps } from "react";
+import { History, Pencil, Tags } from "lucide-react";
 import type { Usuario } from "../../../../types/ternero";
-import PriceChangeDialog, { primaryButtonClass } from "../components/PriceChangeDialog";
+import AliasesDialog from "../components/AliasesDialog";
+import PriceChangeDialog, { primaryButtonClass, secondaryButtonClass } from "../components/PriceChangeDialog";
 import { useCostSettings } from "../hooks/useCostSettings";
 import { costSettingsRepository } from "../repository";
-import type { PriceSource } from "../domain/types";
+import type { DrugPresentation, PriceSource } from "../domain/types";
 import { drugRows, formatChangeValue, formatMoney, formatPresentation, historyRows, milkRows } from "./presenters";
 
 type Tab = "leche" | "medicamentos" | "historial";
@@ -13,6 +14,13 @@ const TABS: { id: Tab; label: string }[] = [
   { id: "medicamentos", label: "Medicamentos" },
   { id: "historial", label: "Historial" },
 ];
+
+/** What the price dialog is editing. */
+type Editing =
+  | { kind: "milk" }
+  | { kind: "drug"; id: string; name: string; current: DrugPresentation | null };
+
+const smallButtonClass = secondaryButtonClass.replace("px-4 py-2", "px-2.5 py-1 text-xs");
 
 const DATE = new Intl.DateTimeFormat("es-AR", { day: "2-digit", month: "2-digit", year: "numeric" });
 const DATE_TIME = new Intl.DateTimeFormat("es-AR", { dateStyle: "short", timeStyle: "short" });
@@ -53,7 +61,14 @@ export default function CostSettingsView({ currentUser }: { currentUser: Pick<Us
   const repository = useMemo(() => costSettingsRepository(), []);
   const { settings, loadError, loadIssue, run } = useCostSettings(repository, currentUser);
   const [tab, setTab] = useState<Tab>("leche");
-  const [editingMilk, setEditingMilk] = useState(false);
+  // Kept after closing so the dialog does not go blank during its exit animation.
+  const [editing, setEditingState] = useState<Editing | null>(null);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const setEditing = (e: Editing) => {
+    setEditingState(e);
+    setDialogOpen(true);
+  };
+  const [aliasesOf, setAliasesOf] = useState<{ id: string; name: string; aliases: string[] } | null>(null);
   const [announcement, setAnnouncement] = useState("");
   const today = localToday();
 
@@ -64,6 +79,36 @@ export default function CostSettingsView({ currentUser }: { currentUser: Pick<Us
 
   const milk = milkRows(settings, today);
   const currentMilk = milk.find((row) => row.current) ?? null;
+  const dialog = editing ? dialogProps(editing) : null;
+
+  function dialogProps(e: Editing): Omit<ComponentProps<typeof PriceChangeDialog>, "open" | "onOpenChange" | "today"> {
+    switch (e.kind) {
+      case "milk":
+        return {
+          title: "Cambiar el precio de la leche",
+          description: "Precio por litro que el tambo deja de vender por darle leche a la guachera.",
+          valueLabel: "$ por litro",
+          initialValue: currentMilk?.value ?? null,
+          onSubmit: async (input) => {
+            await run((repo, actor) => repo.changeMilkPrice(input, actor));
+            setAnnouncement(`Precio de la leche guardado: ${formatMoney(input.value)} por litro.`);
+          },
+        };
+      case "drug":
+        return {
+          title: `Cambiar el precio de ${e.name}`,
+          description: "Precio de la presentación que se compra. El costo de cada dosis sale de dividirlo por su contenido.",
+          valueLabel: "$ de la presentación",
+          initialValue: e.current?.price ?? null,
+          presentation: { amount: e.current?.amount ?? null, unit: e.current?.unit ?? "ml" },
+          onSubmit: async ({ value, validFrom, reason, amount, unit }) => {
+            const presentation = { amount: amount ?? Number.NaN, unit: unit ?? "ml", price: value };
+            await run((repo, actor) => repo.changeDrugPrice({ drugId: e.id, presentation, validFrom, reason }, actor));
+            setAnnouncement(`Precio de ${e.name} guardado.`);
+          },
+        };
+    }
+  }
 
   return (
     <div className="max-w-5xl mx-auto space-y-5">
@@ -101,7 +146,7 @@ export default function CostSettingsView({ currentUser }: { currentUser: Pick<Us
                 Hoy: <span className="font-mono tabular-nums text-foreground">{currentMilk ? `${formatMoney(currentMilk.value)} por litro` : "Sin valor"}</span>
               </p>
             </div>
-            <button type="button" className={primaryButtonClass} onClick={() => setEditingMilk(true)}>
+            <button type="button" className={primaryButtonClass} onClick={() => setEditing({ kind: "milk" })}>
               <Pencil size={15} aria-hidden="true" /> Cambiar precio
             </button>
           </div>
@@ -138,7 +183,7 @@ export default function CostSettingsView({ currentUser }: { currentUser: Pick<Us
           <Panel>
             <table className="w-full text-sm">
               <thead className="border-b border-border">
-                <tr><th className={thClass}>Medicamento</th><th className={thClass}>Presentación</th><th className={`${thClass} text-right`}>Por unidad</th><th className={thClass}>Fuente</th></tr>
+                <tr><th className={thClass}>Medicamento</th><th className={thClass}>Presentación</th><th className={`${thClass} text-right`}>Por unidad</th><th className={thClass}>Fuente</th><th className={thClass}><span className="sr-only">Acciones</span></th></tr>
               </thead>
               <tbody className="divide-y divide-border">
                 {drugRows(settings, today).map((row) => (
@@ -152,6 +197,18 @@ export default function CostSettingsView({ currentUser }: { currentUser: Pick<Us
                       {row.unitPrice === null ? <span className="text-amber-700">Usa el promedio</span> : `${formatMoney(row.unitPrice)} / ${row.unitLabel}`}
                     </td>
                     <td className={`${tdClass} min-w-56`}>{row.current ? <Source source={row.current.source} /> : <span className="text-xs text-muted-foreground">Sin precio publicado</span>}</td>
+                    <td className={`${tdClass} whitespace-nowrap`}>
+                      <div className="flex gap-1.5">
+                        <button type="button" className={smallButtonClass} aria-label={`Cambiar el precio de ${row.name}`}
+                          onClick={() => setEditing({ kind: "drug", id: row.id, name: row.name, current: row.current?.value ?? null })}>
+                          <Pencil size={13} aria-hidden="true" /> Precio
+                        </button>
+                        <button type="button" className={smallButtonClass} aria-label={`Editar los alias de ${row.name}`}
+                          onClick={() => setAliasesOf({ id: row.id, name: row.name, aliases: row.aliases })}>
+                          <Tags size={13} aria-hidden="true" /> Alias
+                        </button>
+                      </div>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -173,7 +230,7 @@ export default function CostSettingsView({ currentUser }: { currentUser: Pick<Us
                   <span className="text-xs text-muted-foreground">{DATE_TIME.format(new Date(row.at))} · {row.actor.name}</span>
                 </div>
                 <p className="mt-1 font-mono text-xs tabular-nums text-foreground break-words">
-                  {formatChangeValue(row.from)} → {formatChangeValue(row.to)} · vigente desde {formatDate(row.validFrom)}
+                  {formatChangeValue(row.from, row.target)} → {formatChangeValue(row.to, row.target)} · vigente desde {formatDate(row.validFrom)}
                 </p>
                 <p className="mt-1 text-muted-foreground break-words">{row.reason}</p>
               </li>
@@ -183,16 +240,23 @@ export default function CostSettingsView({ currentUser }: { currentUser: Pick<Us
       )}
 
       <PriceChangeDialog
-        open={editingMilk}
-        onOpenChange={setEditingMilk}
-        title="Cambiar el precio de la leche"
-        description="Precio por litro que el tambo deja de vender por darle leche a la guachera."
-        valueLabel="$ por litro"
-        initialValue={currentMilk?.value ?? null}
+        open={dialogOpen && dialog !== null}
+        onOpenChange={setDialogOpen}
         today={today}
-        onSubmit={async (input) => {
-          await run((repo, actor) => repo.changeMilkPrice(input, actor));
-          setAnnouncement(`Precio de la leche guardado: ${formatMoney(input.value)} por litro desde ${formatDate(input.validFrom)}.`);
+        title=""
+        description=""
+        valueLabel=""
+        initialValue={null}
+        onSubmit={async () => undefined}
+        {...dialog}
+      />
+      <AliasesDialog
+        drug={aliasesOf}
+        onClose={() => setAliasesOf(null)}
+        onSubmit={async ({ aliases, reason }) => {
+          if (!aliasesOf) return;
+          await run((repo, actor) => repo.setDrugAliases({ drugId: aliasesOf.id, aliases, reason }, actor));
+          setAnnouncement(`Alias de ${aliasesOf.name} guardados.`);
         }}
       />
     </div>

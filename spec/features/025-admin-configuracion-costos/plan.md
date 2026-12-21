@@ -87,8 +87,8 @@ La estimación de tamaño quedó corta, sobre todo porque no contaba las pruebas
 |---|---|---|---|
 | Spec, plan y roadmap | — | solo documentos | #26 |
 | PR 1: dominio, seed, puerto y adaptador | ~300 | ~1.270 | #27 reglas e IPC (D-12) · #28 valoración de dosis · #29 precargado, puerto y adaptador |
-| PR 2: pantalla | ~350 | ~800 | #30 hook y presentación · PR 5 vista Leche, Medicamentos (lectura) e Historial, y menú · PR 6 Dietas, Inflación, edición de medicamentos y alias, exportes (T17) |
-| PR 3: servidor (D-09) | chico | pendiente | PR 7 |
+| PR 2: pantalla | ~350 | ~1.180 | #30 hook y presentación · #31 vista Leche, Medicamentos (lectura) e Historial, y menú · PR 6 edición de precio y alias de medicamentos · PR 7 Dietas, Inflación y exportes (T17) |
+| PR 3: servidor (D-09) | chico | pendiente | PR 8 |
 
 ## Estimación
 
