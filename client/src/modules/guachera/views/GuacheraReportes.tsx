@@ -4,6 +4,7 @@ import {
 import type { Ternero } from "../../../types";
 import { isDeslechado } from "../../../utils/stages";
 import { fmtShort, diasEnGuachera } from "../../../utils/dates";
+import { Pagination, usePagination } from "../../../components/ui/Pagination";
 import { StageBadge } from "../../../components/ui/display";
 import { downloadImportTxt } from "../../../utils/export";
 
@@ -59,13 +60,15 @@ export default function GuacheraReportes({
   importError,
   setImportError,
 }: GuacheraReportesProps) {
+  const deslechadosBase = ingresados.filter(t => t.etapaActual && isDeslechado(t.etapaActual));
+  const filtered = deslechadosBase.filter(t => exportSexFilter === "todos" || t.sexo === exportSexFilter);
+  const pg = usePagination(filtered);
+  const importedPg = usePagination<ImportedAnimal>(importedData?.animales ?? []);
   return (
     <div className="max-w-5xl mx-auto">
 
       {/* ═══ A. Exportar Deslechados ═══ */}
       {(() => {
-        const deslechadosBase = ingresados.filter(t => t.etapaActual && isDeslechado(t.etapaActual));
-        const filtered = deslechadosBase.filter(t => exportSexFilter === "todos" || t.sexo === exportSexFilter);
         const allSelected = filtered.length > 0 && filtered.every(t => exportSeleccion.has(t.id));
         return (
           <div className="bg-card border border-border rounded-xl overflow-hidden mb-6">
@@ -86,7 +89,7 @@ export default function GuacheraReportes({
                 {([{ label: "Todos", val: "todos" }, { label: "Machos", val: "M" }, { label: "Hembras", val: "H" }] as const).map(({ label, val }) => (
                   <button
                     key={val}
-                    onClick={() => setExportSexFilter(val)}
+                    onClick={() => { setExportSexFilter(val); pg.reset(); }}
                     className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
                       exportSexFilter === val ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:bg-muted/80"
                     }`}
@@ -136,7 +139,7 @@ export default function GuacheraReportes({
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-border">
-                      {filtered.map(t => (
+                      {pg.items.map(t => (
                         <tr key={t.id} className="hover:bg-muted/50 transition-colors">
                           <td className="px-4 py-3">
                             <input
@@ -173,6 +176,7 @@ export default function GuacheraReportes({
                     </tbody>
                   </table>
                 </div>
+                <div className="px-5"><Pagination page={pg} onPageChange={pg.setPage} label="deslechados" /></div>
                 <div className="px-5 py-4 border-t border-border flex items-center justify-between">
                   <p className="font-mono text-xs text-muted-foreground">
                     El JSON incluye datos del animal, etapas y pesos registrados
@@ -252,7 +256,7 @@ export default function GuacheraReportes({
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-border">
-                      {importedData.animales.map((a: any, i: number) => (
+                      {importedPg.items.map((a: any, i: number) => (
                         <tr key={i} className="hover:bg-muted/50 transition-colors">
                           <td className="px-3 py-2.5 font-semibold text-foreground text-xs">{a.id_interno}</td>
                           <td className="px-3 py-2.5 font-mono text-xs text-muted-foreground">{a.senasa_caravana || "—"}</td>
@@ -269,6 +273,7 @@ export default function GuacheraReportes({
                     </tbody>
                   </table>
                 </div>
+                <Pagination page={importedPg} onPageChange={importedPg.setPage} label="animales importados" />
                 {/* Stage history accordion for imported data */}
                 {importedData.animales.some((a: any) => a.historial_etapas?.length > 0) && (
                   <div className="mt-4">
@@ -277,7 +282,7 @@ export default function GuacheraReportes({
                         <Clock size={14} /> Ver historial de etapas
                       </summary>
                       <div className="px-4 py-3 space-y-3 border-t border-border">
-                        {importedData.animales.map((a: any, i: number) =>
+                        {importedPg.items.map((a: any, i: number) =>
                           a.historial_etapas?.length > 0 ? (
                             <div key={i}>
                               <p className="font-semibold text-sm text-foreground mb-1">{a.id_interno}</p>

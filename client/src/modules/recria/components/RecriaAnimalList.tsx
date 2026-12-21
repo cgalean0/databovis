@@ -1,3 +1,4 @@
+import { Pagination, usePagination } from "../../../components/ui/Pagination";
 import { formatAnimalId } from "../../../utils/ids";
 import { dailyGainLabel, daysInRecria, weightLabel } from "../domain/rules.ts";
 import type { RecriaCalf } from "../domain/types.ts";
@@ -17,6 +18,7 @@ export default function RecriaAnimalList({
   onSelect,
 }: RecriaAnimalListProps) {
   const now = new Date();
+  const pg = usePagination(animals);
   if (loading) {
     return <p className="text-sm text-muted-foreground">Cargando animales…</p>;
   }
@@ -31,8 +33,9 @@ export default function RecriaAnimalList({
     );
   }
   return (
+    <>
     <ul aria-label="Animales en Recría" className="space-y-2">
-      {animals.map((calf) => {
+      {pg.items.map((calf) => {
         const selected = calf.id === selectedId;
         const days = daysInRecria(calf.admittedAt, now);
         return (
@@ -63,5 +66,7 @@ export default function RecriaAnimalList({
         );
       })}
     </ul>
+    <Pagination page={pg} onPageChange={pg.setPage} label="animales" />
+    </>
   );
 }

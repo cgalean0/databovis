@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import type { Ternero, Usuario } from "../../../types";
 import { fmtShort } from "../../../utils/dates";
+import { Pagination, usePagination } from "../../../components/ui/Pagination";
 import { StatusPill } from "../../../components/ui/display";
 import RoleSwitcher from "../../../app/components/RoleSwitcher";
 import { isBackendId } from "../../../utils/ids";
@@ -41,6 +42,7 @@ export default function ParteroDashboard({
   onRequestDeath,
 }: ParteroDashboardProps) {
   const todayStr = new Date().toISOString().slice(0, 10);
+  const pg = usePagination(mine);
   const todayCount = mine.filter((t) =>
     t.fechaCreacion.startsWith(todayStr),
   ).length;
@@ -136,7 +138,7 @@ export default function ParteroDashboard({
             Mis Registros
           </h2>
           <div className="space-y-2">
-            {mine.map((t) => {
+            {pg.items.map((t) => {
               const isPending = pendingTerneros.some((p) => p.id === t.id);
               const canRegisterDeath =
                 t.estadoPreparto === "EN_PREPARTO" &&
@@ -154,13 +156,13 @@ export default function ParteroDashboard({
                           <span className="font-bold text-xs font-mono text-muted-foreground">
                             Caravana
                           </span>
-                          <span className="font-mono font-bold text-foreground text-[32px]">
+                          <span className="font-mono font-bold text-foreground whitespace-nowrap text-[clamp(1.5rem,7vw,2rem)]">
                                {formatAnimalId(t.caravana)}
                           </span>
                         </div>
                       )}
                       <p className="text-sm text-muted-foreground">
-                        Btn: {t.senasaId ? `03201-${t.senasaId}` : "—"}
+                        Btn: {t.senasaId ?? "—"}
                       </p>
                     </div>
                     <div className="flex items-center gap-2">
@@ -212,6 +214,7 @@ export default function ParteroDashboard({
               );
             })}
           </div>
+          <Pagination page={pg} onPageChange={pg.setPage} label="registros" />
         </div>
       </main>
     </div>

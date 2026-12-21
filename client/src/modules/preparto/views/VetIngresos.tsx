@@ -1,6 +1,7 @@
 import { Clock, CheckCircle, AlertTriangle, Home, Eye } from "lucide-react";
 import type { Ternero } from "../../../types";
 import { fmtShort } from "../../../utils/dates";
+import { Pagination, usePagination } from "../../../components/ui/Pagination";
 import { StatusPill, EstadoText } from "../../../components/ui/display";
 
 interface VetIngresosProps {
@@ -23,6 +24,7 @@ export default function VetIngresos({
   onViewDetail,
   onVetAction,
 }: VetIngresosProps) {
+  const pg = usePagination(listos);
   return (
     <div className="max-w-5xl mx-auto space-y-6">
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
@@ -65,7 +67,7 @@ export default function VetIngresos({
                   </td>
                 </tr>
               ) : (
-                listos.map((t) => (
+                pg.items.map((t) => (
                   <tr key={t.id} className="hover:bg-muted/50 transition-colors">
                     <td className="px-4 py-3">
                       <p className="font-semibold text-foreground text-sm">{t.caravana || "—"}</p>
@@ -100,6 +102,9 @@ export default function VetIngresos({
               )}
             </tbody>
           </table>
+        </div>
+        <div className="px-5 pb-4">
+          <Pagination page={pg} onPageChange={pg.setPage} label="terneros listos" />
         </div>
       </div>
     </div>

@@ -4,11 +4,11 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useViewportTier } from "../../../hooks/useViewportTier";
+import { Pagination, usePagination } from "../../../components/ui/Pagination";
 import {
   AlertTriangle,
   CheckCircle2,
   ChevronDown,
-  ChevronLeft,
   ChevronRight,
   ScanLine,
   Search,
@@ -42,7 +42,6 @@ import AnimalExpandedDetail, {
 import { MobileAnimalDetail, MobileAnimalEvents } from "./MobileAnimalDetail";
 import { TratamientoScreenMobile } from "./TratamientoScreenMobile";
 import TabletAnimalDetail from "./TabletAnimalDetail";
-const PAGE_SIZE = 5;
 
 type MobileFilter = "todos" | "M" | "H" | "tratamiento";
 
@@ -52,34 +51,6 @@ const MOBILE_FILTERS: ReadonlyArray<{ id: MobileFilter; label: string }> = [
   { id: "H", label: "Hembras" },
   { id: "tratamiento", label: "En tratamiento" },
 ];
-
-type PageToken = number | "ellipsis";
-
-function getPageTokens(current: number, total: number): PageToken[] {
-  if (total <= 7) {
-    return Array.from({ length: total }, (_, index) => index + 1);
-  }
-  const pages = new Set<number>([1, total, current, current - 1, current + 1]);
-  if (current <= 3) {
-    pages.add(2);
-    pages.add(3);
-    pages.add(4);
-  }
-  if (current >= total - 2) {
-    pages.add(total - 3);
-    pages.add(total - 2);
-    pages.add(total - 1);
-  }
-  const sorted = [...pages]
-    .filter((value) => value >= 1 && value <= total)
-    .sort((a, b) => a - b);
-  const tokens: PageToken[] = [];
-  sorted.forEach((value, index) => {
-    if (index > 0 && value - sorted[index - 1] > 1) tokens.push("ellipsis");
-    tokens.push(value);
-  });
-  return tokens;
-}
 
 interface HistorialClinicoProps {
   userNombre: string;
@@ -127,7 +98,6 @@ export default function HistorialClinico({
   type MobileSubView = "detail" | "events" | "treatments";
   const [mobileSubView, setMobileSubView] = useState<MobileSubView>("detail");
   //const [showAllEvents, setShowAllEvents] = useState(false);
-  const [page, setPage] = useState(1);
 
   const [eventModalMode, setEventModalMode] = useState<EventoTipo | null>(null);
   const [eventModalTargetId, setEventModalTargetId] = useState<string | null>(
@@ -208,32 +178,16 @@ export default function HistorialClinico({
     return filteredAnimales[0] ?? null;
   }, [isTablet, detailId, filteredAnimales]);
 
-  const totalPages = Math.max(
-    1,
-    Math.ceil(filteredAnimales.length / PAGE_SIZE),
-  );
-  const safePage = Math.min(page, totalPages);
-  const paginatedAnimales = useMemo(
-    () =>
-      filteredAnimales.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE),
-    [filteredAnimales, safePage],
-  );
-  const firstItem =
-    filteredAnimales.length === 0 ? 0 : (safePage - 1) * PAGE_SIZE + 1;
-  const lastItem = Math.min(safePage * PAGE_SIZE, filteredAnimales.length);
-  const pageTokens = getPageTokens(safePage, totalPages);
-
-  useEffect(() => {
-    if (page !== safePage) setPage(safePage);
-  }, [page, safePage]);
+  const pg = usePagination(filteredAnimales);
+  const paginatedAnimales = pg.items;
 
   function resetPagination() {
-    setPage(1);
+    pg.reset();
     setExpandedId(null);
   }
 
   function handlePageChange(nextPage: number) {
-    setPage(nextPage);
+    pg.setPage(nextPage);
     setExpandedId(null);
   }
 
@@ -488,7 +442,7 @@ export default function HistorialClinico({
                 <p className="px-1 font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
                   {filteredAnimales.length} animales
                 </p>
-                {filteredAnimales.map((t) => {
+                {paginatedAnimales.map((t) => {
                   const clinica = store.getClinica(t.id);
                   const health = getHealthBadge(clinica.evaluaciones);
                   const peso =
@@ -566,6 +520,7 @@ export default function HistorialClinico({
                     </div>
                   );
                 })}
+                <Pagination page={pg} onPageChange={handlePageChange} label="animales" />
               </div>
 
               <div className="shrink-0 p-3 border-t border-border bg-background">
@@ -890,7 +845,7 @@ export default function HistorialClinico({
                     ) : (
                       /* ── Mobile Cards (360px friendly) ── */
                       <div className="space-y-3">
-                        {filteredAnimales.map((t) => {
+                        {paginatedAnimales.map((t) => {
                           const clinica = store.getClinica(t.id);
                           const health = getHealthBadge(clinica.evaluaciones);
                           const peso =
@@ -925,7 +880,7 @@ export default function HistorialClinico({
                                     <p className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
                                       Caravana
                                     </p>
-                                    <p className="font-mono text-[32px] font-extrabold leading-tight tracking-tight text-foreground">
+                                    <p className="font-mono text-[clamp(1.5rem,7vw,2rem)] whitespace-nowrap font-extrabold leading-tight tracking-tight text-foreground">
                                       {t.caravana
                                         ? formatAnimalId(t.caravana)
                                         : formatAnimalId(t.senasaId)}
@@ -987,67 +942,7 @@ export default function HistorialClinico({
                       </div>
                     )}
 
-                    {!isMobile && (
-                      <nav
-                        aria-label="Paginación de animales"
-                        className="flex flex-col items-center justify-between gap-3 pt-1 sm:flex-row"
-                      >
-                        <p className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground">
-                          Mostrando {firstItem}–{lastItem} de{" "}
-                          {filteredAnimales.length}
-                        </p>
-                        <div className="flex flex-wrap items-center justify-center gap-1">
-                          <button
-                            type="button"
-                            onClick={() => handlePageChange(safePage - 1)}
-                            disabled={safePage === 1}
-                            aria-label="Página anterior"
-                            className="inline-flex h-8 items-center justify-center gap-1 rounded-lg border border-border bg-card px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
-                          >
-                            <ChevronLeft size={14} />
-                            <span className="hidden sm:inline">Anterior</span>
-                          </button>
-                          {pageTokens.map((token, index) =>
-                            token === "ellipsis" ? (
-                              <span
-                                key={`ellipsis-${index}`}
-                                aria-hidden="true"
-                                className="flex h-8 w-8 items-center justify-center text-xs text-muted-foreground"
-                              >
-                                …
-                              </span>
-                            ) : (
-                              <button
-                                key={token}
-                                type="button"
-                                onClick={() => handlePageChange(token)}
-                                aria-label={`Ir a la página ${token}`}
-                                aria-current={
-                                  token === safePage ? "page" : undefined
-                                }
-                                className={`inline-flex h-8 min-w-8 items-center justify-center rounded-lg border px-2 text-xs font-semibold transition-colors ${
-                                  token === safePage
-                                    ? "border-primary bg-primary text-primary-foreground"
-                                    : "border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground"
-                                }`}
-                              >
-                                {token}
-                              </button>
-                            ),
-                          )}
-                          <button
-                            type="button"
-                            onClick={() => handlePageChange(safePage + 1)}
-                            disabled={safePage === totalPages}
-                            aria-label="Página siguiente"
-                            className="inline-flex h-8 items-center justify-center gap-1 rounded-lg border border-border bg-card px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
-                          >
-                            <span className="hidden sm:inline">Siguiente</span>
-                            <ChevronRight size={14} />
-                          </button>
-                        </div>
-                      </nav>
-                    )}
+                    <Pagination page={pg} onPageChange={handlePageChange} label="animales" />
                   </>
                 )}
               </div>
