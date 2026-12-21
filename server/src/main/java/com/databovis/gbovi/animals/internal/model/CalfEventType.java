@@ -26,5 +26,8 @@ public enum CalfEventType {
 	TREATED,
 
 	/** Recría rejected the calf and it went back to guachera (spec 024 S5): the detail has the reason. */
-	RETURNED
+	RETURNED,
+
+	/** The caravana or botón were replaced (spec 024 S7): the detail has old → new. */
+	ID_CHANGED
 }

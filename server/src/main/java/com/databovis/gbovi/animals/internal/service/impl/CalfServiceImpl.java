@@ -3,8 +3,10 @@ package com.databovis.gbovi.animals.internal.service.impl;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -20,11 +22,13 @@ import com.databovis.gbovi.animals.dtos.CalfRequest;
 import com.databovis.gbovi.animals.dtos.CalfResponse;
 import com.databovis.gbovi.animals.dtos.DeathRequest;
 import com.databovis.gbovi.animals.dtos.ExitRequest;
+import com.databovis.gbovi.animals.dtos.IdentificationRequest;
 import com.databovis.gbovi.animals.dtos.ReadyRequest;
 import com.databovis.gbovi.animals.enums.DeathCategory;
 import com.databovis.gbovi.animals.internal.exceptions.CalfNotFoundException;
 import com.databovis.gbovi.animals.internal.exceptions.DuplicateSenasaException;
 import com.databovis.gbovi.animals.internal.exceptions.InvalidDateException;
+import com.databovis.gbovi.animals.internal.exceptions.InvalidIdentificationException;
 import com.databovis.gbovi.animals.internal.exceptions.InvalidTransitionException;
 import com.databovis.gbovi.animals.internal.exceptions.SenasaMismatchException;
 import com.databovis.gbovi.animals.internal.mappers.CalfMapper;
@@ -193,6 +197,46 @@ public class CalfServiceImpl implements CalfService {
 		calf.setStatus(CalfStatus.EGRESADO_TRANSICION);
 		calf.setExitedAt(exitAt);
 		calf.addEvent(new CalfEvent(CalfEventType.EXITED, exitAt, request.performedBy(), "Egreso a transición"));
+		return toResponse(repository.save(calf));
+	}
+
+	/**
+	 * Spec 024 S7: a lost caravana or botón gets a new number on the same calf, so
+	 * its whole history stays; the change goes on the timeline with old and new.
+	 */
+	@Override
+	public CalfResponse changeIdentification(UUID id, IdentificationRequest request) {
+		Calf calf = load(id);
+		requireNotTerminal(calf);
+		String caravana = request.caravana() == null || request.caravana().isBlank() ? calf.getCaravana()
+				: request.caravana().trim();
+		String senasaId = request.senasaId() == null || request.senasaId().isBlank() ? calf.getSenasaId()
+				: request.senasaId().trim().toUpperCase();
+		if (caravana != null && caravana.length() > 32) {
+			throw new InvalidIdentificationException("La caravana no puede superar los 32 caracteres.");
+		}
+		if (!senasaId.matches(CalfRequest.SENASA_PATTERN)) {
+			throw new InvalidIdentificationException("El SENASA no cumple el formato de RF-01.");
+		}
+		boolean caravanaChanged = !Objects.equals(caravana, calf.getCaravana());
+		boolean senasaChanged = !senasaId.equals(calf.getSenasaId());
+		if (!caravanaChanged && !senasaChanged) {
+			throw new InvalidIdentificationException("La identificación no cambió.");
+		}
+		if (senasaChanged && repository.existsBySenasaIdAndStatusNotIn(senasaId, SENASA_RELEASED)) {
+			throw new DuplicateSenasaException(senasaId);
+		}
+		List<String> changes = new ArrayList<>();
+		if (caravanaChanged) {
+			changes.add("Caravana " + (calf.getCaravana() == null ? "—" : calf.getCaravana()) + " → " + caravana);
+		}
+		if (senasaChanged) {
+			changes.add("Botón " + calf.getSenasaId() + " → " + senasaId);
+		}
+		calf.setCaravana(caravana);
+		calf.setSenasaId(senasaId);
+		calf.addEvent(new CalfEvent(CalfEventType.ID_CHANGED, LocalDateTime.now(clock), request.performedBy().trim(),
+				truncate(String.join(" · ", changes))));
 		return toResponse(repository.save(calf));
 	}
 

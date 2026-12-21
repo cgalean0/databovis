@@ -13,6 +13,7 @@ import com.databovis.gbovi.animals.dtos.CalfRequest;
 import com.databovis.gbovi.animals.dtos.CalfResponse;
 import com.databovis.gbovi.animals.dtos.DeathRequest;
 import com.databovis.gbovi.animals.dtos.ExitRequest;
+import com.databovis.gbovi.animals.dtos.IdentificationRequest;
 import com.databovis.gbovi.animals.dtos.ReadyRequest;
 
 /**
@@ -38,6 +39,8 @@ public interface CalfService {
 	CalfResponse die(UUID id, DeathRequest request);
 
 	CalfResponse exit(UUID id, ExitRequest request);
+
+	CalfResponse changeIdentification(UUID id, IdentificationRequest request);
 
 	CalfResponse returnToGuachera(UUID id, String reason, String performedBy);
 
