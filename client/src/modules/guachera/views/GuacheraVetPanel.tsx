@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import {
   Clock,
   Cross,
@@ -23,6 +23,9 @@ import { VetPharmacyOrders } from "../../farmacia";
 import { TodayTreatmentsCard, TodayTreatmentsView } from "../../tratamientos";
 import { useGuacheraArea } from "../hooks/useGuacheraArea";
 import HistorialClinico from "../components/HistorialClinico";
+import MilkTemperatureCard from "../components/MilkTemperatureCard";
+import { useFeedingDelays } from "../hooks/useMilk";
+import { computeMilkOrder } from "../domain/milkOrder";
 import GuacheraOverview from "./GuacheraOverview";
 import GuacheraLitros from "./GuacheraLitros";
 import GuacheraReportes from "./GuacheraReportes";
@@ -86,6 +89,12 @@ export default function GuacheraVetPanel({
 
   const area = useGuacheraArea(currentUser);
   const { ingresados, refresh } = area;
+  // One milk order feeds the Leche section and the overview, so their liters always match.
+  const feeding = useFeedingDelays(currentUser.email);
+  const milkOrder = useMemo(
+    () => computeMilkOrder({ calves: ingresados, pens: area.pens.pens, delays: feeding.delays }),
+    [ingresados, area.pens.pens, feeding.delays],
+  );
   const peonAlerts = useOpenAlerts("GUACHERA");
   const [alertMessage, setAlertMessage] = useState<string | null>(null);
   const death = useDeathRegistration({
@@ -201,6 +210,7 @@ export default function GuacheraVetPanel({
               performedBy={currentUser.email}
               onSeeAll={() => setSection("tratamientos-hoy")}
             />
+            <MilkTemperatureCard performedBy={currentUser.email} />
           <GuacheraOverview
             ingresados={ingresados}
             jaulasOcupadas={area.jaulasOcupadas}
@@ -208,6 +218,7 @@ export default function GuacheraVetPanel({
             corralesOcupados={area.corralesOcupados}
             corralesCapacidad={area.corralesCapacidad}
             corralesTernerosPorGrupo={area.corralesTernerosPorGrupo}
+            milkOrder={milkOrder}
             guacheraOverviewView={overviewView}
             setGuacheraOverviewView={setOverviewView}
             setGuacheraView={setView}
@@ -239,25 +250,11 @@ export default function GuacheraVetPanel({
 
         {section === "litros" ? (
           <GuacheraLitros
-            ingresados={ingresados}
-            corralesTernerosPorGrupo={area.corralesTernerosPorGrupo}
-            setGuacheraView={setView}
-            atrasados={area.atrasados}
-            setAtrasados={area.setAtrasados}
-            registrosLeche={area.registrosLeche}
-            setRegistrosLeche={area.setRegistrosLeche}
-            litrosMananaTemp={area.litrosMananaTemp}
-            setLitrosMananaTemp={area.setLitrosMananaTemp}
-            litrosMananaHora={area.litrosMananaHora}
-            setLitrosMananaHora={area.setLitrosMananaHora}
-            litrosMananaBrix={area.litrosMananaBrix}
-            setLitrosMananaBrix={area.setLitrosMananaBrix}
-            litrosTardeTemp={area.litrosTardeTemp}
-            setLitrosTardeTemp={area.setLitrosTardeTemp}
-            litrosTardeHora={area.litrosTardeHora}
-            setLitrosTardeHora={area.setLitrosTardeHora}
-            litrosTardeBrix={area.litrosTardeBrix}
-            setLitrosTardeBrix={area.setLitrosTardeBrix}
+            order={milkOrder}
+            delays={feeding.delays}
+            savingId={feeding.savingId}
+            error={feeding.error}
+            onSetDelay={feeding.setDelay}
           />
         ) : null}
 

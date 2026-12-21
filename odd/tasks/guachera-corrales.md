@@ -49,6 +49,32 @@ User text (verbatim, `docs/cosas-que-agregar.md`):
       - PUT: a drug carrying `id` keeps its given doses; its pending doses are rebuilt and numbering continues. A drug that is missing from the body loses its pending doses, and it is deleted when none was given. A drug without `id` is new.
       - Marking a dose given also adds a TREATED event to the calf through AnimalsPort.recordTreatment, e.g. "Amoxicilina · 2ª dosis de 3".
       - The calf's area for the to-do: EN_GUACHERA → GUACHERA, in recría → RECRIA, registered at birth and not admitted yet → PREPARTO.
+- **S9 (E, Leche → pedido al tambo):** source item: "En la sección LECHE, se debe mejorar toda la informacion que tiene y darle utilidad o sacarla y meter el manejo de semanas en otro lado. Dejando la toma de temperatura en el dashboard principal." User decision (L18): "Pensaba tener una seccion donde al veterinario se le calcule directamente cuantos litros necesita pedir al tambo para cada toma, teniendo en cuenta que se actualiza con cada ingreso de cada animal + algunas modificaciones que el haga como atrasar un animal, etc."
+  - Design (E):
+    - The Leche section opens with the order to the tambo: "Pedir N L para la toma de la mañana" and the same for the tarde, plus the daily total.
+    - Its breakdown is computed from the calves currently in guachera and recalculated on every admission, stage change and pen change:
+      - Recibidor: 2 L per calf per toma, both sexes.
+      - Hembras not weaned (JAULAS, TRANSICION): CONSUMO_HEMBRAS[adjusted week].porToma per calf.
+      - Machos in CORRAL: per real pen (024), CONSUMO_MACHOS[average adjusted week of its members].porToma per pen. Machos without a pen form groups of 12 (ceil) at their average week, marked "Sin corral".
+      - Weaned calves are excluded.
+    - Adjusted week = week of age (getSemanaActual) minus the calf's delay (0-3 weeks, getSemanaAjustada). The vet sets the delay per calf in the Leche section ("Atrasar"), and it is saved on the server.
+    - The daily milk temperature (mañana and tarde: temperature °C, hora, Brix) moves to a card on the guachera main dashboard and is saved on the server. The Leche section no longer has that form.
+    - The dashboard's "Por semana" tab uses the same calculation, so the liters always match.
+    - Assumption: only the guachera vet records the temperature and the delays (same guard as pens).
+  - API contract (guachera module):
+    - `GET /api/v1/guachera/feeding-delays` → `[{calfId, weeks}]`.
+    - `PUT /api/v1/guachera/feeding-delays/{calfId}` `{weeks, performedBy}` → 200 `{calfId, weeks}`. weeks 0 removes the delay.
+      - 400 "El atraso debe ser de 0 a 3 semanas."
+      - 400 "El ternero no está en Guachera."
+      - 403 for a non-vet, using the existing guachera vet guard and message.
+      - The delay is cleared when the calf leaves guachera (exit or death).
+    - `GET /api/v1/guachera/milk-records?date=yyyy-mm-dd` → `[{date, toma: "MANANA"|"TARDE", temperature, time: "HH:mm", brix, recordedBy, recordedAt}]`.
+    - `PUT /api/v1/guachera/milk-records/{date}/{toma}` `{temperature, time, brix, performedBy}` → 200 record (one per date and toma; a second PUT replaces it).
+      - 400 "La temperatura debe estar entre 0 y 80 °C."
+      - 400 "El Brix debe estar entre 0 y 40."
+      - 400 "Indicá la hora."
+      - 400 "La fecha no puede ser posterior a hoy."
+      - 403 for a non-vet.
 - Authorization: only the guachera vet manages pens (403 "Solo el veterinario de Guachera puede manejar los corrales.").
 
 ## Tasks
@@ -64,6 +90,8 @@ User text (verbatim, `docs/cosas-que-agregar.md`):
 | T8a | S8 | delegated (parallel units, disjoint surfaces) | done: module treatments, V12 (verified on PostgreSQL 16: 12 migrations, schema validates), 19 integration tests RED→GREEN, 3 ArchUnit rules; server 197/197. Import marks doses due before today as given (no overdue flood), skips unknown calves | 615a2db4 |
 | T8b | S8 | delegated (parallel units) | done: api/treatments.ts, TreatmentStore (server cache + one-time import; only records the server holds by legacyId are removed locally), frequency select + "Duración (días)"; parent fix: start sent as farm local date-time (was UTC instant, shifted doses 3 h) RED→GREEN, tested in TZ UTC too | 8b108aa5 |
 | T8c | S8 | delegated (parallel units) | done: module tratamientos (quick view card + "Tratamientos de hoy" view, mark "Dada") in the guachera and recría vet panels (preparto removed per L15); today list syncs old browser treatments first (parent fix). Client 244/245 (mobileTratamientos pre-existing); E2E 18/18 incl. 360 px | (this commit) |
+| T9a | S9 | delegated (parallel units, disjoint surfaces) | done: feeding delays + milk records, V13 (verified on PostgreSQL 16: 13 migrations, schema validates), cleared on exit/death via GuacheraPenService.release; 17 tests RED→GREEN; server 216/216 | cb4ed560 |
+| T9b | S9 | delegated (parallel units) | done: milkOrder.ts (12 tests RED→GREEN), Leche = "Pedido al tambo" with per-calf "Atraso" saved on the server, MilkTemperatureCard on the dashboard (parent: hora defaults to now), "Por semana" from the same calculation; client 256/257; E2E e24e 13/13 incl. 360 px | (this commit) |
 | T7 | S7 | inline | done: the botón is the SENASA number (client maps botonIdentificatorio = senasaId). POST /api/v1/calves/{id}/identification changes caravana and/or SENASA on the same calf, with an ID_CHANGED event (old → new); RED 4/4 → GREEN 5/5. Client: utils/identity.ts (+4 tests); guachera admission "El ternero perdió la caravana o el botón"; recría reception requires "Coinciden" or new numbers per accepted calf. Server 175/175, client 208/209, E2E 17/17 | 038f34f7, (this commit) |
 
 ## Log
@@ -83,3 +111,7 @@ User text (verbatim, `docs/cosas-que-agregar.md`):
 - L13 T8 seam check: E2E e24d 18/18 (create with schedule, peón 403, quick view "3 pendientes · 2 atrasadas", detailed "1ª dosis de 3" + "Atrasada", Dada 3→2 + timeline "Amoxicilina · 1ª dosis de 3", legacy import idempotent, recría/preparto quick view + 360 px). Found and fixed: UTC start shift; import waited for a clinical screen. Risk: item 2 (new vet-only write guard) → independent verifier on 615a2db4. Open for the user: preparto cannot create multi-dose treatments yet (its list stays empty).
 - L14 Independent verifier on 615a2db4: no blockers; every write path requires a VETERINARIO (performedBy body identity, same as the rest of the app until login). Its two probes added as regression tests (import with a bad item after good ones writes nothing; writes without performedBy are 4xx, not 500): 21/21. Follow-ups: concurrent "Dada" has no optimistic lock (low risk); reads have no auth until login (007).
 - L15 (2026-12-21) user: "Sacale la tarjeta a preparto, ellos no llevan este mecanismo de aviso. Solo guachera y recria". Preparto panel restored to its pre-T8c version; TodayArea narrowed to GUACHERA | RECRIA. The server /today keeps accepting PREPARTO (unused).
+- L16 (2026-12-21) user: "Arranca" (E). Source item, verbatim from docs/cosas-que-agregar.md: "En la sección LECHE, se debe mejorar toda la informacion que tiene y darle utilidad o sacarla y meter el manejo de semanas en otro lado. Dejando la toma de temperatura en el dashboard principal."
+- L17 E mapping (explorer): Leche = GuacheraLitros.tsx (vet panel "litros"). It has 5 blocks: liters per toma, daily milk record (temperature/hora/Brix mañana and tarde), hembras table with per-calf "Atraso" (0-3 weeks), machos by synthetic corrales (ceil(n/12), not the real 024 pens), and recibidor at a fixed 2 L. Nothing is persisted (useState): the record and the atrasos are lost on reload. The liters duplicate GuacheraOverview "Por semana" (which ignores atrasos), so the two can disagree. No server model. Proposal to the user pending.
+- L18 (2026-12-21) user answer on Leche: "Pensaba tener una seccion donde al veterinario se le calcule directamente cuantos litros necesita pedir al tambo para cada toma, teniendo en cuenta que se actualiza con cada ingreso de cada animal + algunas modificaciones que el haga como atrasar un animal, etc." Route: two parallel writers (server, client) on the S9 contract.
+- L19 T9 seam check: E2E e24e 13/13. Temperature saved and kept after reload; Leche "Pedir 8 L" per toma → atraso 3 on CAR-A0007 → 6 L, saved and kept after reload; "Por semana" shows the same daily liters; 360 px with no overflow. Found: the hora was empty, so saving asked for it → it now defaults to the current time. Risk: none beyond the existing guard (reused requireVet); the release() change on the shared exit/death path is covered by the delay-cleared tests and the full suite.
