@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import { useClinicalLocalStore } from "../../../hooks/useClinicalLocalStore";
+import { useStaff } from "../../usuarios";
 import { formatAnimalId } from "../../../utils/ids";
 import type { RecriaCalf } from "../domain/types.ts";
 import RecriaAnimalList from "./RecriaAnimalList";
@@ -17,7 +18,8 @@ interface SanidadSectionProps {
 
 /** Vet "Sanidad": treatments and protocols for Recría animals, recorded with area RECRIA. */
 export default function SanidadSection({ animals, loading, error, responsable, onMessage }: SanidadSectionProps) {
-  const store = useClinicalLocalStore();
+  const actingEmail = useStaff().current.email;
+  const store = useClinicalLocalStore(actingEmail);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const selected = animals.find((c) => c.id === selectedId) ?? null;

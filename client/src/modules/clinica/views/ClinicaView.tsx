@@ -1,8 +1,10 @@
 import { useClinicalLocalStore } from "../../../hooks/useClinicalLocalStore";
+import { useStaff } from "../../usuarios";
 import ProtocolosManager from "../components/ProtocolosManager";
 
 export default function ClinicaView() {
-  const store = useClinicalLocalStore();
+  const actingEmail = useStaff().current.email;
+  const store = useClinicalLocalStore(actingEmail);
 
   return (
     <div className="max-w-5xl mx-auto space-y-5">

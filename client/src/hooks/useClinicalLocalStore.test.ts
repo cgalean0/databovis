@@ -110,10 +110,39 @@ describe("treatment store", () => {
   it("adds through the server and caches the server's answer", async () => {
     const api = fakeApi();
     const store = new TreatmentStore(api, memoryStorage().storage);
-    await store.add("C-1", [record("local")], "RECRIA");
+    await store.add("C-1", [record("local")], "RECRIA", "vet@x.com");
     const [saved] = store.forCalf("RECRIA", "C-1");
     assert.equal(saved.id, "srv-1");
     assert.equal(saved.area, "RECRIA");
+  });
+
+  it("sends the acting user's email as author when adding, not the shown name", async () => {
+    let sentBy = "";
+    const api = fakeApi({
+      create: async (body) => {
+        sentBy = body.performedBy;
+        return serverTreatment("srv-1", body.calfId, body.area);
+      },
+    });
+    const store = new TreatmentStore(api, memoryStorage().storage);
+    await store.add("C-1", [record("local", { responsable: "Dr. Marcos Villalba" })], "GUACHERA", "veterinario@campo.com");
+    assert.equal(sentBy, "veterinario@campo.com");
+  });
+
+  it("sends the acting user's email as author when updating, not the original author", async () => {
+    let sentBy = "";
+    const api = fakeApi({
+      listByArea: async () => [serverTreatment("a", "C-1", "GUACHERA", { createdBy: "Dr. Marcos Villalba" })],
+      update: async (id, body) => {
+        sentBy = body.performedBy;
+        return serverTreatment(id, "C-1");
+      },
+    });
+    const store = new TreatmentStore(api, memoryStorage().storage);
+    await store.load("GUACHERA");
+    const [current] = store.forCalf("GUACHERA", "C-1");
+    await store.update({ ...current, resultado: "Curado" }, "vet.recria@campo.com");
+    assert.equal(sentBy, "vet.recria@campo.com");
   });
 
   it("rethrows the server message when saving fails and caches nothing", async () => {
@@ -123,7 +152,7 @@ describe("treatment store", () => {
       },
     });
     const store = new TreatmentStore(api, memoryStorage().storage);
-    await assert.rejects(store.add("C-1", [record("x")], "GUACHERA"), /Indicá el motivo del tratamiento\./);
+    await assert.rejects(store.add("C-1", [record("x")], "GUACHERA", "vet@x.com"), /Indicá el motivo del tratamiento\./);
     assert.deepEqual(store.forCalf("GUACHERA", "C-1"), []);
   });
 
@@ -135,14 +164,14 @@ describe("treatment store", () => {
     const store = new TreatmentStore(api, memoryStorage().storage);
     await store.load("GUACHERA");
     const [current] = store.forCalf("GUACHERA", "C-1");
-    await store.update({ ...current, resultado: "Curado" });
+    await store.update({ ...current, resultado: "Curado" }, "vet@x.com");
     assert.equal(store.forCalf("GUACHERA", "C-1")[0].resultado, "Curado");
     assert.equal(store.forCalf("GUACHERA", "C-1").length, 1);
   });
 
   it("refuses to update a record the server does not have", async () => {
     const store = new TreatmentStore(fakeApi(), memoryStorage().storage);
-    await assert.rejects(store.update(record("local-only")), /todavía no se sincronizó/);
+    await assert.rejects(store.update(record("local-only"), "vet@x.com"), /todavía no se sincronizó/);
   });
 
   it("imports the browser's treatments of the area once, then removes them and sets the flag", async () => {

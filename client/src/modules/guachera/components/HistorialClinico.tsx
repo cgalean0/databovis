@@ -34,6 +34,7 @@ import {
   nextClinicalId,
   useClinicalLocalStore,
 } from "../../../hooks/useClinicalLocalStore";
+import { useStaff } from "../../usuarios";
 import ClinicalEventModal, {
   type ClinicalEditTarget,
 } from "./ClinicalEventModal";
@@ -84,7 +85,8 @@ export default function HistorialClinico({
   onRequestDeath = () => {},
   setServerTerneros,
 }: HistorialClinicoProps) {
-  const store = useClinicalLocalStore();
+  const actingEmail = useStaff().current.email;
+  const store = useClinicalLocalStore(actingEmail);
   // Spec 024 S4: treatments applied to a group come from the server and show in each animal's history.
   const [groupEvents, setGroupEvents] = useState<GroupEvent[]>([]);
   useEffect(() => {
