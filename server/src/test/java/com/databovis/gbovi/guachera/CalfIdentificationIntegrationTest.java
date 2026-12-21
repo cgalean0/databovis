@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -19,6 +20,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
@@ -26,6 +28,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.databovis.gbovi.support.MutableClock;
 import com.jayway.jsonpath.JsonPath;
+
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 
 /**
  * On admission the receiver confirms the caravana and the botón (the SENASA
@@ -50,6 +55,12 @@ class CalfIdentificationIntegrationTest {
 
 	@Autowired
 	private MutableClock clock;
+
+	@Autowired
+	private JdbcTemplate jdbcTemplate;
+
+	@PersistenceContext
+	private EntityManager entityManager;
 
 	@BeforeEach
 	void resetClock() {
@@ -91,6 +102,17 @@ class CalfIdentificationIntegrationTest {
 		change(id, "1111111111", "7770000003").andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.message").value("La identificación no cambió."));
 		mvc.perform(get("/api/v1/calves/{id}", id)).andExpect(jsonPath("$.events[?(@.type=='ID_CHANGED')]", hasSize(0)));
+	}
+
+	@Test
+	void s7_keepingAnOldBoton_doesNotCheckItsFormat() throws Exception {
+		String id = register("7770000006", "1111111111");
+		// A calf loaded before the RF-01 format (like the demo data) keeps a botón such as AR001A0004.
+		entityManager.flush();
+		jdbcTemplate.update("update calf set senasa_id = 'AR001A0004' where id = ?", UUID.fromString(id));
+		entityManager.clear();
+		change(id, "2222222222", "AR001A0004").andExpect(status().isOk())
+				.andExpect(jsonPath("$.caravana").value("2222222222"));
 	}
 
 	@Test

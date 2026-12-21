@@ -186,3 +186,14 @@ export function registerDeath(
     }
   );
 }
+
+/** Spec 024 S7: new caravana and/or botón (SENASA) on the same calf; the history stays. */
+export function changeIdentification(
+  id: string,
+  body: { caravana: string | null; senasaId: string; performedBy: string },
+): Promise<CalfResponse> {
+  return request<CalfResponse>(`/api/v1/calves/${encodeURIComponent(id)}/identification`, {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
+}

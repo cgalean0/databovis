@@ -215,11 +215,12 @@ public class CalfServiceImpl implements CalfService {
 		if (caravana != null && caravana.length() > 32) {
 			throw new InvalidIdentificationException("La caravana no puede superar los 32 caracteres.");
 		}
-		if (!senasaId.matches(CalfRequest.SENASA_PATTERN)) {
-			throw new InvalidIdentificationException("El SENASA no cumple el formato de RF-01.");
-		}
 		boolean caravanaChanged = !Objects.equals(caravana, calf.getCaravana());
 		boolean senasaChanged = !senasaId.equals(calf.getSenasaId());
+		// Only a new botón is checked: an old one may predate the RF-01 format.
+		if (senasaChanged && !senasaId.matches(CalfRequest.SENASA_PATTERN)) {
+			throw new InvalidIdentificationException("El SENASA no cumple el formato de RF-01.");
+		}
 		if (!caravanaChanged && !senasaChanged) {
 			throw new InvalidIdentificationException("La identificación no cambió.");
 		}

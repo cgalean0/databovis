@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useState, type FormEvent } from "react";
 import { CheckCheck } from "lucide-react";
+import { changeIdentification } from "../../../api/calves";
 import { describeError, listArrivals, receiveArrivals } from "../adapters/recriaApi.ts";
 import { calfName, receivePlan, type ArrivalGroup, type CalfDecision } from "../domain/receive.ts";
 import type { Pen } from "../domain/types.ts";
@@ -114,6 +115,10 @@ function GroupCard({
     if (plan.error) return;
     setSaving(true);
     try {
+      // S7: new caravana/botón first, so the calf enters recría already re-identified.
+      for (const change of plan.idChanges) {
+        await changeIdentification(change.calfId, { caravana: change.caravana, senasaId: change.senasaId, performedBy });
+      }
       const result = await receiveArrivals({
         penId: plan.accepted.length > 0 ? penId : undefined,
         accepted: plan.accepted,
@@ -185,7 +190,70 @@ function GroupCard({
                   </label>
                 </fieldset>
               </div>
-              {decision.accept ? null : (
+              {decision.accept ? (
+                <fieldset className="space-y-2">
+                  <legend className={LABEL}>
+                    Identificación: caravana {calf.caravana || "—"} · botón {calf.senasaId}
+                  </legend>
+                  <div className="flex flex-wrap gap-2">
+                    <label
+                      className={`inline-flex min-h-11 items-center gap-2 rounded-lg border px-3 text-sm touch-manipulation ${
+                        decision.idOk === true ? "border-primary bg-primary/10" : "border-border"
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name={`id-${calf.id}`}
+                        checked={decision.idOk === true}
+                        onChange={() => decide(calf.id, { idOk: true })}
+                      />
+                      Coinciden
+                    </label>
+                    <label
+                      className={`inline-flex min-h-11 items-center gap-2 rounded-lg border px-3 text-sm touch-manipulation ${
+                        decision.idOk === false ? "border-amber-400 bg-amber-50" : "border-border"
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name={`id-${calf.id}`}
+                        checked={decision.idOk === false}
+                        onChange={() => decide(calf.id, { idOk: false })}
+                      />
+                      Perdió caravana o botón
+                    </label>
+                  </div>
+                  {decision.idOk === false ? (
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                      <label className="block">
+                        <span className={LABEL}>Caravana nueva</span>
+                        <input
+                          name={`newCaravana-${calf.id}`}
+                          value={decision.newCaravana ?? ""}
+                          onChange={(e) => decide(calf.id, { newCaravana: e.target.value })}
+                          maxLength={32}
+                          autoComplete="off"
+                          placeholder="Vacío si no la perdió"
+                          className={`${FIELD} border-border`}
+                        />
+                      </label>
+                      <label className="block">
+                        <span className={LABEL}>Botón nuevo</span>
+                        <input
+                          name={`newSenasa-${calf.id}`}
+                          value={decision.newSenasa ?? ""}
+                          onChange={(e) => decide(calf.id, { newSenasa: e.target.value })}
+                          inputMode="numeric"
+                          maxLength={10}
+                          autoComplete="off"
+                          placeholder="Vacío si no lo perdió"
+                          className={`${FIELD} border-border`}
+                        />
+                      </label>
+                    </div>
+                  ) : null}
+                </fieldset>
+              ) : (
                 <label className="block">
                   <span className={LABEL}>Motivo del rechazo</span>
                   <input
