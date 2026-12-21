@@ -123,7 +123,7 @@ export default function GuacheraEtapas({
                                             etapaActual: stage,
                                             historialEtapas: [
                                               ...(animal.historialEtapas || []),
-                                              { fecha: new Date().toISOString(), usuario: currentUser?.email || "veterinario@campo.com", desde: null, hasta: stage }
+                                              { fecha: new Date().toISOString(), usuario: currentUser?.email ?? "", desde: null, hasta: stage }
                                             ]
                                           }
                                         : animal
@@ -145,7 +145,7 @@ export default function GuacheraEtapas({
                                         etapaActual: firstStage,
                                         historialEtapas: [
                                           ...(animal.historialEtapas || []),
-                                          { fecha: new Date().toISOString(), usuario: currentUser?.email || "veterinario@campo.com", desde: null, hasta: firstStage }
+                                          { fecha: new Date().toISOString(), usuario: currentUser?.email ?? "", desde: null, hasta: firstStage }
                                         ]
                                       }
                                     : animal
@@ -351,7 +351,7 @@ export default function GuacheraEtapas({
                 onClick={() => {
                   const record: CambioEtapa = {
                     fecha: new Date().toISOString(),
-                    usuario: currentUser?.email || "veterinario@campo.com",
+                    usuario: currentUser?.email ?? "",
                     desde: confirmChange.desde ?? null,
                     hasta: confirmChange.hasta,
                   };

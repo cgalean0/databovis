@@ -95,33 +95,33 @@ export default function GuacheraLitros({
         totalMachos += machosEnRecibidor.length * 2;
 
         return (
-          <div className="grid grid-cols-3 gap-4 mb-6">
-            <div className="bg-blue-50 border-2 border-blue-200 rounded-xl p-5">
+          <div className="grid grid-cols-1 gap-3 mb-6 sm:grid-cols-3 sm:gap-4">
+            <div className="min-w-0 bg-blue-50 border-2 border-blue-200 rounded-xl p-4 sm:p-5">
               <p className="text-sm font-medium text-blue-700 mb-2 flex items-center gap-2">
-                <Droplets size={16} /> Hembras
+                <Droplets size={16} aria-hidden="true" /> Hembras
               </p>
               <p className="font-serif text-4xl font-bold text-blue-900">{totalHembras.toFixed(1)}</p>
-              <p className="font-mono text-xs mt-1 text-blue-600 uppercase tracking-wider">
-                Litros/toma ({hembrasEnLeche.length} animals)
+              <p className="font-mono text-xs mt-1 text-blue-700 uppercase tracking-wider break-words">
+                Litros/toma ({hembrasEnLeche.length} {hembrasEnLeche.length === 1 ? "animal" : "animales"})
               </p>
             </div>
-            <div className="bg-amber-50 border-2 border-amber-200 rounded-xl p-5">
+            <div className="min-w-0 bg-amber-50 border-2 border-amber-200 rounded-xl p-4 sm:p-5">
               <p className="text-sm font-medium text-amber-700 mb-2 flex items-center gap-2">
-                <Droplets size={16} /> Machos
+                <Droplets size={16} aria-hidden="true" /> Machos
               </p>
               <p className="font-serif text-4xl font-bold text-amber-900">{totalMachos.toFixed(1)}</p>
-              <p className="font-mono text-xs mt-1 text-amber-600 uppercase tracking-wider">
+              <p className="font-mono text-xs mt-1 text-amber-700 uppercase tracking-wider break-words">
                 Litros/toma ({machosEnRecibidor.length} en recibidor · {corrales} corrales)
               </p>
             </div>
-            <div className="bg-emerald-50 border-2 border-emerald-200 rounded-xl p-5">
+            <div className="min-w-0 bg-emerald-50 border-2 border-emerald-200 rounded-xl p-4 sm:p-5">
               <p className="text-sm font-medium text-emerald-700 mb-2 flex items-center gap-2">
-                <BarChart2 size={16} /> Total General
+                <BarChart2 size={16} aria-hidden="true" /> Total General
               </p>
               <p className="font-serif text-4xl font-bold text-emerald-900">
                 {(totalHembras + totalMachos).toFixed(1)}
               </p>
-              <p className="font-mono text-xs mt-1 text-emerald-600 uppercase tracking-wider">Litros/toma</p>
+              <p className="font-mono text-xs mt-1 text-emerald-700 uppercase tracking-wider break-words">Litros/toma</p>
             </div>
           </div>
         );

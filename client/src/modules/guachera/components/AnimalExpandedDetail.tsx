@@ -384,7 +384,7 @@ export default function AnimalExpandedDetail({
               label="Botón"
               value={
                 ternero.botonIdentificatorio
-                  ? `03201-${ternero.botonIdentificatorio}`
+                  ? ternero.botonIdentificatorio
                   : ""
               }
             />

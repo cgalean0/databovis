@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { ArrowLeft } from "lucide-react";
+import { Pagination, usePagination } from "../../../components/ui/Pagination";
 import { formatAnimalId } from "../../../utils/ids";
 import { formatDateTime, kgLabel, readingLabel } from "../domain/pens.ts";
 import type { Diet, Pen, RecriaCalf } from "../domain/types.ts";
@@ -25,6 +26,7 @@ export default function PenDetail({ pen, diets, animals, performedBy, onBack, on
   const changes = useDietChanges(pen.id);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const inPen = animals.filter((c) => c.penId === pen.id);
+  const pg = usePagination(inPen);
 
   useEffect(() => {
     headingRef.current?.focus();
@@ -64,13 +66,14 @@ export default function PenDetail({ pen, diets, animals, performedBy, onBack, on
           <p className="text-sm text-muted-foreground">No hay animales en este corral.</p>
         ) : (
           <ul aria-label={`Animales de ${pen.name}`} className="flex flex-wrap gap-2">
-            {inPen.map((c) => (
+            {pg.items.map((c) => (
               <li key={c.id} className="rounded-lg border border-border bg-card px-3 py-1.5 text-sm tabular-nums">
                 {c.caravana || formatAnimalId(c.senasaId)}
               </li>
             ))}
           </ul>
         )}
+        <Pagination page={pg} onPageChange={pg.setPage} label="animales del corral" />
       </div>
 
       <div className="rounded-xl border border-border bg-card p-4">

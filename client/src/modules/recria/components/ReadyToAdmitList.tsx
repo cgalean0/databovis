@@ -1,4 +1,5 @@
 import { LogIn } from "lucide-react";
+import { Pagination, usePagination } from "../../../components/ui/Pagination";
 import { formatAnimalId } from "../../../utils/ids";
 import type { ReadyCalf } from "../domain/types.ts";
 
@@ -10,6 +11,7 @@ interface ReadyToAdmitListProps {
 
 /** Calves that left guachera and wait for the recría vet to admit them. */
 export default function ReadyToAdmitList({ ready, loading, onAdmit }: ReadyToAdmitListProps) {
+  const pg = usePagination(ready);
   if (loading) {
     return <p className="text-sm text-muted-foreground">Cargando terneros…</p>;
   }
@@ -24,8 +26,9 @@ export default function ReadyToAdmitList({ ready, loading, onAdmit }: ReadyToAdm
     );
   }
   return (
+    <>
     <ul aria-label="Terneros listos para ingresar" className="space-y-2">
-      {ready.map((calf) => {
+      {pg.items.map((calf) => {
         const name = calf.caravana || formatAnimalId(calf.senasaId);
         return (
           <li
@@ -51,5 +54,7 @@ export default function ReadyToAdmitList({ ready, loading, onAdmit }: ReadyToAdm
         );
       })}
     </ul>
+    <Pagination page={pg} onPageChange={pg.setPage} label="terneros" />
+    </>
   );
 }

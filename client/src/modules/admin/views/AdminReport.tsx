@@ -1,62 +1,53 @@
-import {
-  AlertTriangle, ArrowLeft, Download, RefreshCw,
-} from "lucide-react";
+import { ArrowLeft, Download } from "lucide-react";
 
 import type { Ternero, View } from "../../../types";
+import { transferReport } from "../data/transferReport.ts";
 
 interface AdminReportProps {
   currentUser: { email: string; nombre: string } | null;
   setView: (v: View) => void;
+  /** Calves in guachera today. */
   ingresados: Ternero[];
+  /** Calves that already left guachera. */
+  egresados: Ternero[];
 }
 
-export default function AdminReport({
-  currentUser,
-  setView,
-  ingresados,
-}: AdminReportProps) {
+function percent(part: number, total: number): string {
+  return total === 0 ? "—" : `${part} (${Math.round((part / total) * 100)} %)`;
+}
+
+/** Printable guachera transfer report: only figures computed from the calves in the system (spec 023 S1). */
+export default function AdminReport({ currentUser, setView, ingresados, egresados }: AdminReportProps) {
+  const report = transferReport(ingresados, egresados);
+  const colostrumTotal = report.colostrum.given + report.colostrum.notGiven;
+  const weekLabels = ["Días 1–7", "Días 8–14", "Días 15–21", "Días 22–28", "Días 29–31"];
   const sections: { title: string; rows: [string, string][] }[] = [
     {
       title: "1. RESUMEN GENERAL",
       rows: [
-        ["Terneros ingresados en el mes", "45"],
-        ["Terneros en guachera actuales", String(ingresados.length || 89)],
-        ["Terneros egresados del mes", "12"],
-        ["Tasa de mortalidad", "2.2%"],
-        ["Promedio de permanencia", "45 días"],
+        ["Terneros en guachera hoy", String(report.inGuachera)],
+        ["Ingresaron este mes", String(report.admittedThisMonth)],
+        ["Egresaron este mes", String(report.exitedThisMonth)],
+        [
+          "Permanencia promedio de los egresados del mes",
+          report.averageStayDays === null ? "Sin egresos este mes" : `${report.averageStayDays} días`,
+        ],
       ],
     },
     {
-      title: "2. INGRESOS POR SEMANA",
-      rows: [
-        ["Semana 1", "8 terneros"],
-        ["Semana 2", "12 terneros"],
-        ["Semana 3", "15 terneros"],
-        ["Semana 4", "10 terneros"],
-      ],
+      title: "2. INGRESOS DEL MES POR SEMANA",
+      rows: report.admissionsByWeek.map((count, index) => [
+        weekLabels[index],
+        `${count} ${count === 1 ? "ternero" : "terneros"}`,
+      ]),
     },
     {
-      title: "3. ESTADO DE CALOSTRO",
+      title: "3. CALOSTRO (TERNEROS EN GUACHERA)",
       rows: [
-        ["Positivo", "32 (71%)"],
-        ["Negativo", "5 (11%)"],
-        ["En espera", "8 (18%)"],
+        ["Calostrados", percent(report.colostrum.given, colostrumTotal)],
+        ["Sin calostrado registrado", percent(report.colostrum.notGiven, colostrumTotal)],
       ],
     },
-    {
-      title: "4. TRATAMIENTOS",
-      rows: [
-        ["Tratamientos totales", "78"],
-        ["Completados", "65 (83%)"],
-        ["Pendientes", "13 (17%)"],
-      ],
-    },
-  ];
-
-  const alertRows = [
-    "2 terneros en Pre-Parto >48h",
-    "5 terneros sin calostro registrado",
-    "3 tratamientos pendientes por más de 48h",
   ];
 
   return (
@@ -64,8 +55,8 @@ export default function AdminReport({
       <header className="bg-primary sticky top-0 z-10 shadow-sm print:hidden">
         <div className="max-w-4xl mx-auto px-6 py-3.5 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <button onClick={() => setView("admin-dashboard")} aria-label="Volver" className="p-1.5 rounded-full hover:bg-primary-foreground/10 text-primary-foreground/70 hover:text-primary-foreground transition-all">
-              <ArrowLeft size={18} />
+            <button type="button" onClick={() => setView("admin-dashboard")} aria-label="Volver" className="tap-target inline-flex items-center justify-center rounded-full hover:bg-primary-foreground/10 text-primary-foreground/70 hover:text-primary-foreground transition-colors">
+              <ArrowLeft size={18} aria-hidden="true" />
             </button>
             <div>
               <p className="font-mono text-xs tracking-widest text-primary-foreground/50 uppercase">Vista previa</p>
@@ -74,16 +65,11 @@ export default function AdminReport({
           </div>
           <div className="flex items-center gap-2">
             <button
+              type="button"
               onClick={() => window.print()}
-              className="flex items-center gap-2 bg-primary-foreground/10 hover:bg-primary-foreground/20 text-primary-foreground px-4 py-2 rounded-lg text-sm font-medium transition-all"
+              className="flex items-center gap-2 bg-primary-foreground/10 hover:bg-primary-foreground/20 text-primary-foreground px-4 py-2 rounded-lg text-sm font-medium transition-colors"
             >
-              <Download size={14} /> Descargar PDF
-            </button>
-            <button
-              onClick={() => setView("admin-report")}
-              className="flex items-center gap-2 bg-primary-foreground/10 hover:bg-primary-foreground/20 text-primary-foreground px-4 py-2 rounded-lg text-sm font-medium transition-all"
-            >
-              <RefreshCw size={14} /> Regenerar
+              <Download size={14} aria-hidden="true" /> Descargar PDF
             </button>
           </div>
         </div>
@@ -103,7 +89,7 @@ export default function AdminReport({
                 <p className="font-serif text-2xl font-bold tracking-wide">Databovis</p>
                 <p className="font-mono text-sm text-primary-foreground/70 mt-1 uppercase tracking-widest">Reporte de Traspaso — Guachera</p>
                 <div className="mt-3 h-px bg-primary-foreground/20" />
-                <p className="font-mono text-xs text-primary-foreground/50 mt-3 uppercase tracking-widest">Campo "La Mascota" · Julio 2026</p>
+                <p className="font-mono text-xs text-primary-foreground/50 mt-3 uppercase tracking-widest">{report.monthLabel}</p>
               </div>
             </div>
           </div>
@@ -126,22 +112,6 @@ export default function AdminReport({
                 </div>
               </div>
             ))}
-
-            {/* Alerts section */}
-            <div>
-              <div className="flex items-center gap-3 mb-3">
-                <p className="font-mono text-sm font-bold uppercase tracking-widest text-foreground whitespace-nowrap">5. ALERTAS</p>
-                <div className="flex-1 h-px bg-border" />
-              </div>
-              <div className="space-y-2.5">
-                {alertRows.map((a, i) => (
-                  <div key={i} className="flex items-start gap-2 text-sm text-amber-800">
-                    <AlertTriangle size={14} className="mt-0.5 flex-shrink-0 text-amber-600" />
-                    <span>{a}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
 
             {/* Footer */}
             <div className="pt-4 border-t border-border space-y-0.5">

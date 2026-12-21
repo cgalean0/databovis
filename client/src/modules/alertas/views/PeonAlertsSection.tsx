@@ -39,7 +39,13 @@ export default function PeonAlertsSection({ area, email }: PeonAlertsSectionProp
         </div>
         <div>
           <h2 className="mb-3 font-serif text-xl text-foreground">Mis alertas</h2>
-          <MyAlertsList alerts={mine.alerts} loading={mine.loading} error={mine.error} />
+          <MyAlertsList
+            alerts={mine.alerts}
+            loading={mine.loading}
+            loaded={mine.loaded}
+            error={mine.error}
+            onRetry={mine.refresh}
+          />
         </div>
       </div>
     </section>

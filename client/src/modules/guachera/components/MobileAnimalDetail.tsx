@@ -364,7 +364,7 @@ export function MobileAnimalDetail({
                 label="Botón"
                 value={
                   ternero.botonIdentificatorio
-                    ? `03201-${ternero.botonIdentificatorio}`
+                    ? ternero.botonIdentificatorio
                     : "—"
                 }
               />

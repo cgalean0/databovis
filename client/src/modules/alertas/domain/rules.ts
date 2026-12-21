@@ -57,3 +57,14 @@ export function relativeTime(iso: string, now: Date): string {
   const days = Math.floor(hours / 24);
   return `hace ${days} ${days === 1 ? "día" : "días"}`;
 }
+
+export type ListView = "loading" | "failed" | "empty" | "list";
+
+/**
+ * What an alert list shows (spec 023 S3): the empty state only when the
+ * server really answered an empty list; a first load that failed is a failure.
+ */
+export function listView({ loading, loaded, count }: { loading: boolean; loaded: boolean; count: number }): ListView {
+  if (!loaded) return loading ? "loading" : "failed";
+  return count === 0 ? "empty" : "list";
+}

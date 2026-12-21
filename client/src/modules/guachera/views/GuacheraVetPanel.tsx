@@ -20,7 +20,6 @@ import { ClinicaView } from "../../clinica";
 import { VetPharmacyOrders } from "../../farmacia";
 import { useGuacheraArea } from "../hooks/useGuacheraArea";
 import HistorialClinico from "../components/HistorialClinico";
-import { TratamientosHoyView } from "../components/TratamientosHoyView";
 import GuacheraOverview from "./GuacheraOverview";
 import GuacheraLitros from "./GuacheraLitros";
 import GuacheraReportes from "./GuacheraReportes";
@@ -34,7 +33,7 @@ type GuacheraSection =
   | "alertas-peones"
   | "reportes"
   | "farmacia";
-type GuacheraView = "litros" | "exportar" | "panel" | "tratamientos-hoy" | "gestion-etapas";
+type GuacheraView = "litros" | "exportar" | "panel" | "gestion-etapas";
 
 const BOTTOM_ITEMS: string[] = ["alertas-peones", "guachera", "historial-clinico", "clinica", "litros"];
 
@@ -75,7 +74,8 @@ export default function GuacheraVetPanel({
   const [section, setSection] = useState<GuacheraSection>("guachera");
   // Calf opened from an alert's "Ir al animal"; plain navigation clears it.
   const [focusCalfId, setFocusCalfId] = useState<string | null>(null);
-  const [view, setView] = useState<GuacheraView>("panel");
+  // The overview still asks to switch views; the panel shows the overview for all of them.
+  const [, setView] = useState<GuacheraView>("panel");
   const [overviewView, setOverviewView] = useState<"etapa" | "semana">("etapa");
 
   const area = useGuacheraArea(currentUser);
@@ -158,7 +158,9 @@ export default function GuacheraVetPanel({
             <AlertInbox
               alerts={peonAlerts.alerts}
               loading={peonAlerts.loading}
+              loaded={peonAlerts.loaded}
               error={peonAlerts.error}
+              onRetry={peonAlerts.refresh}
               performedBy={currentUser.email}
               onChanged={async (text) => {
                 await peonAlerts.refresh();
@@ -180,10 +182,7 @@ export default function GuacheraVetPanel({
           />
         ) : null}
 
-        {section === "guachera" && view === "tratamientos-hoy" ? (
-          <TratamientosHoyView onBack={() => setView("panel")} />
-        ) : null}
-        {section === "guachera" && view !== "tratamientos-hoy" ? (
+        {section === "guachera" ? (
           <GuacheraOverview
             ingresados={ingresados}
             jaulasOcupadas={area.jaulasOcupadas}
@@ -196,7 +195,7 @@ export default function GuacheraVetPanel({
             setGuacheraView={setView}
             transferQueue={area.transferQueue}
             currentUser={currentUser}
-            onOpenClinica={() => setView("tratamientos-hoy")}
+            onRefresh={refresh}
           />
         ) : null}
 
