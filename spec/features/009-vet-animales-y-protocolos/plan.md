@@ -61,7 +61,7 @@ client/src/
    - `useClinicalLocalStore` inicializa `databovis.guachera.protocolos.v1` con un protocolo precargado de **Neumonía** (`prioridadDefault: "ALTA"`, con fármacos de ejemplo como Florfenicol, Flunixin meglumina y Bromhexina) si no hay datos previos en `localStorage`.
    - Desde el área exclusiva **Clínica** del sidebar, el veterinario puede crear, editar o eliminar protocolos definiendo patología, prioridad por defecto y N medicamentos (`medicamento`, `dosis`, `via`, `frecuencia`, `duracionDias`, `observaciones`). El botón **Protocolos** y su modal se eliminan de **Animales**.
    - Al abrir **Agregar evento → Tratamiento**, el formulario ofrece dos modos:
-     - **Por protocolo / patología:** al elegir una enfermedad (ej. `Neumonía`), precarga automáticamente la lista completa de medicamentos del protocolo (permitiendo ajustar dosis/observaciones o quitar alguno antes de confirmar) y guarda un `TratamientoRecord` por cada fármaco con `patologia`, `protocoloId` y `prioridad` compartidos.
+     - **Por protocolo / patología:** al elegir una enfermedad (ej. `Neumonía`), precarga automáticamente la lista completa de medicamentos del protocolo (permitiendo ajustar dosis/observaciones o quitar alguno antes de confirmar) y guarda un único `TratamientoRecord` con `patologia`, `protocoloId`, `prioridad` y el detalle de cada fármaco incluido en `medicamentos[]`.
      - **Tratamiento individual:** carga manual de un único medicamento como hasta ahora.
    - Al editar un tratamiento existente, permite actualizar `medicamento`, `dosis`, `via`, `frecuencia`, `fechaInicio`, `fechaFin`, `motivo`, `resultado` (`Curado` / `Mejorando` / `Sin cambios` / `Empeoró`) y `observaciones`.
 
@@ -81,7 +81,7 @@ Sin cambios. No se agregan tablas ni migraciones Flyway. La persistencia clínic
 
 | Archivo | Acción |
 |---|---|
-| `client/src/app/data/clinicalTypes.ts` | Modificar: agregar `PrioridadClinica`, `ProtocoloMedicamento`, `ProtocoloSanitario`, `AnimalLocalEdits` y campos de protocolo en `TratamientoRecord` |
+| `client/src/app/data/clinicalTypes.ts` | Modificar: agregar `PrioridadClinica`, `ProtocoloMedicamento`, `ProtocoloSanitario`, `AnimalLocalEdits` y campos de protocolo en `TratamientoRecord` (incluido `medicamentos[]`) |
 | `client/src/modules/guachera/hooks/useClinicalLocalStore.ts` | Crear: persistencia en `localStorage`, overlay de ediciones y seed de protocolo Neumonía |
 | `client/src/modules/clinica/views/ClinicaView.tsx` | Crear: área exclusiva **Clínica** con gestión de protocolos |
 | `client/src/modules/clinica/components/ProtocolosManager.tsx` | Crear: gestión CRUD inline de protocolos por patología |

@@ -1,7 +1,6 @@
 import HistorialClinico from "../../modules/guachera/components/HistorialClinico";
 import { ClinicaView } from "../../modules/clinica";
 import {
-  CheckCircle,
   Clock,
   AlertTriangle,
   Home,
@@ -11,6 +10,9 @@ import {
   Cross,
   Milk,
   Download,
+  MoreHorizontal,
+  Pill,
+  X,
 } from "lucide-react";
 
 import type { Ternero, Rol, RegistroLeche } from "../../types";
@@ -28,6 +30,10 @@ import type {
   UseTransferQueueReturn,
   ExitReadiness,
 } from "../../modules/guachera";
+import { useState } from "react";
+
+import { TratamientosHoyView } from "../../modules/guachera/components/TratamientosHoyView";
+import { VetPharmacyOrders } from "../../modules/farmacia";
 
 interface VetDashboardProps {
   currentUser: { email: string; nombre: string } | null;
@@ -41,7 +47,8 @@ interface VetDashboardProps {
     | "litros"
     | "exportar"
     | "alertas"
-    | "reportes";
+    | "reportes"
+    | "farmacia";
   setVetArea: (
     v:
       | "guachera"
@@ -50,10 +57,14 @@ interface VetDashboardProps {
       | "litros"
       | "exportar"
       | "alertas"
-      | "reportes",
+      | "reportes"
+      | "farmacia",
   ) => void;
-  guacheraView: "panel" | "gestion-etapas";
-  setGuacheraView: (v: "panel" | "gestion-etapas") => void;
+  guacheraView:
+    "litros" | "exportar" | "panel" | "tratamientos-hoy" | "gestion-etapas";
+  setGuacheraView: (
+    v: "litros" | "exportar" | "panel" | "tratamientos-hoy" | "gestion-etapas",
+  ) => void;
   guacheraOverviewView: "etapa" | "semana";
   setGuacheraOverviewView: (v: "etapa" | "semana") => void;
   onRequestDeath: (t: Ternero) => void;
@@ -205,6 +216,7 @@ export default function VetDashboard({
     },
     { id: "clinica" as const, label: "Clínica", icon: Cross, count: null },
     { id: "litros" as const, label: "Leche", icon: Milk, count: null },
+    { id: "farmacia" as const, label: "Farmacia", icon: Pill, count: null },
     {
       id: "exportar" as const,
       label: "Exportar datos",
@@ -226,7 +238,18 @@ export default function VetDashboard({
       coming: true,
     },
   ];
-
+  const [moreOpen, setMoreOpen] = useState(false);
+  const bottomTabs = [
+    { id: "guachera" as const, label: "Guachera", icon: Home },
+    { id: "historial-clinico" as const, label: "Animales", icon: Heart },
+    { id: "clinica" as const, label: "Clinica", icon: Cross },
+    { id: "litros" as const, label: "Leche", icon: Milk },
+  ] as const;
+  const isMoreActive =
+    vetArea === "exportar" ||
+    vetArea === "alertas" ||
+    vetArea === "reportes" ||
+    vetArea === "farmacia";
   const renderNavigation = (closeMenu: () => void) => (
     <>
       {/* Navigation */}
@@ -299,12 +322,12 @@ export default function VetDashboard({
       onSwitchRole={onSwitchRole}
       renderNavigation={renderNavigation}
     >
+
       {/* Main content */}
       <div className="flex-1 min-w-0 flex flex-col min-h-0">
         {/* ── Full-height Animales view ── */}
         {vetArea === "historial-clinico" ? (
-          <div className="flex-1 min-h-0 flex flex-col">
-            <HistorialClinico
+          <div className="flex-1 min-h-0 flex flex-col overflow-hidden pb-[calc(var(--vet-bottom-nav-height,60px)+env(safe-area-inset-bottom,0px))] lg:pb-0">            <HistorialClinico
               userNombre={currentUser?.nombre ?? ""}
               ingresadosTerneros={guacheraHistorico}
               exitReadiness={exitReadiness}
@@ -319,7 +342,17 @@ export default function VetDashboard({
             />
           </div>
         ) : (
-          <main className="flex-1 overflow-y-auto px-4 sm:px-6 py-4 sm:py-6">
+          <main className="flex-1 overflow-y-auto px-4 sm:px-6 py-4 sm:py-6 vet-bottom-nav-offset scroll-pb-24">
+            {vetArea === "farmacia" && (
+              <VetPharmacyOrders
+                user={{
+                  email: currentUser?.email ?? "",
+                  nombre: currentUser?.nombre ?? "",
+                  rol: "VETERINARIO",
+                }}
+              />
+            )}
+
             {/* ═══ GUACHERA PANEL ═══ */}
             {vetArea === "guachera" && (
               <>
@@ -336,17 +369,12 @@ export default function VetDashboard({
                     setGuacheraView={setGuacheraView}
                     transferQueue={transferQueue}
                     currentUser={currentUser}
+                    onOpenClinica={() => setGuacheraView("tratamientos-hoy")}
                   />
                 )}
-                {guacheraView === "gestion-etapas" && (
-                  <GuacheraEtapas
-                    ingresados={ingresados}
-                    setGuacheraView={setGuacheraView}
-                    confirmChange={confirmChange}
-                    setConfirmChange={setConfirmChange}
-                    currentUser={currentUserGuachera}
-                    setServerTerneros={setServerTerneros}
-                    setSelected={setSelected}
+                {guacheraView === "tratamientos-hoy" && (
+                  <TratamientosHoyView
+                    onBack={() => setGuacheraView("panel")}
                   />
                 )}
               </>
@@ -440,6 +468,148 @@ export default function VetDashboard({
           </main>
         )}
       </div>
+      {/* Sheet "Más" en mobile */}
+      {moreOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden">
+          <button
+            type="button"
+            aria-label="Cerrar menú"
+            onClick={() => setMoreOpen(false)}
+            className="absolute inset-0 bg-black/40"
+          />
+          <div
+            className="absolute inset-x-0 rounded-t-2xl border-t border-[#dfd8c7] bg-[#fbf8f1] p-4 shadow-lg"
+            style={{
+              bottom:
+                "calc(var(--vet-bottom-nav-height) + env(safe-area-inset-bottom, 0px))",
+            }}
+          >
+            {" "}
+            <div className="mb-3 flex items-center justify-between">
+              <span className="font-mono text-xs uppercase tracking-widest text-[#6f695b]">
+                Más opciones
+              </span>
+              <button
+                type="button"
+                onClick={() => setMoreOpen(false)}
+                className="rounded-lg p-1 text-[#5e584a] hover:bg-[#ece6d5]"
+              >
+                <X size={18} />
+              </button>
+            </div>
+            <div className="space-y-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setVetArea("farmacia");
+                  setMoreOpen(false);
+                }}
+                className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-[#1e1b15] hover:bg-[#efe9d8]"
+              >
+                <Pill size={16} />
+                Farmacia
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setVetArea("exportar");
+                  setMoreOpen(false);
+                }}
+                className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-[#1e1b15] hover:bg-[#efe9d8]"
+              >
+                <Download size={16} />
+                Exportar datos
+              </button>
+              <button
+                type="button"
+                disabled
+                className="flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left text-sm text-[#6f695b]/60"
+              >
+                <span className="flex items-center gap-3">
+                  <AlertTriangle size={16} />
+                  Alertas Clínicas
+                </span>
+                <span className="font-mono text-[10px] uppercase">Pronto</span>
+              </button>
+              <button
+                type="button"
+                disabled
+                className="flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left text-sm text-[#6f695b]/60"
+              >
+                <span className="flex items-center gap-3">
+                  <FileText size={16} />
+                  Reportes
+                </span>
+                <span className="font-mono text-[10px] uppercase">Pronto</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Bottom bar mobile — Veterinario */}
+      <nav
+        aria-label="Navegación veterinario"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-[#18240e] bg-[#223314] text-[#f3efe4] lg:hidden"
+        style={{
+          height:
+            "calc(var(--vet-bottom-nav-height) + env(safe-area-inset-bottom, 0px))",
+          paddingBottom: "env(safe-area-inset-bottom, 0px)",
+        }}
+      >
+        <ul className="grid h-full grid-cols-5">
+          {bottomTabs.map(({ id, label, icon: Icon }) => {
+            const active = vetArea === id;
+            return (
+              <li key={id} className="relative flex">
+                {active && (
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-[#d8d1b8]"
+                  />
+                )}
+                <button
+                  type="button"
+                  aria-current={active ? "page" : undefined}
+                  onClick={() => {
+                    setMoreOpen(false);
+                    setVetArea(id);
+                  }}
+                  className={`flex min-h-[60px] w-full flex-col items-center justify-center gap-1 px-1 py-2 text-[11px] font-semibold transition-colors ${
+                    active
+                      ? "bg-[#2b3f19] text-[#fbf8f1]"
+                      : "text-[#d5d0c0]/80 hover:text-[#fbf8f1]"
+                  }`}
+                >
+                  <Icon size={18} strokeWidth={active ? 2.25 : 1.8} />
+                  <span className="truncate">{label}</span>
+                </button>
+              </li>
+            );
+          })}
+
+          <li className="relative flex">
+            {(isMoreActive || moreOpen) && (
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-[#d8d1b8]"
+              />
+            )}
+            <button
+              type="button"
+              onClick={() => setMoreOpen((v) => !v)}
+              className={`flex min-h-[60px] w-full flex-col items-center justify-center gap-1 px-1 py-2 text-[11px] font-semibold transition-colors ${
+                isMoreActive || moreOpen
+                  ? "bg-[#2b3f19] text-[#fbf8f1]"
+                  : "text-[#d5d0c0]/80 hover:text-[#fbf8f1]"
+              }`}
+            >
+              <MoreHorizontal size={18} />
+              <span className="truncate">Más</span>
+            </button>
+          </li>
+        </ul>
+      </nav>
     </DashboardLayout>
   );
 }

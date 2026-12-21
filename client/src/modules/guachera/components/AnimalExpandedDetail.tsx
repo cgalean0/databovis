@@ -358,12 +358,14 @@ export default function AnimalExpandedDetail({
       <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
         <div className="space-y-3 flex-1 min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="font-serif font-bold text-lg text-foreground">
-              Caravana:{" "}
+            <span className="font-bold text-xs text-muted-foreground">
+              Caravana
+            </span>
+            <span className="font-mono font-bold">
               {ternero.caravana
                 ? formatAnimalId(ternero.caravana)
                 : formatAnimalId(ternero.senasaId)}
-            </h3>
+            </span>
             <div className="flex gap-2">
               {ternero.etapaActual && (
                 <StageBadge etapa={ternero.etapaActual} />
@@ -377,7 +379,7 @@ export default function AnimalExpandedDetail({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+          <div className="grid grid-cols-2 sm:grid-cols-2 gap-2.5 text-xs">
             <SummaryField
               label="Botón"
               value={

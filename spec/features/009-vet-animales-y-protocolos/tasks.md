@@ -48,6 +48,8 @@
   - Evidencia: edición de tratamientos, vacunas, pesajes y evaluaciones desde pestañas; cierre de modal limpia el target.
 - [x] Paginar en frontend la lista de **Animales** en páginas de 20, con controles de navegación y reinicio al cambiar búsqueda o filtros.
   - Evidencia: `HistorialClinico.tsx` pagina `filteredAnimales` (20 por página), resetea página y detalle al cambiar búsqueda/filtros, acota la página si la lista se reduce y muestra controles accesibles en desktop y móvil. E2E Chromium/CDP 18/18: 20 filas por página sobre 301 activos, navegación a página 2/última (16), resumen `Mostrando X–Y de Z`, búsqueda/filtro resetean a página 1 y sin desborde en contenido a 360 px. `pnpm build` OK.
+- [x] Ajuste 2026-12-17: aplicar un protocolo registra un único `TratamientoRecord` con `medicamentos[]` en lugar de un registro por fármaco.
+  - Evidencia: `ClinicalEventModal.tsx` (`handleSaveTratamiento` rama protocolo) crea un solo registro; `clinicalTypes.ts` agrega `medicamentos?: ProtocoloMedicamento[]`; `AnimalExpandedDetail.tsx` muestra la tarjeta/línea de tiempo del protocolo listando cada fármaco; `spec.md` D-004 y AC-10 y `plan.md` actualizados; `pnpm build` OK.
 - [x] Reemplazar íconos emoji por `lucide-react` y verificar diseño responsive en 360 px y 1280 px.
   - Evidencia: sin emojis; prueba E2E en Chromium headless (53/53) sin overflow horizontal en 360 px (lista, detalle desplegado, modal de protocolos y modal de evento) ni en 1280 px.
 
