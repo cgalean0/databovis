@@ -55,8 +55,8 @@ export default function RecriaVetPanel({ currentUser, onSwitchUser, areaSelector
 
   const navItems: VetNavItem[] = [
     { id: "alertas", label: "Alertas", icon: AlertTriangle, count: alerts.alerts.length },
-    { id: "listos", label: "Listos para ingresar", icon: PackagePlus, count: area.ready.length },
-    { id: "tratamientos-hoy", label: "Tratamientos de hoy", icon: ListChecks },
+    { id: "listos", label: "Listos para ingresar", shortLabel: "Ingresos", icon: PackagePlus, count: area.ready.length },
+    { id: "tratamientos-hoy", label: "Tratamientos de hoy", shortLabel: "Hoy", icon: ListChecks },
     { id: "animales", label: "Animales", icon: PawPrint, count: area.animals.length },
     { id: "corrales", label: "Corrales", icon: Fence, count: pens.pens.length || undefined },
     { id: "sanidad", label: "Sanidad", icon: Stethoscope },
