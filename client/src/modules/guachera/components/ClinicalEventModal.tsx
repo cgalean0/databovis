@@ -29,6 +29,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "../../../app/components/ui/dialog";
+import { editedDrugs } from "../domain/treatmentEdit";
 
 export type ClinicalEditTarget =
   | { kind: "tratamiento"; record: TratamientoRecord }
@@ -427,22 +428,19 @@ export default function ClinicalEventModal({
 
     const prev = editTarget?.kind === "tratamiento" ? editTarget.record : undefined;
     const frecuencia = normalizeFrequency(tratForm.frecuencia);
-    // A protocol treatment with several drugs keeps them while the shown drug is untouched; a single
-    // drug always takes the duration typed here and keeps its server id (so its given doses stay).
-    const keepProtocolDrugs =
-      (prev?.medicamentos?.length ?? 0) > 1 &&
-      prev?.medicamento === tratForm.medicamento.trim() &&
-      prev.dosis === tratForm.dosis.trim() &&
-      prev.via === tratForm.via &&
-      normalizeFrequency(prev.frecuencia) === frecuencia;
-    const singleDrug = {
-      id: prev?.medicamentos?.length === 1 ? prev.medicamentos[0].id : nextClinicalId("PMED"),
-      medicamento: tratForm.medicamento.trim(),
-      dosis: tratForm.dosis.trim(),
-      via: tratForm.via,
-      frecuencia,
-      duracionDias: durationDays,
-    };
+    // The form edits only the shown (first) drug; the other drugs of a protocol stay as they were
+    // and the shown one keeps its server id, so its given doses stay (finding 017-01).
+    const medicamentos = editedDrugs(
+      prev?.medicamentos,
+      {
+        medicamento: tratForm.medicamento.trim(),
+        dosis: tratForm.dosis.trim(),
+        via: tratForm.via,
+        frecuencia,
+        duracionDias: durationDays,
+      },
+      () => nextClinicalId("PMED"),
+    );
 
     const base: TratamientoRecord = {
       id: editTarget?.kind === "tratamiento" ? editTarget.record.id : nextClinicalId("TRT"),
@@ -460,7 +458,7 @@ export default function ClinicalEventModal({
       patologia: editTarget?.kind === "tratamiento" ? editTarget.record.patologia : undefined,
       protocoloId: editTarget?.kind === "tratamiento" ? editTarget.record.protocoloId : undefined,
       prioridad: tratForm.prioridad,
-      medicamentos: keepProtocolDrugs ? prev?.medicamentos : [singleDrug],
+      medicamentos,
     };
 
     await persist(() =>
