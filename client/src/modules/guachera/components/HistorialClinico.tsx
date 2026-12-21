@@ -2,7 +2,7 @@
 // Absorbe la lista filtrable de animales de Guachera, el despliegue por fila
 // con egreso/muerte conectados al backend, edición local y eventos clínicos.
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useViewportTier } from "../../../hooks/useViewportTier";
 import { Pagination, usePagination } from "../../../components/ui/Pagination";
 import {

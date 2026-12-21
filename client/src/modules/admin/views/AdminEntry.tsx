@@ -28,7 +28,7 @@ export default function AdminEntry({ currentUser, view, setView, onSwitchUser }:
   );
 
   if (view === "admin-report") {
-    return <AdminReport currentUser={currentUser} setView={setView} ingresados={guachera.ingresados} />;
+    return <AdminReport currentUser={currentUser} setView={setView} ingresados={guachera.ingresados} egresados={guachera.egresados} />;
   }
 
   return (
@@ -44,6 +44,7 @@ export default function AdminEntry({ currentUser, view, setView, onSwitchUser }:
       setAdminGuacheraExport={nav.setAdminGuacheraExport}
       serverTerneros={allTerneros}
       ingresados={guachera.ingresados}
+      egresados={guachera.egresados}
       jaulasOcupadas={guachera.jaulasOcupadas}
       jaulasCapacidad={guachera.jaulasCapacidad}
       setJaulasCapacidad={guachera.setJaulasCapacidad}

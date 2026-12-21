@@ -10,6 +10,7 @@ import {
 import AdmissionDialog from "../components/AdmissionDialog";
 import type { UseTransferQueueReturn } from "../hooks/useTransferQueue";
 import { formatAnimalId } from "../../../utils/ids";
+import { Pagination, usePagination } from "../../../components/ui/Pagination";
 
 interface GuacheraTransferQueueProps {
   queue: UseTransferQueueReturn;
@@ -51,6 +52,8 @@ export default function GuacheraTransferQueue({
   currentUser,
 }: GuacheraTransferQueueProps) {
   const { calves, loading, error, refresh, open, dialogOpen } = queue;
+  // One page of the queue at a time (spec 023 S6); counts keep the whole queue.
+  const queuePage = usePagination(calves);
 
   return (
     <div className="max-w-4xl mx-auto">
@@ -121,7 +124,7 @@ export default function GuacheraTransferQueue({
         <>
           {/* ── Mobile Cards ── */}
           <div className="flex flex-col gap-3 md:hidden">
-            {calves.map((calf) => {
+            {queuePage.items.map((calf) => {
               const isHembra = calf.sex === "H";
               return (
                 <article
@@ -149,7 +152,7 @@ export default function GuacheraTransferQueue({
                       {isHembra ? "Hembra" : "Macho"}
                     </span>
                     <p className="mt-1 truncate font-mono text-[12px] text-muted-foreground">
-                      Btn 03201-{calf.senasaId || "--"}
+                      Btn {calf.senasaId || "—"}
                     </p>
                   </div>
 
@@ -199,7 +202,7 @@ export default function GuacheraTransferQueue({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
-                  {calves.map((calf) => (
+                  {queuePage.items.map((calf) => (
                     <tr
                       key={calf.id}
                       className="hover:bg-muted/50 transition-colors"
@@ -211,7 +214,7 @@ export default function GuacheraTransferQueue({
                           </p>
                         )}
                         <p className="font-mono text-muted-foreground text-[11px] lg:text-xs truncate max-w-[130px] lg:max-w-none">
-                          Btn 03201-{calf.senasaId || "--"}
+                          Btn {calf.senasaId || "—"}
                         </p>
                       </td>
 
@@ -266,6 +269,7 @@ export default function GuacheraTransferQueue({
               </table>
             </div>
           </div>
+          <Pagination page={queuePage} onPageChange={queuePage.setPage} label="terneros por ingresar" />
         </>
       )}
 

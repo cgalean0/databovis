@@ -6,10 +6,6 @@ import { StageBadge } from "../../../components/ui/display";
 import GuacheraTransferQueue from "./GuacheraTransferQueue";
 import { UseTransferQueueReturn } from "../hooks/useTransferQueue";
 import { cn } from "../../../app/components/ui/utils";
-import {
-  DailyTreatmentsCard,
-  DailyTreatmentsSummary,
-} from "../components/DailyTreatmentsCard";
 
 interface GuacheraOverviewProps {
   ingresados: Ternero[];
@@ -21,12 +17,12 @@ interface GuacheraOverviewProps {
   guacheraOverviewView: "etapa" | "semana";
   setGuacheraOverviewView: (v: "etapa" | "semana") => void;
   setGuacheraView: (
-    v: "panel" | "tratamientos-hoy" | "litros" | "exportar",
+    v: "panel" | "litros" | "exportar",
   ) => void;
   transferQueue: UseTransferQueueReturn;
   currentUser: { email: string; nombre: string } | null;
-  onOpenClinica?: () => void;
-  treatmentsSummary?: DailyTreatmentsSummary;
+  /** Reloads the calves from the server; without it there is no refresh button. */
+  onRefresh?: () => void | Promise<void>;
 }
 
 type Tone = "ok" | "warn" | "danger";
@@ -173,49 +169,36 @@ export default function GuacheraOverview({
   setGuacheraView,
   transferQueue,
   currentUser,
-  onOpenClinica,
-  treatmentsSummary,
+  onRefresh,
 }: GuacheraOverviewProps) {
+  const todayLabel = new Date().toLocaleDateString("es-AR", { weekday: "long", day: "numeric", month: "long" });
   return (
     <div className="max-w-5xl mx-auto pb-[calc(var(--vet-bottom-nav-height,60px)+env(safe-area-inset-bottom,0px)+16px)] lg:pb-0">
       {/* Header */}
       <div className="mb-5 flex items-end justify-between gap-4">
         <div>
           <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#7a7363]">
-            Campo &ldquo;La Mascota&rdquo; · Vie 18 dic
+            {todayLabel}
           </p>
           <h2 className="mt-1 font-serif text-[32px] font-bold leading-tight text-foreground">
             Vista general de la guachera
           </h2>
         </div>
 
-        <button
-          type="button"
-          aria-label="Actualizar"
-          className="inline-flex shrink-0 items-center gap-2 rounded-full border border-[#dfd8c7] bg-[#fbf8f1] px-4 py-2 text-sm font-medium text-[#1e1b15] hover:bg-[#f2ede0]"
-        >
-          <RefreshCw size={14} />
-          <span>Refrescar</span>
-        </button>
+        {onRefresh ? (
+          <button
+            type="button"
+            onClick={() => void onRefresh()}
+            className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border border-[#dfd8c7] bg-[#fbf8f1] px-4 py-2 text-sm font-medium text-[#1e1b15] hover:bg-[#f2ede0]"
+          >
+            <RefreshCw size={14} aria-hidden="true" />
+            <span>Actualizar</span>
+          </button>
+        ) : null}
       </div>
 
-      {/* Fila superior: Hero Tratamientos + Jaulas + Corrales */}
-            <div className="mb-6 grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)_minmax(0,1fr)] md:items-stretch">
-              <DailyTreatmentsCard
-                summary={
-                  treatmentsSummary ?? {
-                    pendingCount: 0,
-                    overdueCount: 0,
-                    appliedCount: 0,
-                    totalCount: 0,
-                    nextTime: null,
-                    animalsCount: 0,
-                    applicationsCount: 0,
-                  }
-                }
-                onOpenClinica={() => onOpenClinica?.()}
-                className="mb-0 flex h-full flex-col justify-between"
-              />
+      {/* Fila superior: Jaulas + Corrales */}
+            <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 md:items-stretch">
 
               {(
                 [

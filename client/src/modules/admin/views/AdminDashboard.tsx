@@ -4,9 +4,6 @@ import {
   TrendingUp, TrendingDown, Droplets, BarChart2, ArrowLeft,
   Calendar,
 } from "lucide-react";
-import {
-  LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
-} from "recharts";
 
 import type { Ternero, View } from "../../../types";
 import DashboardLayout from "../../../app/components/DashboardLayout";
@@ -15,6 +12,8 @@ import { isDeslechado } from "../../../utils/stages";
 import { StatusPill, EstadoText, StageBadge } from "../../../components/ui/display";
 import { downloadImportTxt } from "../../../utils/export";
 import AdminHealthPanel from "../components/AdminHealthPanel";
+import { transferReport } from "../data/transferReport.ts";
+import { Pagination, usePagination } from "../../../components/ui/Pagination";
 
 interface AdminDashboardProps {
   currentUser: { email: string; nombre: string } | null;
@@ -32,6 +31,8 @@ interface AdminDashboardProps {
   // Data
   serverTerneros: Ternero[];
   ingresados: Ternero[];
+  /** Calves that already left guachera, for the month figures (spec 023 S1). */
+  egresados: Ternero[];
   jaulasOcupadas: number;
   jaulasCapacidad: number;
   setJaulasCapacidad: (v: number) => void;
@@ -78,21 +79,21 @@ export default function AdminDashboard({
   setImportedData,
   importError,
   setImportError,
+  egresados,
 }: AdminDashboardProps) {
-  const weekData = [
-    { semana: "Sem 1", terneros: 8 },
-    { semana: "Sem 2", terneros: 12 },
-    { semana: "Sem 3", terneros: 15 },
-    { semana: "Sem 4", terneros: 10 },
-  ];
-
-  const alerts = [
-    { level: "red" as const, text: "2 terneros en Pre-Parto >48h" },
-    { level: "amber" as const, text: "5 terneros sin calostro registrado" },
-    { level: "amber" as const, text: "3 tratamientos pendientes >48h" },
-  ];
-
-
+  // Real figures only: month admissions/exits, average stay and colostrum (spec 023 S1).
+  const guacheraReport = transferReport(ingresados, egresados);
+  const colostrumTotal = guacheraReport.colostrum.given + guacheraReport.colostrum.notGiven;
+  const colostrumPct = (part: number) => (colostrumTotal === 0 ? 0 : Math.round((part / colostrumTotal) * 100));
+  // Animal tables show one page at a time (spec 023 S6); counts keep using the full lists.
+  const prepartoRows = serverTerneros.filter((t) => t.estadoPreparto !== "INGRESADO");
+  const prepartoPage = usePagination(prepartoRows);
+  const deslechadosRows = serverTerneros.filter(
+    (t) => t.estadoPreparto === "INGRESADO" && t.etapaActual && isDeslechado(t.etapaActual),
+  );
+  const deslechadosPage = usePagination(deslechadosRows);
+  const importedRows: any[] = importedData?.animales ?? [];
+  const importedPage = usePagination(importedRows);
   const areas = [
     { id: "dashboard" as const, label: "Dashboard General", icon: BarChart2 },
     { id: "preparto" as const, label: "Pre-Parto", icon: Heart },
@@ -163,9 +164,6 @@ export default function AdminDashboard({
               {currentUser?.nombre}
               <span className="ml-1 px-1.5 py-0.5 bg-accent/10 text-accent border border-accent/20 rounded text-[11px] font-bold uppercase tracking-widest">Admin</span>
             </div>
-            <div className="flex items-center gap-1.5 font-mono text-xs text-emerald-600">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" /> Conectado
-            </div>
           </div>
         </header>
 
@@ -207,170 +205,6 @@ export default function AdminDashboard({
                 );
               })()}
 
-              {false && (
-              <>
-              {/* ═══ LINE CHART: Guachera — Ingresos vs Muertes ═══ */}
-              <div className="bg-card border border-border rounded-xl overflow-hidden">
-                <div className="px-5 py-4 border-b border-border flex items-center justify-between">
-                  <div>
-                    <p className="font-serif text-base text-foreground">Guachera — Ingresos vs Mortandad</p>
-                    <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground mt-0.5">
-                      {adminChartPeriod === "mensual" && "Últimos 12 meses"}
-                      {adminChartPeriod === "6-meses" && "Últimos 6 meses"}
-                      {adminChartPeriod === "anual" && "Últimos 5 años"}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    {(["mensual", "6-meses", "anual"] as const).map(p => (
-                      <button
-                        key={p}
-                        onClick={() => setAdminChartPeriod(p)}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold tracking-wide transition-all ${
-                          adminChartPeriod === p
-                            ? "bg-primary text-primary-foreground shadow-sm"
-                            : "bg-muted text-muted-foreground hover:bg-muted/80"
-                        }`}
-                      >
-                        {p === "mensual" ? "Mensual" : p === "6-meses" ? "6 Meses" : "Anual"}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-                <div className="p-5" style={{ height: 280 }}>
-                  <ResponsiveContainer width="100%" height="100%">
-                    <LineChart data={(() => {
-                      if (adminChartPeriod === "anual") {
-                        return [
-                          { label: "2022", ingresos: 380, muertes: 42 },
-                          { label: "2023", ingresos: 410, muertes: 35 },
-                          { label: "2024", ingresos: 445, muertes: 28 },
-                          { label: "2025", ingresos: 470, muertes: 22 },
-                          { label: "2026", ingresos: 245, muertes: 11 },
-                        ];
-                      }
-                      const meses = ["Ene","Feb","Mar","Abr","May","Jun","Jul","Ago","Sep","Oct","Nov","Dic"];
-                      const mesesData = [
-                        { ingresos: 32, muertes: 5 },
-                        { ingresos: 28, muertes: 4 },
-                        { ingresos: 38, muertes: 3 },
-                        { ingresos: 41, muertes: 4 },
-                        { ingresos: 35, muertes: 2 },
-                        { ingresos: 44, muertes: 3 },
-                        { ingresos: 39, muertes: 2 },
-                        { ingresos: 47, muertes: 3 },
-                        { ingresos: 42, muertes: 1 },
-                        { ingresos: 45, muertes: 2 },
-                        { ingresos: 38, muertes: 1 },
-                        { ingresos: 40, muertes: 1 },
-                      ];
-                      const now = new Date();
-                      const currentMonth = now.getMonth();
-                      if (adminChartPeriod === "6-meses") {
-                        return Array.from({ length: 6 }, (_, i) => {
-                          const idx = (currentMonth - 5 + i + 12) % 12;
-                          return { label: meses[idx], ingresos: mesesData[idx].ingresos, muertes: mesesData[idx].muertes };
-                        });
-                      }
-                      return Array.from({ length: 12 }, (_, i) => {
-                        const idx = (currentMonth - 11 + i + 12) % 12;
-                        return { label: meses[idx], ingresos: mesesData[idx].ingresos, muertes: mesesData[idx].muertes };
-                      });
-                    })()}
-                    margin={{ top: 8, right: 16, left: 0, bottom: 8 }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="rgba(44,30,9,0.07)" vertical={false} />
-                      <XAxis dataKey="label" tick={{ fontSize: 12, fontFamily: "DM Mono", fill: "#6B5F4A" }} axisLine={false} tickLine={false} />
-                      <YAxis tick={{ fontSize: 12, fontFamily: "DM Mono", fill: "#6B5F4A" }} axisLine={false} tickLine={false} />
-                      <Tooltip contentStyle={{ background: "#FAF7F0", border: "1px solid rgba(44,30,9,0.12)", borderRadius: 8, fontFamily: "DM Mono", fontSize: 14 }} />
-                      <Legend wrapperStyle={{ fontSize: 12, fontFamily: "DM Mono" }} />
-                      <Line type="monotone" dataKey="ingresos" stroke="#16a34a" strokeWidth={2.5} dot={{ r: 3, fill: "#16a34a" }} activeDot={{ r: 5, fill: "#16a34a" }} name="Ingresos a Guachera" />
-                      <Line type="monotone" dataKey="muertes" stroke="#dc2626" strokeWidth={2.5} dot={{ r: 3, fill: "#dc2626" }} activeDot={{ r: 5, fill: "#dc2626" }} name="Mortandad" />
-                    </LineChart>
-                  </ResponsiveContainer>
-                </div>
-              </div>
-
-              {/* ═══ LINE CHART: Pre-Parto — Nacimientos vs Muertes Neonatales ═══ */}
-              <div className="bg-card border border-border rounded-xl overflow-hidden">
-                <div className="px-5 py-4 border-b border-border flex items-center justify-between">
-                  <div>
-                    <p className="font-serif text-base text-foreground">Pre-Parto — Nacimientos vs Muertes Neonatales</p>
-                    <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground mt-0.5">
-                      {adminChartPeriod === "mensual" && "Últimos 12 meses"}
-                      {adminChartPeriod === "6-meses" && "Últimos 6 meses"}
-                      {adminChartPeriod === "anual" && "Últimos 5 años"}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    {(["mensual", "6-meses", "anual"] as const).map(p => (
-                      <button
-                        key={p}
-                        onClick={() => setAdminChartPeriod(p)}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold tracking-wide transition-all ${
-                          adminChartPeriod === p
-                            ? "bg-primary text-primary-foreground shadow-sm"
-                            : "bg-muted text-muted-foreground hover:bg-muted/80"
-                        }`}
-                      >
-                        {p === "mensual" ? "Mensual" : p === "6-meses" ? "6 Meses" : "Anual"}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-                <div className="p-5" style={{ height: 280 }}>
-                  <ResponsiveContainer width="100%" height="100%">
-                    <LineChart data={(() => {
-                      if (adminChartPeriod === "anual") {
-                        return [
-                          { label: "2022", exitosos: 395, neonatales: 18 },
-                          { label: "2023", exitosos: 422, neonatales: 14 },
-                          { label: "2024", exitosos: 458, neonatales: 11 },
-                          { label: "2025", exitosos: 480, neonatales: 9 },
-                          { label: "2026", exitosos: 250, neonatales: 4 },
-                        ];
-                      }
-                      const meses = ["Ene","Feb","Mar","Abr","May","Jun","Jul","Ago","Sep","Oct","Nov","Dic"];
-                      const mesesData = [
-                        { exitosos: 34, neonatales: 3 },
-                        { exitosos: 30, neonatales: 2 },
-                        { exitosos: 40, neonatales: 2 },
-                        { exitosos: 43, neonatales: 3 },
-                        { exitosos: 37, neonatales: 1 },
-                        { exitosos: 46, neonatales: 2 },
-                        { exitosos: 41, neonatales: 1 },
-                        { exitosos: 49, neonatales: 2 },
-                        { exitosos: 44, neonatales: 1 },
-                        { exitosos: 47, neonatales: 1 },
-                        { exitosos: 40, neonatales: 1 },
-                        { exitosos: 42, neonatales: 0 },
-                      ];
-                      const now = new Date();
-                      const currentMonth = now.getMonth();
-                      if (adminChartPeriod === "6-meses") {
-                        return Array.from({ length: 6 }, (_, i) => {
-                          const idx = (currentMonth - 5 + i + 12) % 12;
-                          return { label: meses[idx], exitosos: mesesData[idx].exitosos, neonatales: mesesData[idx].neonatales };
-                        });
-                      }
-                      return Array.from({ length: 12 }, (_, i) => {
-                        const idx = (currentMonth - 11 + i + 12) % 12;
-                        return { label: meses[idx], exitosos: mesesData[idx].exitosos, neonatales: mesesData[idx].neonatales };
-                      });
-                    })()}
-                    margin={{ top: 8, right: 16, left: 0, bottom: 8 }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="rgba(44,30,9,0.07)" vertical={false} />
-                      <XAxis dataKey="label" tick={{ fontSize: 12, fontFamily: "DM Mono", fill: "#6B5F4A" }} axisLine={false} tickLine={false} />
-                      <YAxis tick={{ fontSize: 12, fontFamily: "DM Mono", fill: "#6B5F4A" }} axisLine={false} tickLine={false} />
-                      <Tooltip contentStyle={{ background: "#FAF7F0", border: "1px solid rgba(44,30,9,0.12)", borderRadius: 8, fontFamily: "DM Mono", fontSize: 14 }} />
-                      <Legend wrapperStyle={{ fontSize: 12, fontFamily: "DM Mono" }} />
-                      <Line type="monotone" dataKey="exitosos" stroke="#16a34a" strokeWidth={2.5} dot={{ r: 3, fill: "#16a34a" }} activeDot={{ r: 5, fill: "#16a34a" }} name="Nacimientos Exitosos" />
-                      <Line type="monotone" dataKey="neonatales" stroke="#dc2626" strokeWidth={2.5} dot={{ r: 3, fill: "#dc2626" }} activeDot={{ r: 5, fill: "#dc2626" }} name="Muertes Neonatales" />
-                    </LineChart>
-                  </ResponsiveContainer>
-                </div>
-              </div>
-
-              </>
-              )}
             </div>
           )}
 
@@ -444,7 +278,7 @@ export default function AdminDashboard({
                 <div className="px-5 py-4 border-b border-border">
                   <p className="font-serif text-base text-foreground">Terneros en Pre-Parto</p>
                   <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground mt-0.5">
-                    {serverTerneros.filter(t => t.estadoPreparto !== "INGRESADO").length} terneros sin ingresar a guachera
+                    {prepartoRows.length} terneros sin ingresar a guachera
                   </p>
                 </div>
                 <div className="overflow-x-auto">
@@ -457,7 +291,7 @@ export default function AdminDashboard({
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-border">
-                      {serverTerneros.filter(t => t.estadoPreparto !== "INGRESADO").map(t => (
+                      {prepartoPage.items.map(t => (
                         <tr key={t.id} className="hover:bg-muted/50 transition-colors">
                           <td className="px-4 py-3">
                             <p className="font-semibold text-foreground text-sm">{t.caravana || "—"}</p>
@@ -473,6 +307,9 @@ export default function AdminDashboard({
                       ))}
                     </tbody>
                   </table>
+                </div>
+                <div className="px-5 pb-4">
+                  <Pagination page={prepartoPage} onPageChange={prepartoPage.setPage} />
                 </div>
               </div>
 
@@ -560,7 +397,7 @@ export default function AdminDashboard({
                                   </tr>
                                 </thead>
                                 <tbody className="divide-y divide-border">
-                                  {deslechados.map(t => (
+                                  {deslechadosPage.items.map(t => (
                                     <tr key={t.id} className="hover:bg-muted/50 transition-colors">
                                       <td className="px-4 py-3">
                                         <p className="font-semibold text-foreground text-sm">{t.caravana || t.id}</p>
@@ -582,6 +419,9 @@ export default function AdminDashboard({
                                   ))}
                                 </tbody>
                               </table>
+                            </div>
+                            <div className="px-5">
+                              <Pagination page={deslechadosPage} onPageChange={deslechadosPage.setPage} />
                             </div>
                             <div className="px-5 py-4 border-t border-border flex items-center justify-between">
                               <p className="font-mono text-xs text-muted-foreground">
@@ -656,7 +496,7 @@ export default function AdminDashboard({
                                   </tr>
                                 </thead>
                                 <tbody className="divide-y divide-border">
-                                  {importedData.animales.map((a: any, i: number) => (
+                                  {importedPage.items.map((a: any, i: number) => (
                                     <tr key={i} className="hover:bg-muted/50 transition-colors">
                                       <td className="px-3 py-2.5 font-semibold text-foreground text-xs">{a.id_interno}</td>
                                       <td className="px-3 py-2.5 font-mono text-xs text-muted-foreground">{a.senasa_caravana || "—"}</td>
@@ -670,6 +510,7 @@ export default function AdminDashboard({
                                 </tbody>
                               </table>
                             </div>
+                            <Pagination page={importedPage} onPageChange={importedPage.setPage} />
                           </div>
                           <div className="mt-4 pt-4 border-t border-border flex items-center gap-3">
                             <button
@@ -686,11 +527,11 @@ export default function AdminDashboard({
                 </div>
               ) : (
             <div className="max-w-5xl mx-auto space-y-6">
-              <div className="grid grid-cols-3 gap-5">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 sm:gap-5">
                 {[
                   { label: "Ingresados", value: ingresados.length, sub: "terneros en guachera", border: "border-blue-300", accent: <Home size={18} className="text-blue-600" /> },
-                  { label: "Tiempo Promedio", value: "45", sub: "días de permanencia", suffix: "días", border: "border-primary/25", accent: <Calendar size={18} className="text-primary" /> },
-                  { label: "Tasa de Mortalidad", value: "2.2", sub: "% del período", suffix: "%", border: "border-border", accent: <TrendingDown size={18} className="text-muted-foreground" /> },
+                  { label: "Tiempo Promedio", value: guacheraReport.averageStayDays === null ? "—" : String(guacheraReport.averageStayDays), sub: guacheraReport.averageStayDays === null ? "sin egresos este mes" : "días de permanencia de los egresados del mes", suffix: guacheraReport.averageStayDays === null ? undefined : "días", border: "border-primary/25", accent: <Calendar size={18} className="text-primary" /> },
+                  { label: "Egresaron este mes", value: guacheraReport.exitedThisMonth, sub: "terneros que salieron de guachera", suffix: undefined, border: "border-border", accent: <TrendingDown size={18} className="text-muted-foreground" aria-hidden="true" /> },
                 ].map(({ label, value, sub, border, accent, suffix }) => (
                   <div key={label} className={`bg-card border-2 ${border} rounded-xl p-5`}>
                     <div className="flex items-center justify-between mb-4">
@@ -751,19 +592,25 @@ export default function AdminDashboard({
               <div className="bg-card border border-border rounded-xl overflow-hidden">
                 <div className="px-5 py-4 border-b border-border">
                   <p className="font-serif text-base text-foreground">Estado de Calostro</p>
-                  <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground mt-0.5">45 terneros evaluados</p>
+                  <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground mt-0.5">
+                    {colostrumTotal} {colostrumTotal === 1 ? "ternero" : "terneros"} en guachera
+                  </p>
                 </div>
                 <div className="p-5 space-y-4">
-                  <div className="flex items-center gap-6 text-sm flex-wrap">
-                    <span className="flex items-center gap-2"><span className="w-3 h-3 rounded-sm bg-emerald-500 flex-shrink-0" /><span className="font-medium text-emerald-800">Positivo: 32 (71%)</span></span>
-                    <span className="flex items-center gap-2"><span className="w-3 h-3 rounded-sm bg-red-400 flex-shrink-0" /><span className="font-medium text-red-800">Negativo: 5 (11%)</span></span>
-                    <span className="flex items-center gap-2"><span className="w-3 h-3 rounded-sm bg-amber-400 flex-shrink-0" /><span className="font-medium text-amber-800">En espera: 8 (18%)</span></span>
-                  </div>
-                  <div className="h-4 bg-muted rounded-full overflow-hidden flex">
-                    <div className="bg-emerald-500 h-full" style={{ width: "71%" }} />
-                    <div className="bg-red-400 h-full" style={{ width: "11%" }} />
-                    <div className="bg-amber-400 h-full" style={{ width: "18%" }} />
-                  </div>
+                  {colostrumTotal === 0 ? (
+                    <p className="text-sm text-muted-foreground">No hay terneros en guachera.</p>
+                  ) : (
+                    <>
+                      <div className="flex items-center gap-6 text-sm flex-wrap">
+                        <span className="flex items-center gap-2"><span className="w-3 h-3 rounded-sm bg-emerald-500 flex-shrink-0" aria-hidden="true" /><span className="font-medium text-emerald-800">Calostrados: {guacheraReport.colostrum.given} ({colostrumPct(guacheraReport.colostrum.given)} %)</span></span>
+                        <span className="flex items-center gap-2"><span className="w-3 h-3 rounded-sm bg-amber-400 flex-shrink-0" aria-hidden="true" /><span className="font-medium text-amber-800">Sin calostrado registrado: {guacheraReport.colostrum.notGiven} ({colostrumPct(guacheraReport.colostrum.notGiven)} %)</span></span>
+                      </div>
+                      <div className="h-4 bg-muted rounded-full overflow-hidden flex" aria-hidden="true">
+                        <div className="bg-emerald-500 h-full" style={{ width: `${colostrumPct(guacheraReport.colostrum.given)}%` }} />
+                        <div className="bg-amber-400 h-full" style={{ width: `${colostrumPct(guacheraReport.colostrum.notGiven)}%` }} />
+                      </div>
+                    </>
+                  )}
                 </div>
               </div>
             </div>
