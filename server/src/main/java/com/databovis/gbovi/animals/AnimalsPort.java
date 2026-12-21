@@ -50,6 +50,13 @@ public interface AnimalsPort {
 	CalfResponse exit(UUID id, ExitRequest request);
 
 	/**
+	 * Sends back to guachera a calf that exited it and that recría rejected (spec
+	 * 024 S5): EGRESADO_TRANSICION becomes EN_GUACHERA again, the admission date
+	 * stays, and the reason goes on the timeline. Publishes {@link CalfReturnedToGuachera}.
+	 */
+	CalfResponse returnToGuachera(UUID id, String reason, String performedBy);
+
+	/**
 	 * Records on the calf's timeline a treatment applied at {@code at} (spec 024
 	 * S4): the event detail is what was applied, for example "Desparasitación".
 	 */

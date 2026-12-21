@@ -23,5 +23,8 @@ public enum CalfEventType {
 	RECRIA_EXITED,
 
 	/** A treatment applied in guachera (spec 024 S4): the detail is what was applied. */
-	TREATED
+	TREATED,
+
+	/** Recría rejected the calf and it went back to guachera (spec 024 S5): the detail has the reason. */
+	RETURNED
 }

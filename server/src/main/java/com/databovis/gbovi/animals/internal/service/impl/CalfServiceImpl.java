@@ -197,6 +197,20 @@ public class CalfServiceImpl implements CalfService {
 	}
 
 	@Override
+	public CalfResponse returnToGuachera(UUID id, String reason, String performedBy) {
+		Calf calf = load(id);
+		requireNotTerminal(calf);
+		if (calf.getStatus() != CalfStatus.EGRESADO_TRANSICION) {
+			throw new InvalidTransitionException("Sólo un ternero egresado de Guachera puede volver a Guachera.");
+		}
+		calf.setStatus(CalfStatus.EN_GUACHERA);
+		calf.setExitedAt(null);
+		calf.addEvent(new CalfEvent(CalfEventType.RETURNED, LocalDateTime.now(clock), performedBy.trim(),
+				truncate("Rechazado por Recría: " + reason.trim())));
+		return toResponse(repository.save(calf));
+	}
+
+	@Override
 	public void recordTreatment(UUID id, String treatment, LocalDateTime at, String performedBy) {
 		Calf calf = load(id);
 		calf.addEvent(new CalfEvent(CalfEventType.TREATED, at, performedBy.trim(), truncate(treatment.trim())));

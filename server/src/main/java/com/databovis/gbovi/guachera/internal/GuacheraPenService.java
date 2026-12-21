@@ -36,8 +36,12 @@ class GuacheraPenService {
 
 	private final Clock clock;
 
+	private final GuacheraReturnService returns;
+
 	GuacheraPenService(GuacheraPenRepository pens, GuacheraPenMemberRepository members,
-			GuacheraPenMoveRepository moves, AnimalsPort animals, GuacheraAccess access, Clock clock) {
+			GuacheraPenMoveRepository moves, AnimalsPort animals, GuacheraAccess access, Clock clock,
+			GuacheraReturnService returns) {
+		this.returns = returns;
 		this.pens = pens;
 		this.members = members;
 		this.moves = moves;
@@ -91,6 +95,8 @@ class GuacheraPenService {
 			member.moveTo(penId, by, now);
 		}
 		moves.save(new GuacheraPenMove(calfId, from, penId, by, now));
+		// S5: putting a returned calf in a pen is the vet's decision on it.
+		returns.clear(calfId);
 		members.flush();
 		return toResponse(pen, members.findByPenIdOrderByJoinedAtAsc(penId).stream()
 				.map(GuacheraPenMember::getCalfId).toList());
@@ -110,6 +116,7 @@ class GuacheraPenService {
 	/** S2: a calf that leaves guachera (exit or death) leaves its pen; the move log stays. */
 	void release(UUID calfId) {
 		members.findById(calfId).ifPresent(members::delete);
+		returns.clear(calfId);
 	}
 
 	private static PenResponse toResponse(GuacheraPen pen, List<UUID> calfIds) {

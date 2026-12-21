@@ -46,7 +46,11 @@ class RecriaController {
 
 	private final RecriaArrivals arrivals;
 
-	RecriaController(RecriaService service, PenService penService, RecriaArrivals arrivals) {
+	private final RecriaReceiveService receiving;
+
+	RecriaController(RecriaService service, PenService penService, RecriaArrivals arrivals,
+			RecriaReceiveService receiving) {
+		this.receiving = receiving;
 		this.penService = penService;
 		this.service = service;
 		this.arrivals = arrivals;
@@ -55,6 +59,21 @@ class RecriaController {
 	@GetMapping("/ready-to-admit")
 	List<CalfSummary> readyToAdmit() {
 		return service.readyToAdmit();
+	}
+
+	/** Spec 024 S5: calves ready for recría, by the transfer group they came in. */
+	@GetMapping("/arrivals")
+	List<RecriaReceiveService.ArrivalGroup> arrivals() {
+		return receiving.groups();
+	}
+
+	/** Spec 024 S5: accept calves into a pen and reject others, each with its reason. */
+	@PostMapping("/arrivals/receive")
+	RecriaReceiveService.ReceiveResult receive(@Valid @RequestBody RecriaDtos.ReceiveRequest request) {
+		List<RecriaReceiveService.Rejection> rejected = request.rejected() == null ? List.of()
+				: request.rejected().stream()
+						.map(r -> new RecriaReceiveService.Rejection(r.calfId(), r.reason())).toList();
+		return receiving.receive(request.penId(), request.accepted(), rejected, request.performedBy());
 	}
 
 	@GetMapping("/arrivals/count")

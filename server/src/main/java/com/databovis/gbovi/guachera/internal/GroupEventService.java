@@ -78,9 +78,6 @@ class GroupEventService {
 					throw new PenConflictException(label(calf) + ": " + reason);
 				});
 			}
-			for (CalfSummary calf : calves) {
-				guachera.exit(calf.id(), new ExitRequest(at, by));
-			}
 		}
 		if (request.type() == GroupEventType.TRATAMIENTO) {
 			// L8: each calf gets the treatment on its own timeline, not a group entry.
@@ -90,6 +87,12 @@ class GroupEventService {
 		}
 		GroupEvent saved = events.save(new GroupEvent(request.type(),
 				request.type() == GroupEventType.TRATAMIENTO ? treatment : null, at, by, now, ids));
+		if (request.type() == GroupEventType.EGRESAR) {
+			// The group event is the transfer group recría receives (S5).
+			for (CalfSummary calf : calves) {
+				guachera.exit(calf.id(), new ExitRequest(at, by), saved.getId());
+			}
+		}
 		return GroupEventResponse.of(saved);
 	}
 

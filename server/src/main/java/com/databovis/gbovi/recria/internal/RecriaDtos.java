@@ -3,11 +3,13 @@ package com.databovis.gbovi.recria.internal;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.UUID;
 
 import com.databovis.gbovi.animals.CalfStatus;
 import com.databovis.gbovi.recria.ExitDestination;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.Max;
@@ -24,6 +26,28 @@ final class RecriaDtos {
 	}
 
 	/** Body of {@code POST /api/v1/recria/calves/{id}/admission}. */
+	/** Spec 024 S5: what recría accepts (into one pen) and rejects (each with a reason) of what guachera sent. */
+	record ReceiveRequest(
+			UUID penId,
+
+			List<@NotNull UUID> accepted,
+
+			@Valid
+			List<RejectionItem> rejected,
+
+			@NotBlank(message = "El usuario que registra es obligatorio.")
+			@Email(message = "El usuario debe ser un email.")
+			String performedBy) {
+	}
+
+	record RejectionItem(
+			@NotNull(message = "Elegí el animal rechazado.")
+			UUID calfId,
+
+			@Size(max = 500, message = "El motivo no puede superar los 500 caracteres.")
+			String reason) {
+	}
+
 	record AdmissionRequest(
 			@NotNull(message = "Elegí el corral del animal.")
 			UUID penId,

@@ -39,6 +39,8 @@ public interface CalfService {
 
 	CalfResponse exit(UUID id, ExitRequest request);
 
+	CalfResponse returnToGuachera(UUID id, String reason, String performedBy);
+
 	/**
 	 * Records on the calf's timeline a treatment applied at {@code at} (spec 024
 	 * S4): the event detail is what was applied, for example "Desparasitación".
