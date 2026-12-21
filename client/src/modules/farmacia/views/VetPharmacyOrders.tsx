@@ -198,7 +198,7 @@ function NewOrder({ area, cart, setCart, notes, setNotes, onSent }: NewOrderProp
   );
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] pb-20 xl:pb-0">
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
       <section className="space-y-3 min-w-0">
         <SearchInput value={query} onChange={setQuery} placeholder="Buscar medicamento o principio activo…" />
         {products.length === 0 ? (

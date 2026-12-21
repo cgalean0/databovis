@@ -251,6 +251,7 @@ export default function GuacheraVetPanel({
             error={area.pens.error}
             calves={ingresados}
             performedBy={currentUser.email}
+            feedingDelays={feeding}
             onChanged={async () => {
               // A group exit changes the calf list too.
               await Promise.all([area.pens.refresh(), refresh()]);

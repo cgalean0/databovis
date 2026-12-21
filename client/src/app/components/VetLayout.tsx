@@ -169,7 +169,7 @@ export default function VetLayout({
             {children}
           </div>
         ) : (
-          <main className="flex-1 overflow-y-auto px-4 sm:px-6 py-4 sm:py-6 vet-bottom-nav-offset scroll-pb-24">
+          <main className="flex-1 overflow-y-auto px-4 sm:px-6 pt-4 sm:pt-6 pb-[calc(var(--vet-bottom-nav-height,60px)+env(safe-area-inset-bottom,0px)+16px)] xl:pb-6 scroll-pb-24">
             {children}
           </main>
         )}

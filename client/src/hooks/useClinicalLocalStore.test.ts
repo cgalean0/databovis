@@ -2,7 +2,13 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { ClinicalAnimalData, TratamientoRecord } from "../app/data/clinicalTypes.ts";
 import type { TreatmentJson } from "../api/treatments.ts";
-import { TreatmentStore, type LegacyImportStorage, type TreatmentsApi } from "./useClinicalLocalStore.ts";
+import {
+  PROTOCOLOS_KEY,
+  saveProtocolo,
+  TreatmentStore,
+  type LegacyImportStorage,
+  type TreatmentsApi,
+} from "./useClinicalLocalStore.ts";
 
 function serverTreatment(id: string, calfId: string, area = "GUACHERA", overrides: Partial<TreatmentJson> = {}): TreatmentJson {
   return {
@@ -232,5 +238,33 @@ describe("treatment store", () => {
     await new TreatmentStore(api, storage).load("RECRIA");
     assert.deepEqual(api.calls, ["list:RECRIA"]);
     assert.ok(state.flags.has("RECRIA"));
+  });
+});
+
+describe("saveProtocolo (feature 026 S10)", () => {
+  const memory = (initial?: unknown) => {
+    const data = new Map<string, string>();
+    if (initial !== undefined) data.set(PROTOCOLOS_KEY, JSON.stringify(initial));
+    return { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => void data.set(k, v) };
+  };
+  const pulgas = {
+    id: "P-NEW",
+    patologia: "Pulgas",
+    prioridadDefault: "MEDIA" as const,
+    medicamentos: [{ id: "P-NEW-1", medicamento: "Ivermectina", dosis: "1 ml", via: "SC" as const, frecuencia: "Dosis única", duracionDias: 1 }],
+  };
+
+  it("stores the protocol at once, keeping what another screen saved before", () => {
+    const other = { ...pulgas, id: "P-OTHER", patologia: "Diarrea" };
+    const storage = memory([other]);
+    const next = saveProtocolo(pulgas, storage);
+    assert.deepEqual(next.map((p) => p.patologia), ["Diarrea", "Pulgas"]);
+    assert.deepEqual(JSON.parse(storage.getItem(PROTOCOLOS_KEY) ?? "[]").map((p: { patologia: string }) => p.patologia), ["Diarrea", "Pulgas"]);
+  });
+
+  it("replaces a protocol with the same id", () => {
+    const storage = memory([pulgas]);
+    saveProtocolo({ ...pulgas, patologia: "Pulgas y garrapatas" }, storage);
+    assert.deepEqual(JSON.parse(storage.getItem(PROTOCOLOS_KEY) ?? "[]").map((p: { patologia: string }) => p.patologia), ["Pulgas y garrapatas"]);
   });
 });

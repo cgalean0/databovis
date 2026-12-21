@@ -34,6 +34,8 @@ export interface GroupEventPayload {
   /** Local date-time "YYYY-MM-DDTHH:mm"; now when absent. */
   appliedAt?: string;
   performedBy: string;
+  /** EGRESAR: the vet confirmed that calves under 8 weeks leave too (feature 026 S10). */
+  confirmUnderAge?: boolean;
 }
 
 /** One event for the whole group: same date (and treatment) for every calf (spec 024 S4). */

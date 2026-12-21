@@ -196,6 +196,38 @@ export function mergeAnimalEdits(ternero: Ternero, edits: AnimalLocalEdits): Ter
   return merged;
 }
 
+export const PROTOCOLOS_KEY = STORAGE_KEYS.protocolos;
+
+type ProtocolStorage = Pick<Storage, "getItem" | "setItem">;
+
+/**
+ * Saves a protocol in storage at once (feature 026 S10): the screen that saves it may close
+ * right after, and another screen may have saved its own protocols meanwhile, so it starts
+ * from what is stored, not from this screen's copy. Returns the stored list.
+ */
+export function saveProtocolo(
+  protocolo: ProtocoloSanitario,
+  storage: ProtocolStorage | undefined = typeof window === "undefined" ? undefined : window.localStorage,
+): ProtocoloSanitario[] {
+  let current: ProtocoloSanitario[] = SEED_PROTOCOLOS;
+  try {
+    const raw = storage?.getItem(PROTOCOLOS_KEY);
+    const parsed: unknown = raw ? JSON.parse(raw) : null;
+    if (isProtocolosArray(parsed)) current = parsed;
+  } catch {
+    // Unreadable storage: start from the seed, as on first load.
+  }
+  const next = current.some((p) => p.id === protocolo.id)
+    ? current.map((p) => (p.id === protocolo.id ? protocolo : p))
+    : [...current, protocolo];
+  try {
+    storage?.setItem(PROTOCOLOS_KEY, JSON.stringify(next));
+  } catch {
+    // Ignore storage quota / private mode failures without breaking UI.
+  }
+  return next;
+}
+
 export function nextClinicalId(prefix = "EVT"): string {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
 }
@@ -555,10 +587,7 @@ export function useClinicalLocalStore(actingEmail: string) {
   );
 
   const upsertProtocolo = useCallback((protocolo: ProtocoloSanitario) => {
-    setProtocolos((prev) => {
-      const exists = prev.some((p) => p.id === protocolo.id);
-      return exists ? prev.map((p) => (p.id === protocolo.id ? protocolo : p)) : [...prev, protocolo];
-    });
+    setProtocolos(saveProtocolo(protocolo));
   }, []);
 
   const deleteProtocolo = useCallback((protocoloId: string) => {
