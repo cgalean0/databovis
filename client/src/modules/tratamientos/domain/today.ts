@@ -1,6 +1,7 @@
 import { formatAnimalId } from "../../../utils/ids.ts";
 
-export type TodayArea = "GUACHERA" | "RECRIA" | "PREPARTO";
+/** Only guachera and recría keep the daily treatments to-do (preparto does not use it). */
+export type TodayArea = "GUACHERA" | "RECRIA";
 
 /** One dose due today, as returned by GET /api/v1/treatments/today. */
 export interface TodayDose {

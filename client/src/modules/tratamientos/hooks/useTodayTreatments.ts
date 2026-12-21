@@ -23,7 +23,7 @@ export function useTodayTreatments(area: TodayArea, performedBy: string) {
   const refresh = useCallback(async () => {
     try {
       // Old browser treatments reach the server first, so their doses are listed too.
-      if (area !== "PREPARTO") await syncTreatments(area);
+      await syncTreatments(area);
       const data = await listToday(area);
       if (!alive.current) return;
       setItems(sortToday(data));
