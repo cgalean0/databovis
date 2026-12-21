@@ -12,9 +12,12 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.databovis.gbovi.animals.CalfDied;
+import com.databovis.gbovi.animals.CalfExitedGuachera;
 import com.databovis.gbovi.animals.CalfStatus;
 import com.databovis.gbovi.animals.CalfSummary;
 import com.databovis.gbovi.animals.dtos.AdmissionRequest;
@@ -66,10 +69,14 @@ public class CalfServiceImpl implements CalfService {
 
 	private final Clock clock;
 
-	public CalfServiceImpl(CalfRepository repository, CalfMapper mapper, Clock clock) {
+	private final ApplicationEventPublisher events;
+
+	public CalfServiceImpl(CalfRepository repository, CalfMapper mapper, Clock clock,
+			ApplicationEventPublisher events) {
 		this.repository = repository;
 		this.mapper = mapper;
 		this.clock = clock;
+		this.events = events;
 	}
 
 	@Override
@@ -264,7 +271,10 @@ public class CalfServiceImpl implements CalfService {
 				request.at(),
 				request.performedBy().trim(),
 				formatDeathEventDetail(request.category(), normalizedDetail)));
-		return toResponse(repository.save(calf));
+		CalfResponse response = toResponse(repository.save(calf));
+		// Every route that kills a calf frees what its area held (findings 021-01, 024-03).
+		events.publishEvent(new CalfDied(calf.getId(), request.at(), request.performedBy().trim()));
+		return response;
 	}
 
 	private static String normalizeOptionalText(String text) {
@@ -290,7 +300,10 @@ public class CalfServiceImpl implements CalfService {
 		calf.setStatus(CalfStatus.EGRESADO_TRANSICION);
 		calf.setExitedAt(exitAt);
 		calf.addEvent(new CalfEvent(CalfEventType.EXITED, exitAt, request.performedBy(), "Egreso a transición"));
-		return toResponse(repository.save(calf));
+		CalfResponse response = toResponse(repository.save(calf));
+		// Every exit route frees the guachera pen slot and feeding delay (finding 024-03).
+		events.publishEvent(new CalfExitedGuachera(calf.getId(), exitAt, request.performedBy()));
+		return response;
 	}
 
 	/**

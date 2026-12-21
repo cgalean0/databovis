@@ -137,6 +137,23 @@ class GuacheraMilkIntegrationTest {
 		mvc.perform(get("/api/v1/guachera/feeding-delays")).andExpect(jsonPath("$", hasSize(0)));
 	}
 
+	@Test
+	void delays_clearedWhenTheCalfLeavesThroughTheGeneralRoutes() throws Exception {
+		// Finding 024-03: the general death and exit routes also clear the feeding delay.
+		String dead = calfInGuachera("M");
+		String exited = calfInGuachera("H");
+		setDelay(dead, 1, VET).andExpect(status().isOk());
+		setDelay(exited, 2, VET).andExpect(status().isOk());
+		mvc.perform(post("/api/v1/calves/{id}/death", dead).contentType(APPLICATION_JSON)
+				.content("{\"at\":\"" + NOW + "\",\"category\":\"DIARREA\",\"performedBy\":\"" + VET + "\"}"))
+				.andExpect(status().isOk());
+		mvc.perform(get("/api/v1/guachera/feeding-delays")).andExpect(jsonPath("$", hasSize(1)));
+		clock.set(NOW.plusDays(57));
+		mvc.perform(post("/api/v1/calves/{id}/exit", exited).contentType(APPLICATION_JSON)
+				.content("{\"performedBy\":\"" + VET + "\"}")).andExpect(status().isOk());
+		mvc.perform(get("/api/v1/guachera/feeding-delays")).andExpect(jsonPath("$", hasSize(0)));
+	}
+
 	// --- milk records ------------------------------------------------------------
 
 	@Test

@@ -29,13 +29,10 @@ class GuacheraService {
 
 	private final Clock clock;
 
-	private final GuacheraPenService pens;
-
-	GuacheraService(AnimalsPort animals, ApplicationEventPublisher events, Clock clock, GuacheraPenService pens) {
+	GuacheraService(AnimalsPort animals, ApplicationEventPublisher events, Clock clock) {
 		this.animals = animals;
 		this.events = events;
 		this.clock = clock;
-		this.pens = pens;
 	}
 
 	@Transactional(readOnly = true)
@@ -53,9 +50,8 @@ class GuacheraService {
 	}
 
 	CalfResponse die(UUID id, DeathRequest request) {
-		CalfResponse calf = animals.die(id, request);
-		pens.release(id);
-		return calf;
+		// The pen slot and feeding delay are freed by the CalfDied listener, for every route.
+		return animals.die(id, request);
 	}
 
 	CalfResponse exit(UUID id, ExitRequest request) {
@@ -64,8 +60,8 @@ class GuacheraService {
 
 	/** Exit as part of a group transfer (spec 024 S5): recría receives the group together. */
 	CalfResponse exit(UUID id, ExitRequest request, UUID transferGroupId) {
+		// The pen slot and feeding delay are freed by the CalfExitedGuachera listener, for every route.
 		CalfResponse calf = animals.exit(id, request);
-		pens.release(id);
 		events.publishEvent(new CalfLeftGuachera(calf.id(), calf.senasaId(), request.performedBy(),
 				request.at() != null ? request.at() : LocalDateTime.now(clock), transferGroupId));
 		return calf;

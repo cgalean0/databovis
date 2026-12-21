@@ -178,6 +178,19 @@ class RecriaPensIntegrationTest {
 		mvc.perform(get("/api/v1/recria/pens")).andExpect(jsonPath("$[2].animals").value(1));
 	}
 
+	@Test
+	void ac07_aDeathThroughTheGeneralRoute_alsoStopsCountingInThePen() throws Exception {
+		// Finding 021-01: the general death route used to leave the stay open.
+		String dead = admit("0000000211", 3);
+		admit("0000000212", 3);
+		mvc.perform(get("/api/v1/recria/pens")).andExpect(jsonPath("$[2].animals").value(2));
+		mvc.perform(post("/api/v1/calves/{id}/death", dead).contentType(APPLICATION_JSON)
+				.content("{\"at\":\"" + AFTER_GUACHERA.minusHours(2) + "\",\"category\":\"DIARREA\","
+						+ "\"detail\":\"x\",\"performedBy\":\"" + VET + "\"}"))
+				.andExpect(status().isOk());
+		mvc.perform(get("/api/v1/recria/pens")).andExpect(jsonPath("$[2].animals").value(1));
+	}
+
 	// --- Diets (AC-04, AC-06, R-05..R-07) -------------------------------------------
 
 	@Test
