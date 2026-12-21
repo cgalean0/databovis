@@ -19,8 +19,8 @@ import com.databovis.gbovi.animals.enums.SuctionReflex;
  *
  * <p>{@code ageHours}, {@code readyForTransfer} and {@code readyForExit} are
  * computed by the service from its {@code Clock} (D-002); they are not stored.
- * Treatments are recorded but not echoed: they belong to the pharmacy feature
- * and are not part of this read contract.
+ * The birth treatments are echoed read only (spec 025, D-09) so admin can
+ * value the doses already given; they are still created only with the calf.
  */
 public record CalfResponse(
 
@@ -92,5 +92,7 @@ public record CalfResponse(
 
 		LocalDateTime createdAt,
 
-		List<CalfEventResponse> events) {
+		List<CalfEventResponse> events,
+
+		List<BirthTreatmentResponse> birthTreatments) {
 }

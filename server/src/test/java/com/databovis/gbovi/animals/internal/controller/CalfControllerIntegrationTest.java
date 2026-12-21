@@ -28,6 +28,8 @@ import org.springframework.transaction.annotation.Transactional;
 import com.databovis.gbovi.support.MutableClock;
 import com.jayway.jsonpath.JsonPath;
 
+import jakarta.persistence.EntityManager;
+
 /**
  * The HTTP contract of spec 001, end to end: controller, service, repository,
  * error handler and the application Jackson and Clock beans.
@@ -52,6 +54,9 @@ class CalfControllerIntegrationTest {
 
 	@Autowired
 	private MutableClock clock;
+
+	@Autowired
+	private EntityManager entityManager;
 
 	@BeforeEach
 	void resetClock() {
@@ -369,6 +374,40 @@ class CalfControllerIntegrationTest {
 				.content("{\"senasaId\":\"0000000001\",\"performedBy\":\"vet@campo.com\"}"))
 				.andExpect(status().isConflict())
 				.andExpect(jsonPath("$.status").value(409));
+	}
+
+	@Test
+	void getById_returnsTheBirthTreatmentsInApplicationOrder() throws Exception {
+		String withTreatments = body("0000000001", NOW.minusHours(3), "partero@campo.com").replace(
+				"\"notes\":\"\"",
+				"\"notes\":\"\",\"treatments\":[{\"drug\":\"DEXA\",\"dose\":\"1 ml\",\"appliedAt\":\"07:15:00\"},"
+						+ "{\"drug\":\"NIKETAMIDA\",\"dose\":\"2 ml\",\"appliedAt\":\"06:30:00\"}]");
+		String response = mvc.perform(post("/api/v1/calves").contentType(APPLICATION_JSON).content(withTreatments))
+				.andExpect(status().isCreated())
+				.andReturn()
+				.getResponse()
+				.getContentAsString();
+		String id = JsonPath.read(response, "$.id");
+		// Read back from the database, not from the persistence context of the POST.
+		entityManager.flush();
+		entityManager.clear();
+
+		mvc.perform(get("/api/v1/calves/{id}", id))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.birthTreatments", hasSize(2)))
+				.andExpect(jsonPath("$.birthTreatments[0].drug").value("NIKETAMIDA"))
+				.andExpect(jsonPath("$.birthTreatments[0].dose").value("2 ml"))
+				.andExpect(jsonPath("$.birthTreatments[0].time").value("06:30:00"))
+				.andExpect(jsonPath("$.birthTreatments[1].drug").value("DEXA"));
+	}
+
+	@Test
+	void getById_withoutTreatments_returnsAnEmptyList() throws Exception {
+		String id = register("0000000001", NOW.minusHours(3));
+
+		mvc.perform(get("/api/v1/calves/{id}", id))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.birthTreatments", hasSize(0)));
 	}
 
 	@Test
