@@ -7,6 +7,7 @@ import type { RecriaCalf } from "../domain/types.ts";
 import RecriaAnimalList from "./RecriaAnimalList";
 import TreatmentForm from "./TreatmentForm";
 import TreatmentHistory from "./TreatmentHistory";
+import { clinicalHistory } from "../domain/health.ts";
 
 interface SanidadSectionProps {
   animals: RecriaCalf[];
@@ -78,7 +79,12 @@ export default function SanidadSection({ animals, loading, error, responsable, o
                   No se pudieron cargar los tratamientos del servidor. {store.treatmentsError}
                 </p>
               ) : null}
-              <TreatmentHistory treatments={store.getClinica(selected.id, "RECRIA").tratamientos} />
+              <TreatmentHistory
+                treatments={clinicalHistory({
+                  RECRIA: store.getClinica(selected.id, "RECRIA").tratamientos,
+                  GUACHERA: store.getClinica(selected.id, "GUACHERA").tratamientos,
+                })}
+              />
             </div>
           </section>
         ) : (
