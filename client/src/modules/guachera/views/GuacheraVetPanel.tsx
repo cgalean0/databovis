@@ -7,6 +7,7 @@ import {
   FileText,
   Heart,
   Home,
+  ListChecks,
   Milk,
   Pill,
   Siren,
@@ -19,6 +20,7 @@ import { useDeathRegistration } from "../../../hooks/useDeathRegistration";
 import { AlertInbox, useOpenAlerts } from "../../alertas";
 import { ClinicaView } from "../../clinica";
 import { VetPharmacyOrders } from "../../farmacia";
+import { TodayTreatmentsCard, TodayTreatmentsView } from "../../tratamientos";
 import { useGuacheraArea } from "../hooks/useGuacheraArea";
 import HistorialClinico from "../components/HistorialClinico";
 import GuacheraOverview from "./GuacheraOverview";
@@ -28,6 +30,7 @@ import GuacheraPens from "./GuacheraPens";
 
 type GuacheraSection =
   | "guachera"
+  | "tratamientos-hoy"
   | "corrales"
   | "historial-clinico"
   | "clinica"
@@ -93,6 +96,7 @@ export default function GuacheraVetPanel({
   const navItems: VetNavItem[] = [
     { id: "alertas-peones", label: "Alertas", icon: Siren, count: peonAlerts.alerts.length },
     { id: "guachera", label: "Guachera", icon: Home, count: ingresados.length },
+    { id: "tratamientos-hoy", label: "Tratamientos de hoy", icon: ListChecks },
     { id: "corrales", label: "Corrales", icon: Fence, count: area.pens.pens.length },
     { id: "historial-clinico", label: "Animales", icon: Heart },
     { id: "clinica", label: "Clínica", icon: Cross },
@@ -186,7 +190,17 @@ export default function GuacheraVetPanel({
           />
         ) : null}
 
+        {section === "tratamientos-hoy" ? (
+          <TodayTreatmentsView area="GUACHERA" performedBy={currentUser.email} />
+        ) : null}
+
         {section === "guachera" ? (
+          <>
+            <TodayTreatmentsCard
+              area="GUACHERA"
+              performedBy={currentUser.email}
+              onSeeAll={() => setSection("tratamientos-hoy")}
+            />
           <GuacheraOverview
             ingresados={ingresados}
             jaulasOcupadas={area.jaulasOcupadas}
@@ -201,6 +215,7 @@ export default function GuacheraVetPanel({
             currentUser={currentUser}
             onRefresh={refresh}
           />
+          </>
         ) : null}
 
         {section === "corrales" ? (
