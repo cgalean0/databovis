@@ -9,6 +9,7 @@ import { useCostSettings } from "../hooks/useCostSettings";
 import { costSettingsRepository } from "../repository";
 import type { DietBasis, DrugPresentation, PriceSource } from "../domain/types";
 import { cpiRows, DIET_BASIS_LABEL, dietRows, drugRows, formatChangeValue, formatMoney, formatPresentation, historyRows, milkRows, type ServerDiet } from "./presenters";
+import { actionsCell, blockCell, tableClass, tbodyClass, tdClass, theadClass, titleCell, trClass, valueCell } from "../../components/responsiveTable";
 
 type Tab = "leche" | "medicamentos" | "dietas" | "inflacion" | "historial";
 const TABS: { id: Tab; label: string }[] = [
@@ -54,21 +55,6 @@ const formatDate = (iso: string) => DATE.format(new Date(`${iso}T00:00:00`));
 
 const thClass = "px-3 py-2 text-left text-[11px] font-mono uppercase tracking-widest text-muted-foreground";
 
-// Below `lg` (phones and tablets) each table row becomes a card: the header hides and every cell
-// shows its own label from `data-label`, so nothing scrolls sideways on a phone.
-const tableClass = "w-full text-sm max-lg:block";
-const theadClass = "border-b border-border max-lg:hidden";
-const tbodyClass = "divide-y divide-border max-lg:block";
-const trClass = "max-lg:block max-lg:space-y-1.5 max-lg:px-4 max-lg:py-3";
-const tdClass = "px-3 py-2.5 align-top max-lg:p-0";
-/** A value cell: label on the left, value on the right, on phones and tablets. */
-const valueCell = `${tdClass} max-lg:flex max-lg:items-baseline max-lg:justify-between max-lg:gap-3 max-lg:text-right max-lg:before:content-[attr(data-label)] max-lg:before:shrink-0 max-lg:before:text-left max-lg:before:font-sans max-lg:before:text-xs max-lg:before:text-muted-foreground`;
-/** The row title: full width, no label. */
-const titleCell = `${tdClass} max-lg:block max-lg:min-w-0`;
-/** Long text (sources): label above, text below. */
-const blockCell = `${tdClass} max-lg:block max-lg:min-w-0 max-lg:before:block max-lg:before:content-[attr(data-label)] max-lg:before:text-xs max-lg:before:text-muted-foreground`;
-/** Row buttons: below `lg`, a row of buttons at the bottom of the card. */
-const actionsCell = `${tdClass} max-lg:block max-lg:pt-1.5`;
 
 function Source({ source }: { source?: PriceSource }) {
   if (!source) return <span className="text-muted-foreground">Cargado por un usuario</span>;
