@@ -177,7 +177,7 @@ export default function GuacheraOverview({
 }: GuacheraOverviewProps) {
   const todayLabel = new Date().toLocaleDateString("es-AR", { weekday: "long", day: "numeric", month: "long" });
   return (
-    <div className="max-w-5xl mx-auto pb-[calc(var(--vet-bottom-nav-height,60px)+env(safe-area-inset-bottom,0px)+16px)] lg:pb-0">
+    <div className="max-w-5xl mx-auto pb-[calc(var(--vet-bottom-nav-height,60px)+env(safe-area-inset-bottom,0px)+16px)] xl:pb-0">
       {/* Header */}
       <div className="mb-5 flex items-end justify-between gap-4">
         <div>

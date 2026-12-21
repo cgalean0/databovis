@@ -122,7 +122,7 @@ export function TratamientoScreenMobile({
   };
 
   return (
-    <div className="min-h-screen bg-[#f3efe4] font-sans text-[#221f18]  pb-[calc(var(--vet-bottom-nav-height,60px)+env(safe-area-inset-bottom,0px)+16px)] lg:pb-0">
+    <div className="min-h-screen bg-[#f3efe4] font-sans text-[#221f18]  pb-[calc(var(--vet-bottom-nav-height,60px)+env(safe-area-inset-bottom,0px)+16px)] xl:pb-0">
       <div className="mx-auto max-w-md px-3.5 pt-4">
         <button
           type="button"

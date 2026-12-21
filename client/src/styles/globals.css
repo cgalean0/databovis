@@ -6,7 +6,7 @@
   padding-bottom: calc(var(--vet-bottom-nav-height) + env(safe-area-inset-bottom, 0px) + 16px);
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 1280px) {
   .vet-bottom-nav-offset {
     padding-bottom: 0;
   }

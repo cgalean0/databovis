@@ -1,6 +1,8 @@
 import { useState, type ReactNode } from "react";
 import { MoreHorizontal, ShieldCheck, X, type LucideIcon } from "lucide-react";
 import DashboardLayout from "./DashboardLayout";
+import { useViewportTier } from "../../hooks/useViewportTier";
+import { vetMenus } from "./vetMenus";
 
 export interface VetNavItem {
   id: string;
@@ -115,6 +117,8 @@ export default function VetLayout({
   children,
 }: VetLayoutProps) {
   const [moreOpen, setMoreOpen] = useState(false);
+  // Below desktop the bottom menu is the only menu (feature 026 S11).
+  const menus = vetMenus(useViewportTier());
   const bottomItems = navItems.filter((i) => bottomItemIds.includes(i.id));
   const moreItems = navItems.filter((i) => !bottomItemIds.includes(i.id));
   const isMoreActive = moreItems.some((i) => i.id === activeId);
@@ -152,11 +156,16 @@ export default function VetLayout({
   );
 
   return (
-    <DashboardLayout menuLabel={menuLabel} onSwitchUser={onSwitchUser} renderNavigation={renderNavigation}>
+    <DashboardLayout
+      menuLabel={menuLabel}
+      onSwitchUser={onSwitchUser}
+      renderNavigation={renderNavigation}
+      burgerMenu={menus.burger}
+    >
       <div className="flex-1 min-w-0 flex flex-col min-h-0">
         {areaSelector}
         {fullBleed ? (
-          <div className="flex-1 min-h-0 flex flex-col overflow-hidden pb-[calc(var(--vet-bottom-nav-height,60px)+env(safe-area-inset-bottom,0px))] lg:pb-0">
+          <div className="flex-1 min-h-0 flex flex-col overflow-hidden pb-[calc(var(--vet-bottom-nav-height,60px)+env(safe-area-inset-bottom,0px))] xl:pb-0">
             {children}
           </div>
         ) : (
@@ -167,7 +176,7 @@ export default function VetLayout({
       </div>
 
       {moreOpen ? (
-        <div className="fixed inset-0 z-50 lg:hidden">
+        <div className="fixed inset-0 z-50 xl:hidden">
           <button
             type="button"
             aria-label="Cerrar menú"
@@ -232,7 +241,7 @@ export default function VetLayout({
 
       <nav
         aria-label="Navegación veterinario"
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-[#18240e] bg-[#223314] text-[#f3efe4] lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-[#18240e] bg-[#223314] text-[#f3efe4] xl:hidden"
         style={{
           height: "calc(var(--vet-bottom-nav-height) + env(safe-area-inset-bottom, 0px))",
           paddingBottom: "env(safe-area-inset-bottom, 0px)",

@@ -8,6 +8,8 @@ interface DashboardLayoutProps {
   menuLabel: string;
   onSwitchUser: (email: string) => void;
   renderNavigation: (closeMenu: () => void) => ReactNode;
+  /** Shows the burger menu below desktop. The vet layout turns it off: its bottom menu replaces it. */
+  burgerMenu?: boolean;
   children: ReactNode;
 }
 
@@ -15,6 +17,7 @@ export default function DashboardLayout({
   menuLabel,
   onSwitchUser,
   renderNavigation,
+  burgerMenu = true,
   children,
 }: DashboardLayoutProps) {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -41,7 +44,7 @@ export default function DashboardLayout({
         <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
           <SheetTrigger
             aria-label={`Abrir menú de ${menuLabel}`}
-            className={`size-11 shrink-0 items-center justify-center text-white ${isDesktop ? "hidden" : "flex"}`}
+            className={`size-11 shrink-0 items-center justify-center text-white ${isDesktop || !burgerMenu ? "hidden" : "flex"}`}
           >
             <Menu size={22} />
           </SheetTrigger>
