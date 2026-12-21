@@ -70,6 +70,18 @@ export interface CalfResponse extends CalfSummary {
   deathCategory: CausaMuerte | null;
   deathDetail: string | null;
   createdAt: string;
+  /**
+   * Treatments applied at birth in Pre-parto, read only (spec 025, D-09).
+   * Optional: only GET /calves/{id} and the transitions return it, not the lists.
+   */
+  birthTreatments?: BirthTreatment[];
+}
+
+export interface BirthTreatment {
+  drug: TreatmentRequest["drug"];
+  dose: string;
+  /** HH:mm:ss of the birth day. */
+  time: string;
 }
 
 export interface AdmissionRequest {

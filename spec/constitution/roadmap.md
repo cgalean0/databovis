@@ -51,7 +51,7 @@ Se agrega al recorrido:
 | 022 | Alertas de ternero enfermo desde peones | 021 | `en revisión` | `dev` (PR #23) | [fichas](../fixes-pendientes/022-alertas-peones.md) |
 | 023 | Mejoras de UI, paso 1 (spec en `odd/tasks/mejoras-ui-paso1.md`) | 022 | `en revisión` | `dev` (PR #24) | [fichas](../fixes-pendientes/023-mejoras-ui-paso1.md) |
 | 024 | Guachera: corrales, grupos, tratamientos y leche (spec en `odd/tasks/guachera-corrales.md`) | 023 | `en revisión` | `dev` (PR #25) | [fichas](../fixes-pendientes/024-guachera-corrales.md) |
-| **025** | [Admin: configuración de costos](../features/025-admin-configuracion-costos/spec.md) | 008, 021, 024 | `en implementación` | `dev` (PR #27–#33) | Dominio, precargado y pantalla hechos. Falta el servidor (D-09, PR 8) y el recorrido en tablet con capturas |
+| **025** | [Admin: configuración de costos](../features/025-admin-configuracion-costos/spec.md) | 008, 021, 024 | `en implementación` | `dev` (PR #27–#33 y PR 8) | Dominio, precargado, pantalla y servidor (D-09) hechos. Falta T20 (recorrido en tablet y capturas) y T21 (cierre de la 008) |
 | **026** | [Admin: costo por animal y de vaquillona hasta la 1.ª inseminación](../features/026-admin-costo-vaquillona/spec.md) | 025, 020, 021 | `propuesta` | — | Preguntas abiertas en el spec; peso de salida de Recría (cliente) |
 | **027** | Farmacia en el servidor (API) | 019, 020 | `propuesta` | — | Se especifica después de 025 y 026 |
 | **028** | Farmacia como app aparte | 027 | `propuesta` | — | Se especifica después de 027 |

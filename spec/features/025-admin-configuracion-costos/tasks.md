@@ -42,7 +42,7 @@
 
 ## 5. Servidor (D-09)
 
-- [ ] T18. Exponer los tratamientos del alta en `CalfResponse` (`birthTreatments`), con prueba de integración del endpoint.
+- [x] T18. `CalfResponse` devuelve `birthTreatments: [{ drug, dose, time }]` en orden de aplicación (`BirthTreatmentResponse` + `CalfMapper`). Sin migración. Lo devuelven `GET /calves/{id}` y las transiciones; los listados siguen con `CalfSummary`, así que la 026 lee el detalle de cada ternero. 2 pruebas de integración nuevas (con tratamientos, releídos de la base; sin tratamientos, lista vacía); servidor 218/218. Tipo `BirthTreatment` en `client/src/api/calves.ts`.
 
 ## 6. Verificación
 

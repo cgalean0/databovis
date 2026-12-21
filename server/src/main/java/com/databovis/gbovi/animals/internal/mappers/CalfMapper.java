@@ -4,11 +4,13 @@ import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
 import com.databovis.gbovi.animals.CalfSummary;
+import com.databovis.gbovi.animals.dtos.BirthTreatmentResponse;
 import com.databovis.gbovi.animals.dtos.CalfEventResponse;
 import com.databovis.gbovi.animals.dtos.CalfRequest;
 import com.databovis.gbovi.animals.dtos.CalfResponse;
 import com.databovis.gbovi.animals.internal.model.Calf;
 import com.databovis.gbovi.animals.internal.model.CalfEvent;
+import com.databovis.gbovi.animals.internal.model.CalfTreatment;
 
 /**
  * Maps between the calf aggregate and its DTOs.
@@ -41,7 +43,11 @@ public interface CalfMapper {
 	 * The three computed values are passed by the service, which owns the
 	 * {@code Clock}; they are not stored on the entity.
 	 */
+	@Mapping(target = "birthTreatments", source = "calf.treatments")
 	CalfResponse toResponse(Calf calf, long ageHours, boolean readyForTransfer, boolean readyForExit);
+
+	@Mapping(target = "time", source = "appliedAt")
+	BirthTreatmentResponse toBirthTreatmentResponse(CalfTreatment treatment);
 
 	CalfEventResponse toEventResponse(CalfEvent event);
 
