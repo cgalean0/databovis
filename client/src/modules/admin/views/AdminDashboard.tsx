@@ -1,21 +1,14 @@
 import { animalNumber, formatAnimalId } from "../../../utils/ids";
-import {
-  CheckCircle, Clock, AlertTriangle, Home, Heart,
-  FileText, Download, ShieldCheck, Settings,
-  TrendingUp, TrendingDown, Droplets, BarChart2, ArrowLeft,
-  Calendar,
-} from "lucide-react";
+import { CheckCircle, AlertTriangle, Heart, FileText, ShieldCheck, Calculator, BarChart2 } from "lucide-react";
 
 import type { Ternero, Usuario, View } from "../../../types";
 import DashboardLayout from "../../../app/components/DashboardLayout";
-import { fmtShort, diasEnGuachera } from "../../../utils/dates";
-import { isDeslechado } from "../../../utils/stages";
-import { StatusPill, EstadoText, StageBadge } from "../../../components/ui/display";
-import { downloadImportTxt } from "../../../utils/export";
+import { fmtShort } from "../../../utils/dates";
+import { StatusPill, EstadoText } from "../../../components/ui/display";
 import AdminHealthPanel from "../components/AdminHealthPanel";
-import { transferReport } from "../data/transferReport.ts";
 import { Pagination, usePagination } from "../../../components/ui/Pagination";
-import CostSettingsView from "../costos/views/CostSettingsView";
+import AdminCostsSection from "./AdminCostsSection";
+import type { AdminArea } from "../../../hooks/useNavigation";
 
 interface AdminDashboardProps {
   currentUser: Pick<Usuario, "email" | "nombre" | "rol"> | null;
@@ -23,35 +16,19 @@ interface AdminDashboardProps {
   setView: (v: View) => void;
 
   // Navigation
-  adminArea: "dashboard" | "preparto" | "guachera" | "feedlot" | "tambo" | "costos";
-  setAdminArea: (v: "dashboard" | "preparto" | "guachera" | "feedlot" | "tambo" | "costos") => void;
+  adminArea: AdminArea;
+  setAdminArea: (v: AdminArea) => void;
   adminChartPeriod: "mensual" | "6-meses" | "anual";
   setAdminChartPeriod: (v: "mensual" | "6-meses" | "anual") => void;
-  adminGuacheraExport: boolean;
-  setAdminGuacheraExport: (v: boolean) => void;
 
-  // Data
+  // Data: calves for Pre-parto and occupancy for the capacity alerts. The
+  // Guachera admin section (export/import of weaned calves) left with the
+  // costs reorganisation; that flow lives in the Guachera module.
   serverTerneros: Ternero[];
-  ingresados: Ternero[];
-  /** Calves that already left guachera, for the month figures (spec 023 S1). */
-  egresados: Ternero[];
   jaulasOcupadas: number;
   jaulasCapacidad: number;
-  setJaulasCapacidad: (v: number) => void;
   corralesOcupados: number;
   corralesCapacidad: number;
-  setCorralesCapacidad: (v: number) => void;
-  corralesTernerosPorGrupo: number;
-  setCorralesTernerosPorGrupo: (v: number) => void;
-
-  // Export/Import
-  exportarDeslechado: (t: Ternero) => void;
-  exportarTodosDeslechados: () => void;
-  handleImport: (e: React.ChangeEvent<HTMLInputElement>) => void;
-  importedData: any;
-  setImportedData: (v: any) => void;
-  importError: string | null;
-  setImportError: (v: string | null) => void;
 }
 
 export default function AdminDashboard({
@@ -62,47 +39,20 @@ export default function AdminDashboard({
   setAdminArea,
   adminChartPeriod,
   setAdminChartPeriod,
-  adminGuacheraExport,
-  setAdminGuacheraExport,
   serverTerneros,
-  ingresados,
   jaulasOcupadas,
   jaulasCapacidad,
-  setJaulasCapacidad,
   corralesOcupados,
   corralesCapacidad,
-  setCorralesCapacidad,
-  corralesTernerosPorGrupo,
-  setCorralesTernerosPorGrupo,
-  exportarDeslechado,
-  exportarTodosDeslechados,
-  handleImport,
-  importedData,
-  setImportedData,
-  importError,
-  setImportError,
-  egresados,
 }: AdminDashboardProps) {
-  // Real figures only: month admissions/exits, average stay and colostrum (spec 023 S1).
-  const guacheraReport = transferReport(ingresados, egresados);
-  const colostrumTotal = guacheraReport.colostrum.given + guacheraReport.colostrum.notGiven;
-  const colostrumPct = (part: number) => (colostrumTotal === 0 ? 0 : Math.round((part / colostrumTotal) * 100));
   // Animal tables show one page at a time (spec 023 S6); counts keep using the full lists.
   const prepartoRows = serverTerneros.filter((t) => t.estadoPreparto !== "INGRESADO");
   const prepartoPage = usePagination(prepartoRows);
-  const deslechadosRows = serverTerneros.filter(
-    (t) => t.estadoPreparto === "INGRESADO" && t.etapaActual && isDeslechado(t.etapaActual),
-  );
-  const deslechadosPage = usePagination(deslechadosRows);
-  const importedRows: any[] = importedData?.animales ?? [];
-  const importedPage = usePagination(importedRows);
-  const areas = [
-    { id: "dashboard" as const, label: "Dashboard General", icon: BarChart2 },
-    { id: "preparto" as const, label: "Pre-Parto", icon: Heart },
-    { id: "guachera" as const, label: "Guachera", icon: Home },
-    { id: "feedlot" as const, label: "Feedlot / Carne", icon: TrendingUp },
-    { id: "tambo" as const, label: "Tambo / Leche", icon: Droplets },
-    { id: "costos" as const, label: "Configuración de costos", icon: Settings },
+  // Costs live in their own section: they will grow (spec 026) and would weigh down the general dashboard.
+  const areas: { id: AdminArea; label: string; icon: typeof BarChart2 }[] = [
+    { id: "dashboard", label: "Dashboard General", icon: BarChart2 },
+    { id: "preparto", label: "Pre-Parto", icon: Heart },
+    { id: "costos", label: "Costos", icon: Calculator },
   ];
 
   const renderNavigation = (closeMenu: () => void) => (
@@ -156,10 +106,7 @@ export default function AdminDashboard({
             <h1 className="font-serif text-xl text-foreground leading-tight">
               {adminArea === "dashboard" && "Resumen del Campo"}
               {adminArea === "preparto" && "Módulo Pre-Parto"}
-              {adminArea === "guachera" && "Módulo Guachera"}
-              {adminArea === "feedlot" && "Feedlot / Engorde"}
-              {adminArea === "tambo" && "Tambo / Producción Lechera"}
-              {adminArea === "costos" && "Configuración de costos"}
+              {adminArea === "costos" && "Costos y precios"}
             </h1>
           </div>
           <div className="flex items-center gap-3">
@@ -173,7 +120,9 @@ export default function AdminDashboard({
 
         <main className="flex-1 overflow-y-auto px-4 md:px-6 py-6">
 
-          {adminArea === "costos" && currentUser && <CostSettingsView currentUser={currentUser} />}
+          {adminArea === "costos" && currentUser && (
+            <AdminCostsSection currentUser={currentUser} periodo={adminChartPeriod} setPeriodo={setAdminChartPeriod} />
+          )}
 
           {/* ═══ DASHBOARD GENERAL ═══ */}
           {adminArea === "dashboard" && (
@@ -339,311 +288,6 @@ export default function AdminDashboard({
             </div>
           )}
 
-          {/* ═══ GUACHERA ═══ */}
-          {adminArea === "guachera" && (
-            <>
-              {/* Admin export/import toggle button */}
-              {!adminGuacheraExport && (
-                <div className="flex items-center justify-end mb-4">
-                  <button
-                    onClick={() => setAdminGuacheraExport(true)}
-                    className="flex items-center gap-2 px-4 py-2.5 bg-primary text-primary-foreground rounded-xl text-sm font-semibold hover:bg-primary/90 active:scale-[0.99] transition-all"
-                  >
-                    <Download size={14} /> Exportar / Importar
-                  </button>
-                </div>
-              )}
-
-              {adminGuacheraExport ? (
-                /* ── Admin Export / Import View ── */
-                <div className="max-w-5xl mx-auto">
-                  <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
-                    <div>
-                      <h2 className="font-serif text-xl text-foreground">Exportar / Importar — Guachera</h2>
-                      <p className="text-sm text-muted-foreground mt-0.5">Exportar deslechados como JSON o importar historiales</p>
-                    </div>
-                    <button
-                      onClick={() => setAdminGuacheraExport(false)}
-                      className="flex items-center gap-2 px-4 py-2.5 bg-card border border-border text-foreground rounded-xl text-sm font-semibold hover:bg-muted transition-all"
-                    >
-                      <ArrowLeft size={14} /> Volver a Guachera
-                    </button>
-                  </div>
-
-                  {/* Export Section */}
-                  {(() => {
-                    const deslechados = serverTerneros.filter(t => t.estadoPreparto === "INGRESADO" && t.etapaActual && isDeslechado(t.etapaActual));
-                    return (
-                      <div className="bg-card border border-border rounded-xl overflow-hidden mb-6">
-                        <div className="px-5 py-4 border-b border-border flex items-center justify-between">
-                          <div>
-                            <h3 className="font-serif text-base text-foreground">Exportar Deslechados</h3>
-                            <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground mt-0.5">
-                              Los animales en etapa DESLECHADA / DESLECHADO pueden exportarse como JSON
-                            </p>
-                          </div>
-                          <span className="font-mono text-xs uppercase tracking-widest text-muted-foreground">
-                            {deslechados.length} deslechado{deslechados.length !== 1 ? "s" : ""}
-                          </span>
-                        </div>
-                        {deslechados.length === 0 ? (
-                          <div className="px-5 py-12 text-center text-muted-foreground text-sm">
-                            <Download size={28} className="mx-auto text-muted-foreground/50 mb-3" />
-                            <p>No hay animales en etapa DESLECHADA o DESLECHADO.</p>
-                          </div>
-                        ) : (
-                          <>
-                            <div className="overflow-x-auto">
-                              <table className="w-full text-sm">
-                                <thead>
-                                  <tr className="bg-muted border-b border-border">
-                                    {["Identificación", "Sexo", "Ingreso", "Días", "Etapa", "Exportar"].map(h => (
-                                      <th key={h} className="text-left px-4 py-3 font-mono text-xs font-semibold text-muted-foreground uppercase tracking-widest whitespace-nowrap">{h}</th>
-                                    ))}
-                                  </tr>
-                                </thead>
-                                <tbody className="divide-y divide-border">
-                                  {deslechadosPage.items.map(t => (
-                                    <tr key={t.id} className="hover:bg-muted/50 transition-colors">
-                                      <td className="px-4 py-3">
-                                        <p className="font-mono text-[32px] leading-none font-bold tabular-nums whitespace-nowrap text-foreground">{animalNumber(t)}</p>
-                                        {t.botonIdentificatorio && <p className="font-mono text-xs text-muted-foreground">Btn {formatAnimalId(t.botonIdentificatorio)}</p>}
-                                      </td>
-                                      <td className="px-4 py-3 text-muted-foreground text-xs">{t.sexo === "M" ? "Macho" : "Hembra"}</td>
-                                      <td className="px-4 py-3 font-mono text-xs text-muted-foreground">{t.fechaIngresoGuachera ? fmtShort(t.fechaIngresoGuachera) : "—"}</td>
-                                      <td className="px-4 py-3 font-mono text-xs text-muted-foreground">{t.fechaIngresoGuachera ? `${diasEnGuachera(t.fechaIngresoGuachera)}d` : "—"}</td>
-                                      <td className="px-4 py-3"><StageBadge etapa={t.etapaActual!} /></td>
-                                      <td className="px-4 py-3">
-                                        <button
-                                          onClick={() => exportarDeslechado(t)}
-                                          className="tap-target gap-1.5 px-3 py-1.5 bg-emerald-100 text-emerald-700 rounded-lg text-xs font-medium hover:bg-emerald-200 transition-all whitespace-nowrap"
-                                        >
-                                          <Download size={11} /> Exportar
-                                        </button>
-                                      </td>
-                                    </tr>
-                                  ))}
-                                </tbody>
-                              </table>
-                            </div>
-                            <div className="px-5">
-                              <Pagination page={deslechadosPage} onPageChange={deslechadosPage.setPage} />
-                            </div>
-                            <div className="px-5 py-4 border-t border-border flex items-center justify-between">
-                              <p className="font-mono text-xs text-muted-foreground">
-                                Exportación incluye datos del animal, etapas y pesos
-                              </p>
-                              <button
-                                onClick={exportarTodosDeslechados}
-                                className="flex items-center gap-2 px-5 py-2.5 bg-primary text-primary-foreground rounded-xl text-sm font-semibold hover:bg-primary/90 active:scale-[0.99] transition-all"
-                              >
-                                <Download size={14} /> Exportar Todos ({deslechados.length})
-                              </button>
-                            </div>
-                          </>
-                        )}
-                      </div>
-                    );
-                  })()}
-
-                  {/* Import Section */}
-                  <div className="bg-card border border-border rounded-xl overflow-hidden">
-                    <div className="px-5 py-4 border-b border-border">
-                      <h3 className="font-serif text-base text-foreground">Importar Historial</h3>
-                      <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground mt-0.5">
-                        Seleccione un archivo JSON exportado previamente
-                      </p>
-                    </div>
-                    <div className="p-5">
-                      <div className="border-2 border-dashed border-border rounded-xl p-6 text-center">
-                        <input
-                          type="file"
-                          accept=".json"
-                          onChange={handleImport}
-                          className="block w-full text-sm text-foreground file:mr-4 file:py-2 file:px-6 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-primary file:text-primary-foreground hover:file:bg-primary/90 cursor-pointer file:cursor-pointer"
-                        />
-                        <p className="font-mono text-xs text-muted-foreground mt-3">Solo archivos .json con formato de exportación de Databovis</p>
-                      </div>
-
-                      {importError && (
-                        <div className="mt-4 flex items-start gap-3 p-4 bg-red-50 border border-red-200 rounded-xl">
-                          <AlertTriangle size={16} className="text-red-600 mt-0.5 flex-shrink-0" />
-                          <div>
-                            <p className="text-sm font-semibold text-red-800">Error de importación</p>
-                            <p className="text-sm text-red-700 mt-0.5">{importError}</p>
-                          </div>
-                        </div>
-                      )}
-
-                      {importedData && (
-                        <>
-                          <div className="mt-5">
-                            <div className="flex items-center justify-between mb-3">
-                              <div className="flex items-center gap-2">
-                                <h4 className="font-serif text-base text-foreground">Datos Importados</h4>
-                                <span className="font-mono text-xs bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full font-semibold">
-                                  {importedData.animales.length} animal{importedData.animales.length !== 1 ? "es" : ""}
-                                </span>
-                              </div>
-                              <button
-                                onClick={() => downloadImportTxt(importedData)}
-                                className="flex items-center gap-2 px-4 py-2 bg-card border border-border text-foreground rounded-xl text-sm font-medium hover:bg-muted transition-all"
-                              >
-                                <FileText size={14} /> Descargar como TXT
-                              </button>
-                            </div>
-                            <div className="overflow-x-auto border border-border rounded-xl">
-                              <table className="w-full text-sm">
-                                <thead>
-                                  <tr className="bg-muted border-b border-border">
-                                    {["ID Interno", "Caravana", "Sexo", "Nacimiento", "Ingreso", "Etapa Egreso", "Fecha Egreso"].map(h => (
-                                      <th key={h} className="text-left px-3 py-2.5 font-mono text-xs font-semibold text-muted-foreground uppercase tracking-widest whitespace-nowrap">{h}</th>
-                                    ))}
-                                  </tr>
-                                </thead>
-                                <tbody className="divide-y divide-border">
-                                  {importedPage.items.map((a: any, i: number) => (
-                                    <tr key={i} className="hover:bg-muted/50 transition-colors">
-                                      <td className="px-3 py-2.5 font-semibold text-foreground text-xs">{a.id_interno}</td>
-                                      <td className="px-3 py-2.5 font-mono text-xs text-muted-foreground">{formatAnimalId(a.senasa_caravana)}</td>
-                                      <td className="px-3 py-2.5 text-xs text-muted-foreground">{a.sexo}</td>
-                                      <td className="px-3 py-2.5 font-mono text-xs text-muted-foreground">{a.fecha_nacimiento}</td>
-                                      <td className="px-3 py-2.5 font-mono text-xs text-muted-foreground">{a.fecha_ingreso_guachera || "—"}</td>
-                                      <td className="px-3 py-2.5 text-xs">{a.etapa_egreso}</td>
-                                      <td className="px-3 py-2.5 font-mono text-xs text-muted-foreground">{a.fecha_egreso}</td>
-                                    </tr>
-                                  ))}
-                                </tbody>
-                              </table>
-                            </div>
-                            <Pagination page={importedPage} onPageChange={importedPage.setPage} />
-                          </div>
-                          <div className="mt-4 pt-4 border-t border-border flex items-center gap-3">
-                            <button
-                              onClick={() => { setImportedData(null); setImportError(null); }}
-                              className="flex items-center gap-2 px-4 py-2.5 bg-card border border-border text-foreground rounded-xl text-sm font-medium hover:bg-muted transition-all"
-                            >
-                              Limpiar
-                            </button>
-                          </div>
-                        </>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              ) : (
-            <div className="max-w-5xl mx-auto space-y-6">
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 sm:gap-5">
-                {[
-                  { label: "Ingresados", value: ingresados.length, sub: "terneros en guachera", border: "border-blue-300", accent: <Home size={18} className="text-blue-600" /> },
-                  { label: "Tiempo Promedio", value: guacheraReport.averageStayDays === null ? "—" : String(guacheraReport.averageStayDays), sub: guacheraReport.averageStayDays === null ? "sin egresos este mes" : "días de permanencia de los egresados del mes", suffix: guacheraReport.averageStayDays === null ? undefined : "días", border: "border-primary/25", accent: <Calendar size={18} className="text-primary" /> },
-                  { label: "Egresaron este mes", value: guacheraReport.exitedThisMonth, sub: "terneros que salieron de guachera", suffix: undefined, border: "border-border", accent: <TrendingDown size={18} className="text-muted-foreground" aria-hidden="true" /> },
-                ].map(({ label, value, sub, border, accent, suffix }) => (
-                  <div key={label} className={`bg-card border-2 ${border} rounded-xl p-5`}>
-                    <div className="flex items-center justify-between mb-4">
-                      <p className="text-sm font-medium text-muted-foreground leading-snug">{label}</p>
-                      {accent}
-                    </div>
-                    <p className="font-serif text-5xl text-foreground leading-none">{value}{suffix ? <span className="text-2xl text-muted-foreground ml-1">{suffix}</span> : ""}</p>
-                    <p className="text-xs font-medium text-muted-foreground mt-3">{sub}</p>
-                  </div>
-                ))}
-              </div>
-
-              {/* Admin Capacity Config */}
-              <details className="bg-card border border-border rounded-xl overflow-hidden">
-                <summary className="px-5 py-3 border-b border-border cursor-pointer hover:bg-muted transition-colors flex items-center gap-2 text-sm font-medium text-foreground">
-                  <Settings size={14} /> Configurar Capacidad
-                </summary>
-                <div className="p-5 space-y-4">
-                  <div className="flex items-end gap-4">
-                    <div className="flex-1">
-                      <label className="block font-mono text-xs uppercase tracking-widest text-muted-foreground mb-1.5">Jaulas (máx)</label>
-                      <input
-                        type="number"
-                        min={1}
-                        max={99}
-                        value={jaulasCapacidad}
-                        onChange={e => setJaulasCapacidad(Math.max(1, parseInt(e.target.value) || 1))}
-                        className="w-full px-3 py-2 bg-card border border-border rounded-lg text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary/60"
-                      />
-                    </div>
-                    <div className="flex-1">
-                      <label className="block font-mono text-xs uppercase tracking-widest text-muted-foreground mb-1.5">Corrales (máx)</label>
-                      <input
-                        type="number"
-                        min={1}
-                        max={99}
-                        value={corralesCapacidad}
-                        onChange={e => setCorralesCapacidad(Math.max(1, parseInt(e.target.value) || 1))}
-                        className="w-full px-3 py-2 bg-card border border-border rounded-lg text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary/60"
-                      />
-                    </div>
-                    <div className="flex-1">
-                      <label className="block font-mono text-xs uppercase tracking-widest text-muted-foreground mb-1.5">Terneros x Corral</label>
-                      <input
-                        type="number"
-                        min={1}
-                        max={99}
-                        value={corralesTernerosPorGrupo}
-                        onChange={e => setCorralesTernerosPorGrupo(Math.max(1, parseInt(e.target.value) || 1))}
-                        className="w-full px-3 py-2 bg-card border border-border rounded-lg text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary/60"
-                      />
-                    </div>
-                  </div>
-                  <p className="text-xs text-muted-foreground">Los cambios se aplican inmediatamente. La capacidad configurada se usa para calcular ocupación y alertas.</p>
-                </div>
-              </details>
-
-              <div className="bg-card border border-border rounded-xl overflow-hidden">
-                <div className="px-5 py-4 border-b border-border">
-                  <p className="font-serif text-base text-foreground">Estado de Calostro</p>
-                  <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground mt-0.5">
-                    {colostrumTotal} {colostrumTotal === 1 ? "ternero" : "terneros"} en guachera
-                  </p>
-                </div>
-                <div className="p-5 space-y-4">
-                  {colostrumTotal === 0 ? (
-                    <p className="text-sm text-muted-foreground">No hay terneros en guachera.</p>
-                  ) : (
-                    <>
-                      <div className="flex items-center gap-6 text-sm flex-wrap">
-                        <span className="flex items-center gap-2"><span className="w-3 h-3 rounded-sm bg-emerald-500 flex-shrink-0" aria-hidden="true" /><span className="font-medium text-emerald-800">Calostrados: {guacheraReport.colostrum.given} ({colostrumPct(guacheraReport.colostrum.given)} %)</span></span>
-                        <span className="flex items-center gap-2"><span className="w-3 h-3 rounded-sm bg-amber-400 flex-shrink-0" aria-hidden="true" /><span className="font-medium text-amber-800">Sin calostrado registrado: {guacheraReport.colostrum.notGiven} ({colostrumPct(guacheraReport.colostrum.notGiven)} %)</span></span>
-                      </div>
-                      <div className="h-4 bg-muted rounded-full overflow-hidden flex" aria-hidden="true">
-                        <div className="bg-emerald-500 h-full" style={{ width: `${colostrumPct(guacheraReport.colostrum.given)}%` }} />
-                        <div className="bg-amber-400 h-full" style={{ width: `${colostrumPct(guacheraReport.colostrum.notGiven)}%` }} />
-                      </div>
-                    </>
-                  )}
-                </div>
-              </div>
-            </div>
-          )}
-        </>
-          )}
-
-          {/* ═══ FEEDLOT / TAMBO ═══ */}
-          {(adminArea === "feedlot" || adminArea === "tambo") && (
-            <div className="max-w-2xl mx-auto text-center py-16">
-              <div className="w-16 h-16 bg-muted rounded-2xl flex items-center justify-center mx-auto mb-5">
-                {adminArea === "feedlot" ? <TrendingUp size={28} className="text-muted-foreground" /> : <Droplets size={28} className="text-muted-foreground" />}
-              </div>
-              <h2 className="font-serif text-2xl text-foreground mb-2">
-                {adminArea === "feedlot" ? "Feedlot / Engorde" : "Tambo / Producción Lechera"}
-              </h2>
-              <p className="text-muted-foreground text-sm max-w-sm mx-auto leading-relaxed">
-                Este módulo estará disponible en la próxima fase del desarrollo.
-                {adminArea === "feedlot"
-                  ? " Incluirá seguimiento de engorde, gestión de lotes y exportación a SENASA."
-                  : " Incluirá control de producción lechera, servicios, preñez y lactancia."}
-              </p>
-              <div className="mt-6 inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-50 border border-amber-200 rounded-full text-xs font-medium text-amber-700">
-                <Clock size={12} /> Próximamente
-              </div>
-            </div>
-          )}
 
 
 

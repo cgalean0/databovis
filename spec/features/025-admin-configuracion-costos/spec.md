@@ -38,7 +38,7 @@ Forma parte de la **propuesta final** que se presenta al cliente: los valores vi
 
 Incluye:
 
-- Sección **Configuración de costos** en el menú de Administración, visible y editable solo con el rol `ADMIN`.
+- Pestaña **Precios** dentro de la sección **Costos** del menú de Administración, visible y editable solo con el rol `ADMIN`. (21/12/2026, pedido del usuario: los costos tienen su propia sección, separada del Dashboard General, porque van a crecer con la 026. Antes era la entrada "Configuración de costos".)
 - Tres grupos de precios, todos precargados con fuente y fecha:
   - Leche ($/L).
   - Medicamentos: precio de referencia por medicamento, convertido a precio por ml o por dosis.
@@ -111,7 +111,7 @@ Relevado del código el 21/12/2026. Es la lista que se investiga para el precarg
 
 | ID | Criterio | Verificación |
 |---|---|---|
-| AC-01 | Con el rol `ADMIN`, el menú de Administración muestra "Configuración de costos". Con otro rol no aparece. | Manual |
+| AC-01 | Con el rol `ADMIN`, el menú de Administración muestra "Costos" y adentro la pestaña "Precios". Con otro rol no aparece. | Manual |
 | AC-02 | Al entrar por primera vez, leche, cada medicamento de la lista relevada, el precio genérico de dieta y la serie de IPC tienen su valor de referencia, fuente y fecha. | Manual |
 | AC-03 | Cambiar un precio sin motivo no se permite. Con motivo, el valor nuevo queda vigente desde la fecha elegida. | Test de reglas + manual |
 | AC-04 | El historial muestra, para cada cambio: valor anterior, valor nuevo, vigencia, motivo, usuario y fecha. | Test de reglas + manual |

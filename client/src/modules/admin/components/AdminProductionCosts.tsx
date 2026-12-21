@@ -20,7 +20,7 @@ export default function AdminProductionCosts({ registros, periodo }: Props) {
   const costos = tarifasCompletas ? calcularCostos(registros, rango, tarifasCompletas) : null;
 
   return (
-    <section aria-labelledby="costos-titulo" className="space-y-4 border-t border-border pt-6">
+    <section aria-labelledby="costos-titulo" className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
         <Calculator size={20} aria-hidden="true" className="text-primary" />
         <h2 id="costos-titulo" className="font-serif text-2xl">Costo de producción</h2>

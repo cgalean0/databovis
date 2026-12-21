@@ -53,6 +53,10 @@
 
 - [x] T22. Genérico tal cual ($178,94/kg) además del de MS, base elegible (tal cual por defecto) con motivo e historial (`setDietBasis`), migración de los datos guardados (versión 1 → 2, sin perder lo cargado) y pestaña Dietas con las dos versiones (`DietBasisDialog`). RED: 8 pruebas fallando; GREEN: 64 del submódulo, cliente 319/320 (MOV-01, previa); `vite build` correcto. Probado en el navegador con datos de la versión 1: migración, cambio sin motivo rechazado, cambio con motivo en el historial, 360 px sin desborde.
 
+## 6c. Sección Costos (pedido del usuario, 21/12/2026)
+
+- [x] T23. Administración queda con Dashboard General, Pre-Parto y **Costos**. Costos tiene dos pestañas: "Costo de producción" (la tarjeta de la 008, que sale del Dashboard General) y "Precios" (esta configuración). Se sacan del menú Guachera (su exportación e importación sigue en el módulo Guachera), Feedlot y Tambo (eran avisos de "Próximamente"). El selector de período y los avisos de carga pasan a componentes compartidos (`PeriodSelector`, `AdminLoadStatus`).
+
 ## 7. Cierre
 
 - [ ] T21. Actualizar el roadmap y la 008 (sus constantes de leche pasan a ser el seed de esta feature).
