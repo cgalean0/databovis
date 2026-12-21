@@ -206,11 +206,15 @@ export default function GuacheraVetPanel({
         {section === "corrales" ? (
           <GuacheraPens
             pens={area.pens.pens}
+            groupEvents={area.pens.groupEvents}
             loading={area.pens.loading}
             error={area.pens.error}
             calves={ingresados}
             performedBy={currentUser.email}
-            onChanged={area.pens.refresh}
+            onChanged={async () => {
+              // A group exit changes the calf list too.
+              await Promise.all([area.pens.refresh(), refresh()]);
+            }}
             onRetry={() => void area.pens.refresh()}
           />
         ) : null}

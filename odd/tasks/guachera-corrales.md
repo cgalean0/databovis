@@ -30,7 +30,7 @@ User text (verbatim, `docs/cosas-que-agregar.md`):
 |---|---|---|---|---|
 | T1 | S1, S2 | inline | done: V9 migration, pen/member/move entities, service, controller with its own error handler; RED 13/13 → GREEN, server suite 155/155, V1–V9 on PostgreSQL 16 | a7468fdb |
 | T2 | S3 | inline | done: pens domain (+7 tests), adapter, hook, "Corrales" section (create, detail, add, move), stage derived from pen; client 193/194 (mobileTratamientos pre-existing), build OK, E2E 21/21 at 1280 and 360 px | (this commit) |
-| T3 | S4 | inline | in progress: server group events (V10, endpoint, history per calf) + client selection and actions in pen detail; vaccines from the server in each animal's history | |
+| T3 | S4 | inline | done: V10 + POST/GET group-events, exit checked for every calf before any exit (AnimalsPort.exitBlocker); RED 9/9 → GREEN, server 164/164, V1–V10 on PostgreSQL 16. Client: domain (+4 tests), selection + group form in pen detail, group vaccines in each animal's history, weaned stage; client 197/198, E2E 14/14 | e9d3e447 + (this commit) |
 | T4 | S5 | — | blocked: decisions for C | |
 
 ## Log
@@ -41,3 +41,4 @@ User text (verbatim, `docs/cosas-que-agregar.md`):
 - L4 T1 done. The pen controller extends its own error handler (the animals advice covers the guachera package, so a scoped advice lost to it). Exit and death release the calf from its pen; the move log stays.
 - L5 T2 done. With pens on the server, the overview counts occupied male pens from them; before the vet creates any pen it keeps the old estimate. Next: B (group events), which needs the user's decisions first.
 - L6 (2026-12-21) user, on vacunar: "Solo alcanza con registrar la vacuna y la fecha de cada animal (que será la de todo el grupo por igual, es decir, si vacuna al grupo en la historia de cada animal sale esa vacuna como puesta)".
+- L7 T3 done. Group exit checks every calf first through `AnimalsPort.exitBlocker`, which uses the same rule as `exit`, so one calf that cannot exit stops the group before any calf exits. A @Transactional test cannot see a rollback, so the pre-check is what the test proves. Date: today means now; an earlier day is recorded at 08:00 for the whole group (assumption). Next: C (the receiving area accepts or rejects), which needs the user's decision on rejected animals.

@@ -1,8 +1,15 @@
 import { useId, useMemo, useState, type FormEvent } from "react";
-import { ArrowLeft, Plus, MoveRight } from "lucide-react";
+import { ArrowLeft, Plus, MoveRight, Syringe } from "lucide-react";
 import type { Ternero } from "../../../types";
 import { Pagination, usePagination } from "../../../components/ui/Pagination";
-import { assignCalfToPen, createGuacheraPen, describePenError } from "../adapters/pensApi.ts";
+import { applyGroupEvent, assignCalfToPen, createGuacheraPen, describePenError } from "../adapters/pensApi.ts";
+import {
+  GROUP_EVENT_LABEL,
+  validateGroupEvent,
+  weanedCalfIds,
+  type GroupEvent,
+  type GroupEventType,
+} from "../domain/groupEvents.ts";
 import {
   PEN_CAPACITY,
   PEN_KIND_LABEL,
@@ -25,6 +32,7 @@ const KINDS: PenKind[] = ["MACHOS", "TRANSICION"];
 
 interface GuacheraPensProps {
   pens: GuacheraPen[];
+  groupEvents: GroupEvent[];
   loading: boolean;
   error: string | null;
   /** Calves currently in guachera. */
@@ -35,7 +43,16 @@ interface GuacheraPensProps {
 }
 
 /** "Corrales" (spec 024 S3): pens of males and of females in transition, created by the vet, 12 animals each. */
-export default function GuacheraPens({ pens, loading, error, calves, performedBy, onChanged, onRetry }: GuacheraPensProps) {
+export default function GuacheraPens({
+  pens,
+  groupEvents,
+  loading,
+  error,
+  calves,
+  performedBy,
+  onChanged,
+  onRetry,
+}: GuacheraPensProps) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const selected = pens.find((p) => p.id === selectedId) ?? null;
@@ -50,6 +67,7 @@ export default function GuacheraPens({ pens, loading, error, calves, performedBy
       <PenDetail
         pen={selected}
         pens={pens}
+        groupEvents={groupEvents}
         calves={calves}
         performedBy={performedBy}
         message={message}
@@ -234,6 +252,7 @@ function CreatePenForm({ performedBy, onCreated }: { performedBy: string; onCrea
 interface PenDetailProps {
   pen: GuacheraPen;
   pens: GuacheraPen[];
+  groupEvents: GroupEvent[];
   calves: Ternero[];
   performedBy: string;
   message: string | null;
@@ -241,13 +260,25 @@ interface PenDetailProps {
   onChanged: (message: string) => Promise<void>;
 }
 
-function PenDetail({ pen, pens, calves, performedBy, message, onBack, onChanged }: PenDetailProps) {
+function PenDetail({ pen, pens, groupEvents, calves, performedBy, message, onBack, onChanged }: PenDetailProps) {
   const members = useMemo(
     () => pen.calfIds.map((id) => calves.find((c) => c.id === id)).filter((c): c is Ternero => Boolean(c)),
     [pen.calfIds, calves],
   );
   const pg = usePagination(members);
   const full = pen.animals >= PEN_CAPACITY;
+  const weaned = useMemo(() => weanedCalfIds(groupEvents), [groupEvents]);
+  // S4: the vet picks some animals of the pen, or all of them, for one group event.
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const pickedIds = members.filter((c) => picked.has(c.id)).map((c) => c.id);
+  const allPicked = members.length > 0 && pickedIds.length === members.length;
+  const toggle = (id: string) =>
+    setPicked((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
   const others = pens.filter((p) => p.kind === pen.kind && p.id !== pen.id);
 
   return (
@@ -282,9 +313,23 @@ function PenDetail({ pen, pens, calves, performedBy, message, onBack, onChanged 
       )}
 
       <section aria-labelledby="pen-members" className="space-y-2">
-        <h3 id="pen-members" className={LABEL}>
-          Animales del corral
-        </h3>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 id="pen-members" className={LABEL}>
+            Animales del corral
+          </h3>
+          {members.length > 0 ? (
+            <label className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold touch-manipulation">
+              <input
+                type="checkbox"
+                name="pickAll"
+                checked={allPicked}
+                onChange={() => setPicked(allPicked ? new Set() : new Set(members.map((c) => c.id)))}
+                className="size-5"
+              />
+              Seleccionar todo el corral
+            </label>
+          ) : null}
+        </div>
         {members.length === 0 ? (
           <p className="rounded-lg border border-dashed px-3 py-4 text-sm text-muted-foreground">
             El corral no tiene animales todavía.
@@ -295,6 +340,9 @@ function PenDetail({ pen, pens, calves, performedBy, message, onBack, onChanged 
               <MemberRow
                 key={calf.id}
                 calf={calf}
+                picked={picked.has(calf.id)}
+                weaned={weaned.has(calf.id)}
+                onToggle={() => toggle(calf.id)}
                 others={others}
                 performedBy={performedBy}
                 onChanged={onChanged}
@@ -304,6 +352,17 @@ function PenDetail({ pen, pens, calves, performedBy, message, onBack, onChanged 
         )}
         <Pagination page={pg} onPageChange={pg.setPage} label="animales del corral" />
       </section>
+
+      {members.length > 0 ? (
+        <GroupEventForm
+          calfIds={pickedIds}
+          performedBy={performedBy}
+          onApplied={async (text) => {
+            setPicked(new Set());
+            await onChanged(text);
+          }}
+        />
+      ) : null}
     </div>
   );
 }
@@ -406,11 +465,17 @@ function AddCalfForm({
 
 function MemberRow({
   calf,
+  picked,
+  weaned,
+  onToggle,
   others,
   performedBy,
   onChanged,
 }: {
   calf: Ternero;
+  picked: boolean;
+  weaned: boolean;
+  onToggle: () => void;
   others: GuacheraPen[];
   performedBy: string;
   onChanged: (message: string) => Promise<void>;
@@ -440,10 +505,16 @@ function MemberRow({
 
   return (
     <li className="flex flex-col gap-2 p-3 sm:flex-row sm:items-center sm:justify-between">
-      <div className="min-w-0">
-        <p className="whitespace-nowrap font-mono text-lg font-bold">{calfLabel(calf)}</p>
-        <p className="text-sm text-muted-foreground">Semana {weekOfLife(calf.fechaNacimiento)}</p>
-      </div>
+      <label className="flex min-h-11 min-w-0 items-center gap-3 touch-manipulation">
+        <input type="checkbox" name="pickCalf" checked={picked} onChange={onToggle} className="size-5 shrink-0" />
+        <span className="min-w-0">
+          <span className="block whitespace-nowrap font-mono text-lg font-bold">{calfLabel(calf)}</span>
+          <span className="block text-sm text-muted-foreground">
+            Semana {weekOfLife(calf.fechaNacimiento)}
+            {weaned ? ` · ${calf.sexo === "H" ? "Deslechada" : "Deslechado"}` : ""}
+          </span>
+        </span>
+      </label>
       {available.length > 0 ? (
         <form onSubmit={move} className="flex flex-wrap items-end gap-2">
           <label htmlFor={uid} className="sr-only">
@@ -475,5 +546,146 @@ function MemberRow({
       ) : null}
       {serverError ? <p role="alert" className={ALERT}>{serverError}</p> : null}
     </li>
+  );
+}
+
+const EVENT_TYPES: GroupEventType[] = ["VACUNAR", "DESLECHAR", "EGRESAR"];
+
+function todayInput(): string {
+  const d = new Date();
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+/** S4: one event for the selected animals, same date (and vaccine) for all of them. */
+function GroupEventForm({
+  calfIds,
+  performedBy,
+  onApplied,
+}: {
+  calfIds: string[];
+  performedBy: string;
+  onApplied: (message: string) => Promise<void>;
+}) {
+  const uid = useId();
+  const [type, setType] = useState<GroupEventType>("VACUNAR");
+  const [vaccine, setVaccine] = useState("");
+  const [date, setDate] = useState(todayInput());
+  const [error, setError] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const count = calfIds.length;
+  const noun = count === 1 ? "animal" : "animales";
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (saving) return;
+    const invalid = validateGroupEvent(type, calfIds, vaccine);
+    setError(invalid);
+    if (invalid) return;
+    // Exiting cannot be undone: ask once more.
+    if (type === "EGRESAR" && !confirming) {
+      setConfirming(true);
+      return;
+    }
+    setSaving(true);
+    try {
+      const today = todayInput();
+      await applyGroupEvent({
+        type,
+        calfIds,
+        vaccine: type === "VACUNAR" ? vaccine.trim() : undefined,
+        // Today means now; an earlier day is recorded at 08:00 for the whole group.
+        appliedAt: date && date !== today ? `${date}T08:00:00` : undefined,
+        performedBy,
+      });
+      const done =
+        type === "VACUNAR"
+          ? `Vacuna "${vaccine.trim()}" registrada en ${count} ${noun}.`
+          : type === "DESLECHAR"
+            ? `${count} ${count === 1 ? "animal deslechado" : "animales deslechados"}.`
+            : `${count} ${count === 1 ? "animal egresado" : "animales egresados"} de Guachera.`;
+      setVaccine("");
+      setConfirming(false);
+      await onApplied(done);
+    } catch (e) {
+      setError(describePenError(e));
+      setConfirming(false);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <form onSubmit={handleSubmit} noValidate className="rounded-xl border bg-card p-4 space-y-3" aria-labelledby={`${uid}-title`}>
+      <h3 id={`${uid}-title`} className="font-semibold">
+        Evento en grupo · {count} {count === 1 ? "animal seleccionado" : "animales seleccionados"}
+      </h3>
+      <fieldset className="flex flex-wrap gap-2">
+        <legend className="sr-only">Evento</legend>
+        {EVENT_TYPES.map((t) => (
+          <label
+            key={t}
+            className={`inline-flex min-h-11 items-center gap-2 rounded-lg border px-3 text-sm font-semibold touch-manipulation ${
+              type === t ? "border-primary bg-primary/10" : ""
+            }`}
+          >
+            <input
+              type="radio"
+              name="groupEventType"
+              value={t}
+              checked={type === t}
+              onChange={() => {
+                setType(t);
+                setConfirming(false);
+                setError(null);
+              }}
+            />
+            {GROUP_EVENT_LABEL[t]}
+          </label>
+        ))}
+      </fieldset>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        {type === "VACUNAR" ? (
+          <label className="block">
+            <span className={LABEL}>Vacuna</span>
+            <input
+              name="vaccine"
+              value={vaccine}
+              onChange={(e) => setVaccine(e.target.value)}
+              maxLength={120}
+              autoComplete="off"
+              placeholder="Ej.: Rotavirus…"
+              className={FIELD}
+            />
+          </label>
+        ) : null}
+        <label className="block">
+          <span className={LABEL}>Fecha</span>
+          <input
+            type="date"
+            name="appliedDate"
+            value={date}
+            max={todayInput()}
+            onChange={(e) => setDate(e.target.value)}
+            className={FIELD}
+          />
+        </label>
+      </div>
+      {error ? <p role="alert" className={ALERT}>{error}</p> : null}
+      {confirming ? (
+        <p role="status" className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+          Van a egresar {count} {noun} de Guachera. Esto no se puede deshacer.
+        </p>
+      ) : null}
+      <button type="submit" disabled={saving} className={PRIMARY}>
+        <Syringe size={15} aria-hidden="true" />
+        {saving
+          ? "Aplicando…"
+          : confirming
+            ? `Confirmar egreso de ${count} ${noun}`
+            : `${GROUP_EVENT_LABEL[type]} ${count} ${noun}`}
+      </button>
+    </form>
   );
 }

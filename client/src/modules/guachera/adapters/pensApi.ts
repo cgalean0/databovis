@@ -1,5 +1,6 @@
 import { ApiRequestError, request } from "../../../api/calves.ts";
 import type { GuacheraPen, GuacheraPenMove, PenKind } from "../domain/pens.ts";
+import type { GroupEvent, GroupEventType } from "../domain/groupEvents.ts";
 
 const BASE = "/api/v1/guachera";
 const post = (body: unknown): RequestInit => ({ method: "POST", body: JSON.stringify(body) });
@@ -23,4 +24,22 @@ export function listPenMoves(calfId: string): Promise<GuacheraPenMove[]> {
 
 export function describePenError(error: unknown): string {
   return error instanceof ApiRequestError ? error.message : "No se pudo conectar con el servidor.";
+}
+
+export interface GroupEventPayload {
+  type: GroupEventType;
+  calfIds: string[];
+  vaccine?: string;
+  /** Local date-time "YYYY-MM-DDTHH:mm"; now when absent. */
+  appliedAt?: string;
+  performedBy: string;
+}
+
+/** One event for the whole group: same date (and vaccine) for every calf (spec 024 S4). */
+export function applyGroupEvent(payload: GroupEventPayload): Promise<GroupEvent> {
+  return request<GroupEvent>(`${BASE}/group-events`, post(payload));
+}
+
+export function listGroupEvents(): Promise<GroupEvent[]> {
+  return request<GroupEvent[]>(`${BASE}/group-events`);
 }

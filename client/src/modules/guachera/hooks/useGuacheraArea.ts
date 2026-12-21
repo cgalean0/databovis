@@ -6,6 +6,7 @@ import { useGuacheraState } from "./useGuacheraState";
 import { useTransferQueue } from "./useTransferQueue";
 import { useGuacheraPens } from "./useGuacheraPens";
 import { applyPenStages } from "../domain/pens.ts";
+import { applyWeaning } from "../domain/groupEvents.ts";
 
 // Weights are persisted by the backend at admission; there is no client-side log.
 const NO_LOCAL_WEIGHTS: PesosGuachera[] = [];
@@ -48,9 +49,12 @@ export function useGuacheraArea(currentUser: { email: string; nombre: string } |
     );
   }, []);
 
-  // Spec 024: a calf in a pen is at the pen's stage (CORRAL or TRANSICION).
+  // Spec 024: a calf in a pen is at the pen's stage (CORRAL or TRANSICION); a weaned one is DESLECHADO/A.
   const pens = useGuacheraPens();
-  const staged = useMemo(() => applyPenStages(terneros, pens.pens), [terneros, pens.pens]);
+  const staged = useMemo(
+    () => applyWeaning(applyPenStages(terneros, pens.pens), pens.groupEvents),
+    [terneros, pens.pens, pens.groupEvents],
+  );
 
   const state = useGuacheraState({
     serverTerneros: staged,
