@@ -38,10 +38,13 @@ class GuacheraPenService {
 
 	private final GuacheraReturnService returns;
 
+	private final GuacheraFeedingService feeding;
+
 	GuacheraPenService(GuacheraPenRepository pens, GuacheraPenMemberRepository members,
 			GuacheraPenMoveRepository moves, AnimalsPort animals, GuacheraAccess access, Clock clock,
-			GuacheraReturnService returns) {
+			GuacheraReturnService returns, GuacheraFeedingService feeding) {
 		this.returns = returns;
+		this.feeding = feeding;
 		this.pens = pens;
 		this.members = members;
 		this.moves = moves;
@@ -117,6 +120,7 @@ class GuacheraPenService {
 	void release(UUID calfId) {
 		members.findById(calfId).ifPresent(members::delete);
 		returns.clear(calfId);
+		feeding.clearDelay(calfId);
 	}
 
 	private static PenResponse toResponse(GuacheraPen pen, List<UUID> calfIds) {
