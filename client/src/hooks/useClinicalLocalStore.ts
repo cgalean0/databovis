@@ -1,6 +1,22 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import type { Ternero } from "../types";
-import { DEFAULT_CLINICAL_AREA, filterByArea, stampArea, type ClinicalArea } from "../app/data/clinicalAreas";
+import { DEFAULT_CLINICAL_AREA, filterByArea, stampArea, type ClinicalArea } from "../app/data/clinicalAreas.ts";
+import {
+  createTreatment,
+  importTreatments,
+  listTreatmentsByArea,
+  recordToCreateRequest,
+  recordToUpdateRequest,
+  selectLegacyTreatments,
+  treatmentToRecord,
+  updateTreatment as updateTreatmentRequest,
+  withoutTreatmentIds,
+  type CreateTreatmentRequest,
+  type ImportTreatmentItem,
+  type ImportTreatmentsResult,
+  type TreatmentJson,
+  type UpdateTreatmentRequest,
+} from "../api/treatments.ts";
 import type {
   AnimalLocalEdits,
   ClinicalAnimalData,
@@ -10,10 +26,12 @@ import type {
   ProtocoloSanitario,
   TratamientoRecord,
   VacunaRecord,
-} from "../app/data/clinicalTypes";
+} from "../app/data/clinicalTypes.ts";
 
 const STORAGE_KEYS = {
   clinica: "databovis.guachera.clinica.v1",
+  /** Per-area flag: the browser's treatments of that area were imported to the server. */
+  treatmentsImported: "databovis.clinica.treatmentsImported.v1",
   protocolos: "databovis.guachera.protocolos.v1",
   animalEdits: "databovis.guachera.animalEdits.v1",
 } as const;
@@ -182,6 +200,216 @@ export function nextClinicalId(prefix = "EVT"): string {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
 }
 
+// ── Treatments live on the server ───────────────────────────────
+// An in-memory cache per area feeds the synchronous getters; writes go to the server and the
+// cache takes the server's answer. Everything else in the clinical store stays in localStorage.
+
+export interface TreatmentsApi {
+  listByArea(area: ClinicalArea): Promise<TreatmentJson[]>;
+  create(body: CreateTreatmentRequest): Promise<TreatmentJson>;
+  update(id: string, body: UpdateTreatmentRequest): Promise<TreatmentJson>;
+  importLegacy(items: ImportTreatmentItem[]): Promise<ImportTreatmentsResult>;
+}
+
+export interface LegacyImportStorage {
+  isImported(area: ClinicalArea): boolean;
+  markImported(area: ClinicalArea): void;
+  readClinica(): Record<string, ClinicalAnimalData>;
+  writeClinica(clinica: Record<string, ClinicalAnimalData>): void;
+}
+
+const httpTreatmentsApi: TreatmentsApi = {
+  listByArea: listTreatmentsByArea,
+  create: createTreatment,
+  update: updateTreatmentRequest,
+  importLegacy: importTreatments,
+};
+
+const browserImportStorage: LegacyImportStorage = {
+  isImported: (area) => {
+    try {
+      return typeof window !== "undefined" && window.localStorage.getItem(`${STORAGE_KEYS.treatmentsImported}.${area}`) === "1";
+    } catch {
+      return false;
+    }
+  },
+  markImported: (area) => writeStorage(`${STORAGE_KEYS.treatmentsImported}.${area}`, 1),
+  readClinica: () => readStorage(STORAGE_KEYS.clinica, {}, isClinicaMap),
+  writeClinica: (clinica) => writeStorage(STORAGE_KEYS.clinica, clinica),
+};
+
+const TREATMENT_AREAS: readonly ClinicalArea[] = ["GUACHERA", "RECRIA"];
+const STALE_AFTER_MS = 30_000;
+
+interface AreaCache {
+  byCalf: Map<string, TratamientoRecord[]>;
+  loadedAt: number | null;
+  error: string | null;
+}
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error && error.message ? error.message : "No se pudo conectar con el servidor.";
+}
+
+export class TreatmentStore {
+  private readonly areas = new Map<ClinicalArea, AreaCache>();
+  private readonly listeners = new Set<() => void>();
+  private readonly inflight = new Map<ClinicalArea, Promise<void>>();
+  private readonly imported = new Set<ClinicalArea>();
+  /** Browser treatment ids the server holds as legacyId; only these are dropped locally. */
+  private readonly importedIdSet = new Set<string>();
+  private version = 0;
+  private importVersion = 0;
+
+  private readonly api: TreatmentsApi;
+  private readonly storage: LegacyImportStorage;
+  private readonly now: () => number;
+
+  constructor(api: TreatmentsApi, storage: LegacyImportStorage, now: () => number = Date.now) {
+    this.api = api;
+    this.storage = storage;
+    this.now = now;
+  }
+
+  subscribe = (listener: () => void): (() => void) => {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  };
+
+  getVersion = (): number => this.version;
+  getImportVersion = (): number => this.importVersion;
+  importedAreas = (): ReadonlySet<ClinicalArea> => this.imported;
+  importedIds = (): ReadonlySet<string> => this.importedIdSet;
+
+  forCalf(area: ClinicalArea, calfId: string): TratamientoRecord[] {
+    return this.areas.get(area)?.byCalf.get(calfId) ?? [];
+  }
+
+  errorFor(area: ClinicalArea): string | null {
+    return this.areas.get(area)?.error ?? null;
+  }
+
+  /** Loads the area unless it is fresh; a failure keeps the cache, records the error and never throws. */
+  ensureLoaded(area: ClinicalArea): Promise<void> {
+    const cache = this.areas.get(area);
+    if (cache?.loadedAt != null && this.now() - cache.loadedAt < STALE_AFTER_MS) return Promise.resolve();
+    return this.load(area);
+  }
+
+  load(area: ClinicalArea): Promise<void> {
+    const running = this.inflight.get(area);
+    if (running) return running;
+    const task = this.runLoad(area).finally(() => this.inflight.delete(area));
+    this.inflight.set(area, task);
+    return task;
+  }
+
+  private async runLoad(area: ClinicalArea): Promise<void> {
+    try {
+      this.setRecords(area, await this.api.listByArea(area));
+      if (await this.importLegacy(area)) {
+        const fresh = await this.api.listByArea(area);
+        this.setRecords(area, fresh);
+        this.finishImport(area, fresh);
+      }
+    } catch (error) {
+      const cache = this.areas.get(area) ?? { byCalf: new Map(), loadedAt: null, error: null };
+      this.areas.set(area, { ...cache, error: errorMessage(error) });
+      this.emit();
+    }
+  }
+
+  /** Sends the browser's treatments of the area once; a failure keeps them and retries on the next load. */
+  private async importLegacy(area: ClinicalArea): Promise<boolean> {
+    if (this.storage.isImported(area)) return false;
+    const clinica = this.storage.readClinica();
+    const { items } = selectLegacyTreatments(clinica, area);
+    if (items.length === 0) {
+      this.storage.markImported(area);
+      return false;
+    }
+    try {
+      await this.api.importLegacy(items);
+    } catch {
+      return false;
+    }
+    return true;
+  }
+
+  /**
+   * Removes from the browser only the treatments the server now holds (by legacyId); one the server
+   * skipped stays local and visible, so nothing is lost silently.
+   */
+  private finishImport(area: ClinicalArea, onServer: TreatmentJson[]): void {
+    const ids = new Set(onServer.map((t) => t.legacyId).filter((id): id is string => !!id));
+    this.storage.writeClinica(withoutTreatmentIds(this.storage.readClinica(), ids));
+    this.storage.markImported(area);
+    this.imported.add(area);
+    for (const id of ids) this.importedIdSet.add(id);
+    this.importVersion += 1;
+  }
+
+  private setRecords(area: ClinicalArea, treatments: TreatmentJson[]): void {
+    const byCalf = new Map<string, TratamientoRecord[]>();
+    for (const treatment of treatments) this.put(byCalf, treatmentToRecord(treatment));
+    this.areas.set(area, { byCalf, loadedAt: this.now(), error: null });
+    this.emit();
+  }
+
+  private put(byCalf: Map<string, TratamientoRecord[]>, record: TratamientoRecord): void {
+    const list = byCalf.get(record.terneroId) ?? [];
+    const index = list.findIndex((r) => r.id === record.id);
+    byCalf.set(
+      record.terneroId,
+      index >= 0 ? list.map((r, i) => (i === index ? record : r)) : [...list, record]
+    );
+  }
+
+  private cacheFor(area: ClinicalArea): AreaCache {
+    let cache = this.areas.get(area);
+    if (!cache) {
+      cache = { byCalf: new Map(), loadedAt: null, error: null };
+      this.areas.set(area, cache);
+    }
+    return cache;
+  }
+
+  /** Creates each record on the server, in order; rethrows the server's error at the first failure. */
+  async add(calfId: string, records: TratamientoRecord[], area: ClinicalArea): Promise<void> {
+    for (const record of stampArea(records, area)) {
+      const saved = await this.api.create(recordToCreateRequest({ ...record, terneroId: calfId }, area));
+      this.put(this.cacheFor(area).byCalf, treatmentToRecord(saved));
+      this.emit();
+    }
+  }
+
+  async update(updated: TratamientoRecord): Promise<void> {
+    const area = updated.area ?? DEFAULT_CLINICAL_AREA;
+    const cache = this.cacheFor(area);
+    const current = cache.byCalf.get(updated.terneroId)?.find((r) => r.id === updated.id);
+    if (!current) throw new Error("El tratamiento todavía no se sincronizó con el servidor. Probá de nuevo en unos segundos.");
+    const knownDrugIds = new Set((current.medicamentos ?? []).map((m) => m.id));
+    const saved = await this.api.update(updated.id, recordToUpdateRequest(updated, knownDrugIds));
+    this.put(cache.byCalf, treatmentToRecord(saved));
+    this.emit();
+  }
+
+  private emit(): void {
+    this.version += 1;
+    for (const listener of this.listeners) listener();
+  }
+}
+
+const treatmentStore = new TreatmentStore(httpTreatmentsApi, browserImportStorage);
+
+/**
+ * Loads an area's treatments, importing the browser's old ones first. Screens that only read the
+ * server (like today's doses) call it so the import never waits for a clinical screen to open.
+ */
+export function syncTreatments(area: ClinicalArea): Promise<void> {
+  return treatmentStore.ensureLoaded(area);
+}
+
 export function useClinicalLocalStore() {
   const [clinicaByTernero, setClinicaByTernero] = useState<Record<string, ClinicalAnimalData>>(() =>
     readStorage(STORAGE_KEYS.clinica, {}, isClinicaMap)
@@ -197,6 +425,26 @@ export function useClinicalLocalStore() {
     writeStorage(STORAGE_KEYS.clinica, clinicaByTernero);
   }, [clinicaByTernero]);
 
+  // Treatments come from the server; the cache is shared by every instance of this hook.
+  const treatmentsVersion = useSyncExternalStore(treatmentStore.subscribe, treatmentStore.getVersion, treatmentStore.getVersion);
+  const importVersion = useSyncExternalStore(
+    treatmentStore.subscribe,
+    treatmentStore.getImportVersion,
+    treatmentStore.getImportVersion
+  );
+
+  useEffect(() => {
+    for (const area of TREATMENT_AREAS) void treatmentStore.ensureLoaded(area);
+  }, []);
+
+  // Once the browser's treatments are on the server, drop them from this instance's copy so a later
+  // write of the clinical map cannot bring them back.
+  useEffect(() => {
+    const imported = treatmentStore.importedIds();
+    if (imported.size === 0) return;
+    setClinicaByTernero((prev) => withoutTreatmentIds(prev, imported));
+  }, [importVersion]);
+
   useEffect(() => {
     writeStorage(STORAGE_KEYS.protocolos, protocolos);
   }, [protocolos]);
@@ -207,12 +455,17 @@ export function useClinicalLocalStore() {
 
   // Treatments are filtered by the area that recorded them (default GUACHERA), so each
   // area's views show only its own records even when a calf moved between areas.
+  // Server treatments first, then any browser ones still waiting to be imported.
   const getClinica = useCallback(
     (terneroId: string, area: ClinicalArea = DEFAULT_CLINICAL_AREA): ClinicalAnimalData => {
       const data = clinicaByTernero[terneroId] ?? emptyClinica(terneroId);
-      return { ...data, tratamientos: filterByArea(data.tratamientos, area) };
+      return {
+        ...data,
+        tratamientos: [...treatmentStore.forCalf(area, terneroId), ...filterByArea(data.tratamientos, area)],
+      };
     },
-    [clinicaByTernero]
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the cache changes with treatmentsVersion
+    [clinicaByTernero, treatmentsVersion]
   );
 
   const mutateAnimalClinica = useCallback(
@@ -225,25 +478,20 @@ export function useClinicalLocalStore() {
     []
   );
 
+  // Both reject with the server's message so the form can show it.
   const addTratamientos = useCallback(
-    (terneroId: string, records: TratamientoRecord[], area: ClinicalArea = DEFAULT_CLINICAL_AREA) => {
+    async (terneroId: string, records: TratamientoRecord[], area: ClinicalArea = DEFAULT_CLINICAL_AREA): Promise<void> => {
       if (records.length === 0) return;
-      mutateAnimalClinica(terneroId, (c) => ({
-        ...c,
-        tratamientos: [...c.tratamientos, ...stampArea(records, area)],
-      }));
+      await treatmentStore.add(terneroId, records, area);
     },
-    [mutateAnimalClinica]
+    []
   );
 
   const updateTratamiento = useCallback(
-    (terneroId: string, updated: TratamientoRecord) => {
-      mutateAnimalClinica(terneroId, (c) => ({
-        ...c,
-        tratamientos: c.tratamientos.map((t) => (t.id === updated.id ? updated : t)),
-      }));
+    async (terneroId: string, updated: TratamientoRecord): Promise<void> => {
+      await treatmentStore.update({ ...updated, terneroId });
     },
-    [mutateAnimalClinica]
+    []
   );
 
   const addVacuna = useCallback(
@@ -336,6 +584,8 @@ export function useClinicalLocalStore() {
 
   return {
     protocolos,
+    /** Why the treatments could not be loaded from the server (null when they loaded). */
+    treatmentsError: treatmentStore.errorFor("GUACHERA") ?? treatmentStore.errorFor("RECRIA"),
     getClinica,
     addTratamientos,
     updateTratamiento,

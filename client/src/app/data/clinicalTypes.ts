@@ -148,7 +148,8 @@ export interface TratamientoFormData {
   frecuencia: string;
   fechaInicio: string;
   horaInicio: string;
-  fechaFin: string;
+  /** Whole days of the (single) drug, as typed; the server builds the dose schedule from it. */
+  duracionDias: string;
   motivo: string;
   resultado?: ResultadoTratamiento | "";
   observaciones: string;

@@ -3,6 +3,7 @@ import { Pill } from "lucide-react";
 import type { ProtocoloSanitario, TratamientoRecord, ViaMedicamento } from "../../../app/data/clinicalTypes";
 import { buildProtocolTreatments, buildTreatment, validateTreatment, type TreatmentDraft, type TreatmentErrors } from "../domain/health.ts";
 import { todayIso } from "../domain/rules.ts";
+import { frequencyOptions } from "../../../utils/treatmentFrequency";
 
 const VIAS: ViaMedicamento[] = ["IM", "IV", "SC", "Oral", "Tópico"];
 
@@ -12,13 +13,14 @@ const LABEL = "font-mono text-xs uppercase tracking-widest text-muted-foreground
 const BUTTON =
   "inline-flex min-h-11 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
-const EMPTY: TreatmentDraft = { medicamento: "", dosis: "", via: "IM", frecuencia: "", motivo: "", observaciones: "" };
+const EMPTY: TreatmentDraft = { medicamento: "", dosis: "", via: "IM", frecuencia: "c/24h", duracionDias: "", motivo: "", observaciones: "" };
 
 interface TreatmentFormProps {
   calfId: string;
   responsable: string;
   protocolos: ProtocoloSanitario[];
-  onRecord: (records: TratamientoRecord[], message: string) => void;
+  /** Resolves when the server saved the records; rejects with the server's message otherwise. */
+  onRecord: (records: TratamientoRecord[], message: string) => void | Promise<void>;
 }
 
 function newRecordId(): string {
@@ -31,6 +33,8 @@ export default function TreatmentForm({ calfId, responsable, protocolos, onRecor
   const [draft, setDraft] = useState<TreatmentDraft>(EMPTY);
   const [errors, setErrors] = useState<TreatmentErrors>({});
   const [protocoloId, setProtocoloId] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const ctx = () => ({ calfId, responsable, today: todayIso(), newId: newRecordId });
   const protocolo = protocolos.find((p) => p.id === protocoloId);
 
@@ -38,26 +42,40 @@ export default function TreatmentForm({ calfId, responsable, protocolos, onRecor
     setDraft((d) => ({ ...d, [key]: value }));
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function save(records: TratamientoRecord[], message: string): Promise<boolean> {
+    setSaving(true);
+    setSaveError(null);
+    try {
+      await onRecord(records, message);
+      return true;
+    } catch (error) {
+      setSaveError(error instanceof Error && error.message ? error.message : "No se pudo guardar el tratamiento.");
+      return false;
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const found = validateTreatment(draft);
     setErrors(found);
-    const first = (["medicamento", "dosis", "frecuencia", "motivo"] as const).find((k) => found[k]);
+    const first = (["medicamento", "dosis", "frecuencia", "duracionDias", "motivo"] as const).find((k) => found[k]);
     if (first) {
       document.getElementById(`${uid}-${first}`)?.focus();
       return;
     }
-    onRecord([buildTreatment(draft, ctx())], "Tratamiento registrado.");
-    setDraft(EMPTY);
+    if (await save([buildTreatment(draft, ctx())], "Tratamiento registrado.")) setDraft(EMPTY);
   }
 
-  function applyProtocol() {
+  async function applyProtocol() {
     if (!protocolo) return;
-    onRecord(buildProtocolTreatments(protocolo, ctx()), `Protocolo “${protocolo.patologia}” aplicado.`);
-    setProtocoloId("");
+    if (await save(buildProtocolTreatments(protocolo, ctx()), `Protocolo “${protocolo.patologia}” aplicado.`)) {
+      setProtocoloId("");
+    }
   }
 
-  const text = (key: "medicamento" | "dosis" | "frecuencia" | "motivo", label: string, placeholder: string) => (
+  const text = (key: "medicamento" | "dosis" | "motivo", label: string, placeholder: string) => (
     <div>
       <label htmlFor={`${uid}-${key}`} className={LABEL}>
         {label}
@@ -106,7 +124,7 @@ export default function TreatmentForm({ calfId, responsable, protocolos, onRecor
               ))}
             </select>
           </div>
-          <button type="button" onClick={applyProtocol} disabled={!protocolo} className={`${BUTTON} disabled:opacity-50`}>
+          <button type="button" onClick={applyProtocol} disabled={!protocolo || saving} className={`${BUTTON} disabled:opacity-50`}>
             <Pill size={15} aria-hidden="true" />
             Aplicar protocolo
           </button>
@@ -135,7 +153,55 @@ export default function TreatmentForm({ calfId, responsable, protocolos, onRecor
               ))}
             </select>
           </div>
-          {text("frecuencia", "Frecuencia", "Ej. c/24h…")}
+          <div>
+            <label htmlFor={`${uid}-frecuencia`} className={LABEL}>
+              Frecuencia
+            </label>
+            <select
+              id={`${uid}-frecuencia`}
+              name="frecuencia"
+              value={draft.frecuencia}
+              onChange={(e) => set("frecuencia", e.target.value)}
+              aria-invalid={errors.frecuencia ? true : undefined}
+              aria-describedby={errors.frecuencia ? `${uid}-frecuencia-error` : undefined}
+              className={`${FIELD} ${errors.frecuencia ? "border-red-400" : "border-border"}`}
+            >
+              {frequencyOptions(draft.frecuencia).map((f) => (
+                <option key={f} value={f}>
+                  {f}
+                </option>
+              ))}
+            </select>
+            {errors.frecuencia ? (
+              <p id={`${uid}-frecuencia-error`} className="mt-1 text-sm text-red-700">
+                {errors.frecuencia}
+              </p>
+            ) : null}
+          </div>
+          <div>
+            <label htmlFor={`${uid}-duracionDias`} className={LABEL}>
+              Duración (días)
+            </label>
+            <input
+              id={`${uid}-duracionDias`}
+              name="duracionDias"
+              type="number"
+              inputMode="numeric"
+              min={1}
+              step={1}
+              value={draft.duracionDias}
+              placeholder="Ej. 3"
+              onChange={(e) => set("duracionDias", e.target.value)}
+              aria-invalid={errors.duracionDias ? true : undefined}
+              aria-describedby={errors.duracionDias ? `${uid}-duracionDias-error` : undefined}
+              className={`${FIELD} ${errors.duracionDias ? "border-red-400" : "border-border"}`}
+            />
+            {errors.duracionDias ? (
+              <p id={`${uid}-duracionDias-error`} className="mt-1 text-sm text-red-700">
+                {errors.duracionDias}
+              </p>
+            ) : null}
+          </div>
         </div>
         {text("motivo", "Motivo", "Ej. Neumonía…")}
         <div>
@@ -151,8 +217,13 @@ export default function TreatmentForm({ calfId, responsable, protocolos, onRecor
             className={`${FIELD} border-border`}
           />
         </div>
-        <button type="submit" className={BUTTON}>
-          Registrar tratamiento
+        {saveError ? (
+          <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+            {saveError}
+          </p>
+        ) : null}
+        <button type="submit" disabled={saving} className={`${BUTTON} disabled:opacity-50`}>
+          {saving ? "Guardando…" : "Registrar tratamiento"}
         </button>
       </form>
     </div>
