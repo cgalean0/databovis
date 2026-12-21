@@ -327,6 +327,33 @@ class TreatmentsIntegrationTest {
 	}
 
 	@Test
+	void s8_put_onlyNotes_keepsEveryDose_evenWhenGivenOutOfOrder() throws Exception {
+		// Finding 024-01: three doses, only the second one given, then only the notes change.
+		String calf = calfInGuachera();
+		String treatment = id(create(calf, "GUACHERA", drug("Amoxicilina", "c/8h", 1), NOW.toString(), VET)
+				.andExpect(status().isCreated()));
+		String list = mvc.perform(get(BASE).param("area", "GUACHERA")).andReturn().getResponse().getContentAsString();
+		java.util.List<String> second = JsonPath.read(list, "$[?(@.id=='" + treatment + "')].drugs[0].doses[1].id");
+		given(second.get(0), VET).andExpect(status().isOk());
+		String drugId = drugId(treatment, 0);
+
+		mvc.perform(put(BASE + "/{id}", treatment).contentType(APPLICATION_JSON).content("{\"pathology\":\"Neumonía\","
+				+ "\"reason\":\"Diarrea\",\"notes\":\"Come mejor\",\"drugs\":[{\"id\":\"" + drugId + "\","
+				+ drugFields("Amoxicilina", "c/8h", 1) + "}],\"performedBy\":\"" + VET + "\"}"))
+				.andExpect(status().isOk()).andExpect(jsonPath("$.notes").value("Come mejor"))
+				.andExpect(jsonPath("$.drugs[0].doses", hasSize(3)))
+				.andExpect(jsonPath("$.drugs[0].doses[0].number").value(1))
+				.andExpect(jsonPath("$.drugs[0].doses[0].dueAt").value("2026-12-14T09:40:00"))
+				.andExpect(jsonPath("$.drugs[0].doses[0].givenAt").doesNotExist())
+				.andExpect(jsonPath("$.drugs[0].doses[1].number").value(2))
+				.andExpect(jsonPath("$.drugs[0].doses[1].dueAt").value("2026-12-14T17:40:00"))
+				.andExpect(jsonPath("$.drugs[0].doses[1].givenAt").exists())
+				.andExpect(jsonPath("$.drugs[0].doses[2].number").value(3))
+				.andExpect(jsonPath("$.drugs[0].doses[2].dueAt").value("2026-12-15T01:40:00"))
+				.andExpect(jsonPath("$.drugs[0].doses[2].givenAt").doesNotExist());
+	}
+
+	@Test
 	void s8_put_dropsMissingDrugs_onlyWhenNoDoseWasGiven_andAddsNewOnes() throws Exception {
 		String calf = calfInGuachera();
 		String treatment = id(createWith(calf, drugs(drug("A", "c/24h", 3), drug("B", "c/24h", 3)), VET)

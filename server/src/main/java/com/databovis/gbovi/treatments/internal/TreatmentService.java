@@ -106,9 +106,15 @@ class TreatmentService {
 				treatment.addDrug(drug);
 			} else {
 				TreatmentDrug drug = existing.get(d.id());
+				// Only a new frequency or duration changes the schedule; editing anything else
+				// (notes, dose text, route) leaves every dose as it is (finding 024-01).
+				boolean scheduleChanged = !drug.getFrequency().equals(d.frequency().trim())
+						|| drug.getDurationDays() != d.durationDays();
 				drug.edit(i, d.drug().trim(), clean(d.dose()), clean(d.route()), d.frequency().trim(),
 						d.durationDays());
-				rebuildPending(drug, treatment.getStartedAt());
+				if (scheduleChanged) {
+					rebuildPending(drug, treatment.getStartedAt());
+				}
 			}
 		}
 		int position = request.drugs().size();
