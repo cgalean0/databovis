@@ -7,10 +7,12 @@ import {
   changeMilkPrice,
   CostSettingsError,
   emptyCostSettings,
+  genericDietId,
   priceAt,
   resolvePrice,
   scaleAmount,
   setCpi,
+  setDietBasis,
   setDrugAliases,
   toTodayPesos,
   type CommandContext,
@@ -156,6 +158,32 @@ describe("medicamentos y dietas", () => {
       ctx(),
     );
     assert.deepEqual(state.diets, [{ dietId: "d-1", name: "Recría 1", prices: [{ validFrom: "2026-12-21", value: 350 }] }]);
+  });
+});
+
+describe("base de los kg de las dietas (D-13, AC-14)", () => {
+  it("por defecto es tal cual y cada base tiene su genérico", () => {
+    assert.equal(emptyCostSettings().dietBasis, "TAL_CUAL");
+    assert.equal(genericDietId("TAL_CUAL"), "GENERICA_TAL_CUAL");
+    assert.equal(genericDietId("MS"), "GENERICA");
+  });
+
+  it("cambiar la base exige motivo y queda en el historial, sin tocar los precios", () => {
+    assert.throws(
+      () => setDietBasis(emptyCostSettings(), { basis: "MS", reason: "" }, ADMIN, ctx()),
+      (e: unknown) => e instanceof CostSettingsError && e.field === "reason",
+    );
+    const { state, value } = setDietBasis(emptyCostSettings(), { basis: "MS", reason: "El vet carga kg de MS" }, ADMIN, ctx());
+    assert.equal(state.dietBasis, "MS");
+    assert.deepEqual([value.target, value.from, value.to, value.validFrom], [{ kind: "dietBasis" }, "TAL_CUAL", "MS", "2026-12-21"]);
+    assert.deepEqual(state.diets, []);
+  });
+
+  it("rechaza elegir la base que ya está, una base desconocida o un rol que no es admin", () => {
+    const reason = "Motivo del cambio";
+    assert.throws(() => setDietBasis(emptyCostSettings(), { basis: "TAL_CUAL", reason }, ADMIN, ctx()), CostSettingsError);
+    assert.throws(() => setDietBasis(emptyCostSettings(), { basis: "SECO" as never, reason }, ADMIN, ctx()), CostSettingsError);
+    assert.throws(() => setDietBasis(emptyCostSettings(), { basis: "MS", reason }, VET, ctx()), CostSettingsError);
   });
 });
 

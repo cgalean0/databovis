@@ -5,12 +5,14 @@ import type {
   CostChange,
   CostSettings,
   CpiEntry,
+  DietBasis,
   DrugPresentation,
   IsoDate,
   IsoMonth,
   PriceEntry,
   PriceSource,
 } from "./types.ts";
+import { DEFAULT_DIET_BASIS, GENERIC_DIET_AS_FED_ID, GENERIC_DIET_ID } from "./types.ts";
 
 // Pure commands of the cost settings (spec 025): (state, input, actor, ctx) ->
 // { state, value }. They never mutate the given state, so the repository
@@ -40,7 +42,7 @@ export interface CommandResult<T> {
 }
 
 export function emptyCostSettings(): CostSettings {
-  return { version: 1, milk: [], drugs: [], diets: [], cpi: [], changes: [] };
+  return { version: 2, milk: [], drugs: [], dietBasis: DEFAULT_DIET_BASIS, diets: [], cpi: [], changes: [] };
 }
 
 // ---------------------------------------------------------------- validation
@@ -279,6 +281,30 @@ export function changeDietPrice(
     ? state.diets.map((d) => (d.dietId === input.dietId ? diet : d))
     : [...state.diets, diet];
   return record({ ...state, diets }, { kind: "dietPrice", dietId: input.dietId }, previous, input.value, base, actor, ctx);
+}
+
+/** D-13: the generic diet price that matches the basis of the diets. */
+export function genericDietId(basis: DietBasis): string {
+  return basis === "MS" ? GENERIC_DIET_ID : GENERIC_DIET_AS_FED_ID;
+}
+
+/**
+ * D-13: chooses whether the kg of the diets are as fed or dry matter. It has
+ * no validity date (it says how the kg are loaded, not a price over time), so
+ * the history entry is dated today.
+ */
+export function setDietBasis(
+  state: CostSettings,
+  input: { basis: DietBasis; reason: string },
+  actor: Actor,
+  ctx: CommandContext,
+): CommandResult<CostChange> {
+  requireAdmin(actor);
+  const reason = requireReason(input.reason);
+  if (input.basis !== "TAL_CUAL" && input.basis !== "MS") throw new CostSettingsError("La base no es válida.", "basis");
+  if (input.basis === state.dietBasis) throw new CostSettingsError("Esa ya es la base elegida.", "basis");
+  const base = { validFrom: ctx.today, reason };
+  return record({ ...state, dietBasis: input.basis }, { kind: "dietBasis" }, state.dietBasis, input.basis, base, actor, ctx);
 }
 
 /** R-08: loads or corrects the CPI of one month. */

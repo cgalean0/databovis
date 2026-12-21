@@ -1,4 +1,4 @@
-import type { Actor, CostChange, CostSettings, DrugPresentation, IsoDate, IsoMonth, PriceSource } from "../domain/types.ts";
+import type { Actor, CostChange, CostSettings, DietBasis, DrugPresentation, IsoDate, IsoMonth, PriceSource } from "../domain/types.ts";
 
 interface ChangeInput {
   validFrom: IsoDate;
@@ -28,4 +28,5 @@ export interface CostSettingsRepository {
     actor: Actor,
   ): Promise<CostChange>;
   setCpi(input: { month: IsoMonth; value: number; reason: string }, actor: Actor): Promise<CostChange>;
+  setDietBasis(input: { basis: DietBasis; reason: string }, actor: Actor): Promise<CostChange>;
 }
