@@ -5,6 +5,7 @@ import { describeError, listArrivals, receiveArrivals } from "../adapters/recria
 import { calfName, receivePlan, type ArrivalGroup, type CalfDecision } from "../domain/receive.ts";
 import type { Pen } from "../domain/types.ts";
 import { ALERT, FIELD, LABEL, PRIMARY } from "./formStyles";
+import { Pagination, usePagination } from "../../../components/ui/Pagination";
 import PenSelect from "./PenSelect";
 
 interface ArrivalGroupsProps {
@@ -100,6 +101,8 @@ function GroupCard({
   const [saving, setSaving] = useState(false);
   const plan = receivePlan(group, decisions, penId);
   const title = group.groupId
+  // Long groups are paged; decisions are kept by calf id, so every page counts in the plan.
+  const pg = usePagination(group.calves);
     ? `Grupo de ${group.calves.length} ${group.calves.length === 1 ? "animal" : "animales"}`
     : "Enviados de a uno";
   const sent = [group.sentBy ? `Enviado por ${group.sentBy}` : null, fmtDate(group.sentAt)].filter(Boolean).join(" · ");
@@ -154,7 +157,7 @@ function GroupCard({
         {sent ? <p className="text-sm text-muted-foreground">{sent}</p> : null}
       </header>
       <ul className="divide-y divide-border rounded-lg border border-border">
-        {group.calves.map((calf) => {
+        {pg.items.map((calf) => {
           const decision = decisions[calf.id] ?? { accept: true, reason: "" };
           return (
             <li key={calf.id} className="space-y-2 p-3">
@@ -272,6 +275,7 @@ function GroupCard({
         })}
       </ul>
       {plan.accepted.length > 0 ? (
+      <Pagination page={pg} onPageChange={pg.setPage} label="animales del grupo" />
         <PenSelect id={`${uid}-pen`} label="Corral de destino" pens={pens} value={penId} onChange={setPenId} />
       ) : null}
       {error ? (
