@@ -13,7 +13,7 @@
 
 - [ ] T05. Escribir las pruebas antes del código (deben fallar): timeline, consumo diario, costo por animal, promedio de vaquillona, simulador.
 - [x] T06. Implementar `timeline.ts` y el consumo diario. El consumo quedó en `milk.ts` (leche por semana) y `feeding.ts` (dieta de cada momento en Recría, AC-04). Evidencia: 11 pruebas en `costoAnimal/domain` (`timeline`, `milk`, `feeding`).
-- [ ] T07. Implementar `animalCost.ts` usando `priceAt` y `toTodayPesos` de 025.
+- [x] T07. Implementar `animalCost.ts` usando `resolvePrice`, `valueDoses` y `toTodayPesos` de 025. Evidencia: 5 pruebas (AC-02, AC-05, AC-07, fechas inconsistentes) y la ternera de la guía de costos (§6), que da $223.481,01 nominal y $223.602,87 ajustado.
 - [ ] T08. Implementar `heiferAverage.ts` y `simulator.ts`.
   - Hecho cuando: AC-02 a AC-07 pasan en pruebas.
 
