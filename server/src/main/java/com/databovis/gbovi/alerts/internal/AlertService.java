@@ -104,10 +104,11 @@ class AlertService {
 		CalfAlert alert = find(id);
 		access.requireVetOf(alert.getArea(), by);
 		requireNotClosed(alert);
-		if (alert.getStatus() == AlertStatus.ABIERTA) {
-			alert.markSeen(by, LocalDateTime.now(clock));
+		// Conditional update: a close committed after the read above wins (finding 022-01).
+		if (alerts.markSeenIfOpen(id, by, LocalDateTime.now(clock)) == 0) {
+			requireNotClosed(find(id));
 		}
-		return toResponse(alert);
+		return toResponse(find(id));
 	}
 
 	@Transactional
@@ -119,8 +120,11 @@ class AlertService {
 		if (closingNote == null) {
 			throw new InvalidAlertException("Escribí cómo se resolvió la alerta.");
 		}
-		alert.close(request.performedBy(), LocalDateTime.now(clock), closingNote);
-		return toResponse(alert);
+		// Conditional update: of two concurrent closes only the first is kept (finding 022-01).
+		if (alerts.closeIfNotClosed(id, request.performedBy(), LocalDateTime.now(clock), closingNote) == 0) {
+			throw new AlertConflictException("La alerta ya está cerrada.");
+		}
+		return toResponse(find(id));
 	}
 
 	private CalfAlert find(UUID id) {
