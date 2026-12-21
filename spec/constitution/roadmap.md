@@ -1,92 +1,96 @@
-# Roadmap — demo 16/12/2026
+# Roadmap
 
-**Decisión:** el orden lo define el demo del miércoles 16/12. La feature 001 está `en implementación` y es la siguiente; 002 y 004 arrancan en paralelo cuando cierre. Todo lo que no esté en el recorrido de alta/baja de Pre-parto y entrada/salida de Guachera queda para después, aunque esté en la propuesta v1.0. Este roadmap reemplaza al anterior.
+**Decisión:** el demo del 16/12/2026 ya pasó. Lo que sigue es la **propuesta final** que se presenta al cliente. Entran las features de Administración (025, 026) y Farmacia (027, 028), con prioridad en Administración. Las correcciones de las features ya integradas (`spec/fixes-pendientes/`) no se tocan hasta que se decida empezar con ellas.
 
-**Qué cambió:** la feature `001` es el modelo del ternero y sus transiciones (login queda fuera de alcance; el mock alcanza). 006 migra el front al backend H2 sin persistencia (sin SEED). 007/008 son la propuesta de control/registro para administración (solo visual, para presentar).
+**Qué cambió (21/12/2026):**
 
-## Recorrido del demo
+- Se actualizaron los estados de 001–024: todas las features con código ya están integradas en `dev`.
+- Se agregaron 023 y 024, que no tenían fila. Su especificación está en `odd/tasks/`, no en `spec/features/`.
+- Se agregaron 025–028.
+- La numeración del backlog anterior (010–016) queda solo como referencia de temas; varios ya se resolvieron dentro de otras features.
+
+## Recorrido del demo del 16/12 (cerrado)
 
 | # | Quién | Acción | Resultado visible |
 |---|---|---|---|
 | 1 | Pre-parto | Da de alta un ternero con SENASA, nacimiento y evaluación inicial | Queda `EN_PREPARTO` y aparece en su lista |
 | 2 | Pre-parto | Registra la muerte de un ternero de Pre-parto con fecha, hora y causa | Queda `MUERTO` y sale de la lista activa |
 | 3 | Veterinario | Ve los terneros que el partero marcó listos, valida el SENASA y da el alta | Queda `EN_GUACHERA` con fecha de ingreso |
-| 4 | Veterinario | Egresar un ternero que cumplió 8 semanas | Queda `EGRESADO_TRANSICION` |
-| 5 | Cualquiera | Intenta una transición inválida (egresar sin 8 semanas, dar de baja dos veces) | El backend responde `409` con un mensaje claro |
+| 4 | Veterinario | Egresa un ternero que cumplió 8 semanas | Queda `EGRESADO_TRANSICION` |
+| 5 | Cualquiera | Intenta una transición inválida | El backend responde `409` con un mensaje claro |
 
-El recorrido se prueba completo junto (sin feature de “ensayo” separada).
+## Propuesta final (en curso)
 
-El punto 5 es el que demuestra que hay lógica de negocio y no un CRUD.
+Se agrega al recorrido:
+
+| # | Quién | Acción | Resultado visible |
+|---|---|---|---|
+| 6 | Administrador | Abre la configuración de costos, ve los valores de referencia precargados y cambia uno con su motivo | El cambio queda en el historial y los costos se recalculan |
+| 7 | Administrador | Ve el costo de cada animal y el de una vaquillona hasta la primera inseminación, nominal y ajustado por inflación | Costo real por animal y estimación teórica |
+| 8 | Veterinario → Farmacia | Un veterinario pide medicamentos y el encargado los prepara desde la app de farmacia | El pedido viaja por la API y se ve en las dos apps |
 
 ## Features
 
-| ID | Feature | RF | Depende de | Estado | Entrega |
+"Integrada" = mergeada en `dev` (no en `master`). Una feature integrada no está `hecha` mientras tenga tareas abiertas o fichas en `spec/fixes-pendientes/`.
+
+| ID | Feature | Depende de | Estado | Integración | Pendiente |
 |---|---|---|---|---|---|
-| 001 | Modelo de ternero y transiciones | RF-01, RF-03, RF-04, RF-05, RF-11 | — | `en revisión` | Backend completo de las cuatro transiciones, reglas, estados y datos de demo en memoria. |
-| 002 | Pre-parto: alta | RF-01 | 001 | `propuesta` | Formulario actual conectado a `POST /api/v1/calves`, con SENASA, tipo de parto y calostro reconciliados. |
-| 003 | Pre-parto: baja | RF-03 | 002 | `en revisión` | Registro de muerte y listas actualizadas. |
-| 004 | Traslado y alta en Guachera | RF-04, RF-05 | 002 | `hecha` | Lista de los terneros marcados por el partero y alta del veterinario con validación de SENASA. |
-| 005 | Egreso de Guachera | RF-11 | 004 | `hecha` | Alerta de 8 semanas y egreso a transición. |
-| 006 | Migración frontend → backend (H2, sin persistencia) | RF-01..RF-11 (flujo) | 005 | `propuesta` | Front sin SEED/datos precargados: toda lectura/escritura pasa por la API; backend H2 en memoria (sin Flyway/Postgres). |
+| 001 | Modelo de ternero y transiciones | — | `en revisión` | `dev` (PR #5, #6) | 7 tareas abiertas en `tasks.md` |
+| 002 | Pre-parto: alta | 001 | `en revisión` | `dev` (PR #7) | Spec sin plan ni tasks |
+| 003 | Pre-parto: baja | 002 | `en revisión` | `dev` (PR #10) | — |
+| 004 | Traslado y alta en Guachera | 002 | `hecha` | `dev` | 5 tareas abiertas en `tasks.md` |
+| 005 | Egreso de Guachera | 004 | `hecha` | `dev` (PR #12) | 3 tareas abiertas en `tasks.md` |
+| 006 | Migración frontend → backend | 005 | `propuesta` | — | En la práctica la absorbieron 001–005 y 020 (el cliente usa `client/src/api`). Decidir si se cierra. |
+| 007 | Admin: salud y eficiencia de cría | 006 | `en implementación` | `dev` (PR #15) | 2 tareas abiertas |
+| 008 | Admin: costo de producción por ternero | 007 | `en implementación` | `dev` (PR #18) | T06, T08 y T10. La amplían 025 y 026. |
+| 009 | Vet: animales y protocolos | 003, 004, 005 | `en implementación` | `dev` | 1 tarea abierta |
+| 017 | UI: mejora visual mobile | 004–009 | `en revisión` | `dev` (PR #19) | 14 tareas abiertas; [fichas](../fixes-pendientes/017-ui-mobile-polish.md) |
+| 019 | Farmacia central (solo cliente, `localStorage`) | 017 | `en revisión` | `dev` (PR #20) | [fichas](../fixes-pendientes/019-farmacia-central.md) |
+| 020 | Módulos por área + Recría | 019 | `en revisión` | `dev` (PR #21) | [fichas](../fixes-pendientes/020-modulos-por-area.md) |
+| 021 | Recría: corrales, dietas y comederos | 020 | `en revisión` | `dev` (PR #22) | [fichas](../fixes-pendientes/021-recria-corrales-dietas.md) |
+| 022 | Alertas de ternero enfermo desde peones | 021 | `en revisión` | `dev` (PR #23) | [fichas](../fixes-pendientes/022-alertas-peones.md) |
+| 023 | Mejoras de UI, paso 1 (spec en `odd/tasks/mejoras-ui-paso1.md`) | 022 | `en revisión` | `dev` (PR #24) | [fichas](../fixes-pendientes/023-mejoras-ui-paso1.md) |
+| 024 | Guachera: corrales, grupos, tratamientos y leche (spec en `odd/tasks/guachera-corrales.md`) | 023 | `en revisión` | `dev` (PR #25) | [fichas](../fixes-pendientes/024-guachera-corrales.md) |
+| **025** | [Admin: configuración de costos](../features/025-admin-configuracion-costos/spec.md) | 008, 021, 024 | `en implementación` | — | Spec aprobada 21/12; incremento 1 (dominio, seed, puerto y adaptador) hecho; falta la pantalla |
+| **026** | [Admin: costo por animal y de vaquillona hasta la 1.ª inseminación](../features/026-admin-costo-vaquillona/spec.md) | 025, 020, 021 | `propuesta` | — | Preguntas abiertas en el spec; peso de salida de Recría (cliente) |
+| **027** | Farmacia en el servidor (API) | 019, 020 | `propuesta` | — | Se especifica después de 025 y 026 |
+| **028** | Farmacia como app aparte | 027 | `propuesta` | — | Se especifica después de 027 |
 
-**Reparto:** 001 concentra todo el backend porque las cuatro transiciones son una sola máquina de estados; separarlas genera conflictos sin beneficio. 002–005 son frontend e integración. Con el contrato de 001 aprobado, un desarrollador puede tomar 002+003 (Pre-parto) y el otro 004+005 (Guachera). 006 la hace quien cierre 005, para dejar el front sin datos mock.
+`007-identidad-y-roles` (login real) comparte número con la 007 de Administración por un renumerado anterior. Sigue en `backlog` y queda fuera de la propuesta: alcanza el selector de usuarios mock.
 
-## Fuera del demo
+## Orden
 
-| Tema | Por qué | Dónde queda |
-|---|---|---|
-| Persistencia, Flyway, PostgreSQL | El demo corre con datos en memoria | 010 |
-| Login y autorización reales | El mock del frontend alcanza para mostrar roles | Post-demo (fuera de alcance) |
-| Inventario y descuento de stock | No forma parte del recorrido | 015 |
-| Tratamientos con stock, agenda y protocolos | Requieren persistencia y más alcance | 011, 012 |
-| Ración láctea automática | Fuera del recorrido | 013 |
-| Parámetros diarios y movimientos internos | Fuera del recorrido | 014 |
-| KPIs y reportes | Fuera del recorrido | 016 |
-| Vista y contador de terneros muertos | La baja los saca de las listas activas pero ninguna pantalla los muestra | 016 |
-| Offline e idempotencia | El demo es una sesión guiada, no campo real | Post-demo |
+1. **025 → 026** (Administración, prioridad). 026 usa los precios de 025.
+2. **027 → 028** (Farmacia), en paralelo con 025/026 si lo toma el otro desarrollador. 028 depende de 027: dos apps en direcciones distintas no comparten `localStorage`, así que sin servidor la app aparte no vería los pedidos.
+3. Correcciones de `spec/fixes-pendientes/`, cuando se decida. No se mezclan con 025–028.
 
-## Backlog post-demo
+Con 025 y 026 hechas, la 008 se cierra: su cálculo (`client/src/utils/productionCosts.ts`) se reutiliza y sus referencias pasan a ser los valores iniciales de 025.
 
-| ID | Feature | Depende de | Estado |
-|---|---|---|---|
-| 007 | Admin: salud y eficiencia de cría | 006; 010 para datos reales | `en implementación` |
-| 008 | Admin: costo de producción por ternero | 007; fuente/valores de referencia (investigación) | `en implementación` |
-| 009 | Vet: Animales y protocolos terapéuticos | 003, 004, 005 | `en implementación` |
-| 010 | Persistencia del dominio | 001 | `propuesta` |
-| 011 | Historial clínico | 010 | `propuesta` |
-| 012 | Tratamientos, protocolos y agenda | 011 | `propuesta` |
-| 013 | Ración láctea | 010 | `propuesta` |
-| 014 | Parámetros diarios y movimientos | 010 | `propuesta` |
-| 015 | Integración de inventario | 012, 014 | `propuesta` |
-| 016 | Reportes y KPIs | 013, 015 | `propuesta` |
-| 017 | UI: mejora visual mobile (críticos + accesibilidad) | 004, 005, 007, 008, 009 | `planeada` |
+## Temas del backlog anterior
 
-## Estado actual del código
+| Tema | Dónde quedó |
+|---|---|
+| Persistencia del dominio (ex 010) | Incremental: PostgreSQL + Flyway V1–V13 en 001, 020, 021, 022 y 024 |
+| Historial clínico, tratamientos y agenda (ex 011, 012) | Parcial en 009 y 024 (tratamientos con calendario de dosis en el servidor) |
+| Ración láctea (ex 013) | Parcial en 024 (pedido de leche por toma, atrasos por ternero) |
+| Parámetros diarios (ex 014) | Parcial en 024 (temperatura y Brix de la leche) |
+| Integración de inventario (ex 015) | 027. El descuento automático desde tratamientos sigue fuera de alcance |
+| Reportes y KPIs (ex 016) | Parcial en 007; costos en 025 y 026 |
+| Login real | `007-identidad-y-roles`, `backlog` |
+| Offline e idempotencia | 027 la aplica a los movimientos de stock de farmacia; el resto sigue pendiente |
 
-- El repo Git real es `databovis/`.
-- El frontend es un prototipo con estado en memoria (`SEED`, hooks locales): no hay cliente HTTP (se migra en 006).
-- El backend sólo tiene `inventory` (`/api/products`) y `shared`.
-- No existen `animals`, `users` ni `sanity`.
-- El perfil `dev` permite todo y desactiva CSRF: el demo no necesita cambios de seguridad.
-- `./mvnw test` depende hoy de PostgreSQL para levantar el contexto; 001 lo desacopla con un perfil de test en H2.
+## Reglas
 
-## Reglas del demo
-
-- **Sin migraciones ni diseño de esquema.** El perfil `demo` usa H2 en memoria con `ddl-auto=create-drop`. Flyway sigue siendo dueño del esquema en `dev` y producción.
-- **Sin tocar `inventory`.** Si hace falta, se usa su contrato público.
-- **El backend manda.** El frontend no inventa transiciones ni estados: los pide a la API.
-- **Sin dependencias nuevas** salvo H2 (runtime) y lo que se justifique en el `plan.md` de la feature.
-- **Cada transición tiene tests.** El demo se ensaya con `./mvnw test` verde y el recorrido manual completo.
-- **Responsive.** El alta y las acciones de baja/egreso se prueban en viewport móvil.
-
-## Plan B
-
-Si 001 se atrasa, el demo mínimo es: alta (002) + alta en Guachera (004) + rechazo de una transición inválida. La baja (003) y el egreso (005) se muestran con datos de demo ya cargados o se pasan a la semana siguiente. No se recorta la lógica de estados: es lo que se quiere mostrar.
+- Las ramas salen de `dev` y los PR apuntan a `dev` (ver `WORKFLOW.md`).
+- Flyway es dueño del esquema en `dev` y producción. El perfil `demo` sigue con H2 `create-drop`.
+- Sin dependencias nuevas salvo las justificadas en el `plan.md` de la feature.
+- Toda mutación clínica o de stock es auditable.
+- Responsive: cada pantalla nueva se prueba a 360 px, tablet y escritorio.
 
 ## Cómo se actualiza
 
 - Al empezar: estado `en implementación` y carpeta creada desde `_template`.
 - Al abrir PR: `en revisión`.
-- Al mergear: `hecha`.
+- Al mergear sin pendientes: `hecha`.
 - Si se bloquea: `bloqueada` y motivo en el `spec.md`.
 - No se crean carpetas vacías: la lista de lo que viene es este archivo.
