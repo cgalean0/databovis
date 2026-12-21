@@ -16,7 +16,7 @@
 - [ ] T05. Precio de presentación de cada medicamento relevado, con fuente y fecha, en "Fuentes del precargado" del plan.
   - Parcial (21/12): 10 de 14 con precio publicado; Meloxicam, Niketamida, ATB y sales de rehidratación sin precio (usan el promedio).
 - [ ] T06. Precio genérico por kg de dieta de Recría, con fuente y fecha.
-  - Parcial (21/12): referencia de may. 2024 actualizada por IPC a $357,87/kg MS, marcada como estimada. Falta confirmar si las dietas de 021 son kg de MS o tal cual.
+  - Parcial (21/12): referencia de may. 2024 actualizada por IPC a $357,87/kg MS, marcada como estimada. La duda MS o tal cual se resuelve con D-13 (T22): genérico en las dos bases, tal cual por defecto. Sigue faltando el costo real del cliente.
 - [ ] T07. Serie del IPC del INDEC desde el mes del primer nacimiento registrado.
   - Parcial (21/12): serie oficial bajada de Datos Argentina hasta oct. 2026 (comando en el plan). Falta noviembre, que todavía no está en la API.
 - [x] T08. Peso de referencia (D-11): 38,4 kg al nacer a 107 kg a los 80 días, lineal. Fuente en el plan.
@@ -47,7 +47,11 @@
 ## 6. Verificación
 
 - [x] T19. Pruebas de Node en verde (cliente 312/313; la que falla es MOV-01, previa) y `vite build` correcto; TypeScript sin errores en los archivos de costos.
-- [ ] T20. Recorrido manual a 360 px, tablet y escritorio (AC-01 a AC-11), con capturas en el PR. Hecho en escritorio y 360 px sin servidor; faltan tablet, Dietas con dietas reales del servidor y las capturas.
+- [ ] T20. Recorrido manual a 360 px, tablet y escritorio (AC-01 a AC-11), con capturas en el PR. Escritorio y 360 px hechos sin servidor. 21/12: en celular las pestañas se encimaban y las tablas se cortaban; ahora debajo de `lg` cada fila es una tarjeta (el IPC sigue como tabla compacta) y la pantalla tiene título propio en celular. Recorrido sin desborde a 375, 768, 1024 y 1280 px. Faltan Dietas con dietas reales del servidor y las capturas.
+
+## 6b. Base de las dietas (D-13)
+
+- [x] T22. Genérico tal cual ($178,94/kg) además del de MS, base elegible (tal cual por defecto) con motivo e historial (`setDietBasis`), migración de los datos guardados (versión 1 → 2, sin perder lo cargado) y pestaña Dietas con las dos versiones (`DietBasisDialog`). RED: 8 pruebas fallando; GREEN: 64 del submódulo, cliente 319/320 (MOV-01, previa); `vite build` correcto. Probado en el navegador con datos de la versión 1: migración, cambio sin motivo rechazado, cambio con motivo en el historial, 360 px sin desborde.
 
 ## 7. Cierre
 
