@@ -36,7 +36,7 @@
 ## 4. Frontend
 
 - [x] T14. `useCostSettings` con el usuario actual como actor, raíz de composición `repository.ts` y `views/presenters.ts` (formato e historial, 6 pruebas).
-- [ ] T15. `CostSettingsView` con las pestañas Leche, Medicamentos, Dietas, Inflación e Historial. Parcial (PR 5): Leche con cambio de precio, Medicamentos en lectura e Historial, con `PriceChangeDialog`. Faltan Dietas, Inflación y la edición de medicamentos y alias (PR 6).
+- [ ] T15. `CostSettingsView` con las pestañas Leche, Medicamentos, Dietas, Inflación e Historial. Parcial (PR 5): Leche con cambio de precio, Medicamentos en lectura e Historial, con `PriceChangeDialog`. PR 6: edición de precio (con presentación) y alias de medicamentos; lectura de importes con formato argentino ("5.000" = 5000). Faltan Dietas e Inflación (PR 7).
 - [x] T16. Entrada "Configuración de costos" en el menú de Administración (solo lo ve el ADMIN; el dominio rechaza cambios de otro rol). Probado en el navegador: cambio sin motivo rechazado junto al campo; con motivo queda vigente y en el historial; a 360 px sin desborde.
 - [ ] T17. Exportar `listDiets` desde `modules/recria/index.ts` y lo que usa 026 desde `modules/admin/index.ts`.
 

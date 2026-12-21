@@ -14,14 +14,28 @@ function isPresentation(value: ChangeValue): value is DrugPresentation {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+/**
+ * Reads an amount typed by hand: "1.234,56", "5.000" (thousands) and "559.41"
+ * (decimal point). Empty or unreadable text is NaN, which the domain rejects.
+ */
+export function parseAmount(text: string): number {
+  const t = text.trim();
+  if (t === "") return Number.NaN;
+  if (t.includes(",")) return Number(t.replace(/\./g, "").replace(",", "."));
+  if (/^\d{1,3}(\.\d{3})+$/.test(t)) return Number(t.replace(/\./g, ""));
+  return Number(t);
+}
+
 export function formatPresentation(p: DrugPresentation): string {
   return `${p.amount} ${p.unit} a ${formatMoney(p.price)}`;
 }
 
-/** AC-04: previous and new values of a change, whatever their kind. */
-export function formatChangeValue(value: ChangeValue): string {
+/** AC-04: previous and new values of a change, whatever their kind. A CPI is an index, not money. */
+export function formatChangeValue(value: ChangeValue, target?: ChangeTarget): string {
   if (value === null) return "—";
-  if (typeof value === "number") return formatMoney(value);
+  if (typeof value === "number") {
+    return target?.kind === "cpi" ? value.toLocaleString("es-AR", { maximumFractionDigits: 4 }) : formatMoney(value);
+  }
   if (isPresentation(value)) return formatPresentation(value);
   return value.length ? value.join(", ") : "Sin alias";
 }
@@ -95,3 +109,4 @@ export function historyRows(settings: CostSettings): HistoryRow[] {
     .sort((a, b) => b.at.localeCompare(a.at))
     .map((change) => ({ ...change, what: describeTarget(change.target, settings) }));
 }
+
