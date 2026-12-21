@@ -43,6 +43,8 @@ export interface AnimalCost {
   total: number | null;
   /** R-03; months without CPI stay as they are and are listed. */
   adjusted: { value: number | null; missingMonths: IsoMonth[] };
+  /** Nominal spending of each farm day, of the parts that could be valued (D-08). */
+  daily: Readonly<Record<IsoDate, number>>;
   notes: { estimatedDoses: number; cpiApproximated: boolean; incomplete: IncompleteReason[] };
 }
 
@@ -63,13 +65,18 @@ function pieces(start: number, end: number, cutsEvery?: { from: number; step: nu
 }
 
 class Ledger {
-  readonly byMonth = new Map<IsoMonth, number>();
+  readonly byDay: Record<IsoDate, number> = {};
   readonly incomplete = new Set<IncompleteReason>();
   cpiApproximated = false;
 
   add(date: IsoDate, amount: number) {
-    const month = date.slice(0, 7);
-    this.byMonth.set(month, (this.byMonth.get(month) ?? 0) + amount);
+    this.byDay[date] = (this.byDay[date] ?? 0) + amount;
+  }
+
+  byMonth(): [IsoMonth, number][] {
+    const months = new Map<IsoMonth, number>();
+    for (const [date, amount] of Object.entries(this.byDay)) months.set(date.slice(0, 7), (months.get(date.slice(0, 7)) ?? 0) + amount);
+    return [...months].sort(([a], [b]) => a.localeCompare(b));
   }
 }
 
@@ -165,7 +172,7 @@ export function animalCost(input: AnimalCostInput, settings: CostSettings, now: 
   const total = sumOrNull(stages.map((s) => s.total));
   const missingMonths: IsoMonth[] = [];
   let adjusted = 0;
-  for (const [month, amount] of [...ledger.byMonth].sort(([a], [b]) => a.localeCompare(b))) {
+  for (const [month, amount] of ledger.byMonth()) {
     const pesos = toTodayPesos(amount, month, settings.cpi);
     if (!pesos.adjusted) missingMonths.push(month);
     adjusted += pesos.value;
@@ -174,6 +181,7 @@ export function animalCost(input: AnimalCostInput, settings: CostSettings, now: 
     stages,
     total,
     adjusted: { value: total === null ? null : cents(adjusted), missingMonths },
+    daily: ledger.byDay,
     notes: { estimatedDoses: health.estimated, cpiApproximated: ledger.cpiApproximated, incomplete: REASON_ORDER.filter((r) => ledger.incomplete.has(r)) },
   };
 }

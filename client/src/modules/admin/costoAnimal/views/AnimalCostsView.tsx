@@ -1,6 +1,9 @@
 import { useMemo, useState } from "react";
 import { Pagination, usePagination } from "../../../../components/ui/Pagination";
+import { rangoPeriodo, type PeriodoAdmin } from "../../../../utils/adminMetrics";
 import AdminLoadStatus from "../../components/AdminLoadStatus";
+import PeriodSelector from "../../components/PeriodSelector";
+import { periodSpending, type SexSpending } from "../domain/periodSummary";
 import { tableClass, tbodyClass, theadClass, titleCell, trClass, valueCell } from "../../components/responsiveTable";
 import { useAnimalCosts } from "../hooks/useAnimalCosts";
 import { animalRows, formatAmount, type SexFilter } from "./presenters";
@@ -19,9 +22,28 @@ const AMOUNTS = [
   { key: "adjusted", label: "Ajustado por IPC" },
 ] as const;
 
-/** Admin › Costos › Por animal: the real cost of each animal by stage (spec 026, AC-01). */
-export default function AnimalCostsView() {
-  const { records, failed, costs, loading, error, reload } = useAnimalCosts();
+const PERIOD_LABEL: Record<PeriodoAdmin, string> = { mensual: "el último mes", "6-meses": "los últimos 6 meses", anual: "el último año" };
+
+function SpendingCard({ title, value }: { title: string; value: SexSpending }) {
+  return (
+    <article className="rounded-xl border border-border bg-card p-4">
+      <h3 className="text-sm font-semibold text-foreground">{title}</h3>
+      <p className="mt-1 font-mono text-xl font-bold tabular-nums text-foreground">{formatAmount(value.total)}</p>
+      <p className="mt-1 text-xs text-muted-foreground">
+        {value.animals} animales · {value.average === null ? "sin animales en el período" : `${formatAmount(value.average)} por animal`}
+      </p>
+    </article>
+  );
+}
+
+/** Admin › Costos › Por animal: the real cost of each animal by stage (spec 026, AC-01) and the period spending by sex (D-08). */
+export default function AnimalCostsView({ periodo, setPeriodo }: { periodo: PeriodoAdmin; setPeriodo: (periodo: PeriodoAdmin) => void }) {
+  const { records, failed, now, costs, loading, error, reload } = useAnimalCosts();
+  const spending = useMemo(() => {
+    if (now === null) return null;
+    const { desde, hasta } = rangoPeriodo(periodo, new Date(now));
+    return periodSpending(records.map((r) => ({ sex: r.input.sex, cost: costs.get(r.id) ?? null })), { from: desde.getTime(), to: hasta.getTime() });
+  }, [records, costs, now, periodo]);
   const [sex, setSex] = useState<SexFilter>("TODOS");
   const rows = useMemo(() => animalRows(records, costs, sex), [records, costs, sex]);
   const page = usePagination(rows);
@@ -38,6 +60,24 @@ export default function AnimalCostsView() {
 
       {!loading && !error && (
         <>
+          {spending && (
+            <section aria-labelledby="gasto-periodo" className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 id="gasto-periodo" className="font-serif text-lg text-foreground">Gastado en {PERIOD_LABEL[periodo]}</h2>
+                <PeriodSelector periodo={periodo} setPeriodo={setPeriodo} />
+              </div>
+              <div className="grid gap-3 sm:grid-cols-3">
+                <SpendingCard title="Hembras" value={spending.H} />
+                <SpendingCard title="Machos" value={spending.M} />
+                <SpendingCard title="Total" value={spending.all} />
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Solo los días dentro del período, de los animales que estuvieron en el campo. Nominal, sin ajustar por IPC.
+                {spending.incomplete > 0 && ` ${spending.incomplete} animales con datos incompletos no se suman.`}
+              </p>
+            </section>
+          )}
+
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-sm text-muted-foreground">
               {rows.length} animales{incomplete > 0 && ` · ${incomplete} con datos incompletos`}

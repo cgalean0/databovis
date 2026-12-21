@@ -57,5 +57,5 @@ export function useAnimalCosts() {
   }, [data, settings]);
 
   const reload = useCallback(() => setAttempt((n) => n + 1), []);
-  return { records: data?.records ?? [], failed: data?.failed ?? 0, costs, loading: !error && (!data || !settings), error, reload };
+  return { records: data?.records ?? [], failed: data?.failed ?? 0, now: data?.now ?? null, costs, loading: !error && (!data || !settings), error, reload };
 }

@@ -38,6 +38,7 @@ Incluye:
 
 - **Costo real por animal** (hembras y machos), por etapa: Preparto, Guachera y Recría. Nominal y ajustado por inflación (D-05 de 025).
 - **Costo de la vaquillona hasta la primera inseminación**: promedio de las hembras que llegaron al servicio.
+- **Gasto del período por sexo** (pedido del usuario, 21/12/2026): cuánto se gastó en el período elegido en hembras y en machos, en total y por animal (D-08).
 - **Simulador teórico**: costo esperado de una hembra y de un macho con duraciones estándar y los precios vigentes de hoy.
 - Ubicación en Administración: sección "Costos por animal", junto a la configuración de 025.
 
@@ -65,6 +66,10 @@ No incluye:
 - **D-05 Machos.** Mismo cálculo. Su recorrido termina en el egreso (por ejemplo a Feedlot) o en la muerte.
 - **D-06 Simulador.** Duraciones estándar del código: Preparto 1 día; Guachera 56 días (`EXIT_WINDOW_DAYS` de `CalfServiceImpl`). Recría **no tiene duración estándar** (P-01): el simulador pide los días de Recría como dato de entrada, sin valor por defecto, y lo aclara en pantalla.
 - **D-07 Dato incompleto no es cero.** Si falta un precio, el IPC de un mes o una fecha del animal, ese importe se muestra como incompleto. No se suma como $0 (criterio de la 008).
+- **D-08 Gasto del período por sexo.** El período es el mismo de Administración (último mes, 6 meses o año, hasta hoy).
+  - **Gasto del período:** lo que costaron, en los días de ese período, los animales que estuvieron en el campo, separado en hembras y machos (nominal).
+  - **Por animal:** ese gasto dividido por los animales de cada sexo que estuvieron algún día del período.
+  - **Animales con un dato incompleto:** no se suman y se informa cuántos son (D-07).
 
 ## Reglas
 
@@ -87,6 +92,7 @@ No incluye:
 | AC-07 | Con un precio o un IPC faltante, el importe se marca incompleto y no se suma como $0. | Test de cálculo |
 | AC-08 | Usable a 360 px, tablet y escritorio. | Manual |
 | AC-09 | Pruebas de Node y `pnpm build` en verde. | Comando |
+| AC-10 | La pestaña Por animal muestra, para el período elegido, el gasto total y por animal de hembras y de machos. Solo cuentan los días dentro del período, y los animales incompletos quedan afuera con aviso. | Test de cálculo + manual |
 
 ## Contrato de API
 
