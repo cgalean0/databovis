@@ -188,22 +188,37 @@ public class CalfServiceImpl implements CalfService {
 	@Override
 	public CalfResponse exit(UUID id, ExitRequest request) {
 		Calf calf = load(id);
+		LocalDateTime exitAt = request.at() != null ? request.at() : LocalDateTime.now(clock);
+		checkExit(calf, exitAt);
+		calf.setStatus(CalfStatus.EGRESADO_TRANSICION);
+		calf.setExitedAt(exitAt);
+		calf.addEvent(new CalfEvent(CalfEventType.EXITED, exitAt, request.performedBy(), "Egreso a transición"));
+		return toResponse(repository.save(calf));
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public Optional<String> exitBlocker(UUID id, LocalDateTime at) {
+		try {
+			checkExit(load(id), at != null ? at : LocalDateTime.now(clock));
+			return Optional.empty();
+		} catch (RuntimeException e) {
+			return Optional.ofNullable(e.getMessage());
+		}
+	}
+
+	/** The guachera exit rules (D-001): in guachera, not after now, 8 weeks since admission. */
+	private void checkExit(Calf calf, LocalDateTime exitAt) {
 		requireNotTerminal(calf);
 		if (calf.getStatus() != CalfStatus.EN_GUACHERA) {
 			throw new InvalidTransitionException("Sólo un ternero en Guachera puede egresar.");
 		}
-		LocalDateTime now = LocalDateTime.now(clock);
-		LocalDateTime exitAt = request.at() != null ? request.at() : now;
-		if (exitAt.isAfter(now)) {
+		if (exitAt.isAfter(LocalDateTime.now(clock))) {
 			throw new InvalidDateException("La fecha de egreso no puede ser posterior al ahora.");
 		}
 		if (exitAt.isBefore(calf.getAdmittedAt().plusDays(EXIT_WINDOW_DAYS))) {
 			throw new InvalidTransitionException("El ternero no cumple las 8 semanas para egresar.");
 		}
-		calf.setStatus(CalfStatus.EGRESADO_TRANSICION);
-		calf.setExitedAt(exitAt);
-		calf.addEvent(new CalfEvent(CalfEventType.EXITED, exitAt, request.performedBy(), "Egreso a transición"));
-		return toResponse(repository.save(calf));
 	}
 
 	@Override

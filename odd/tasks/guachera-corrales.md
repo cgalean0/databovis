@@ -16,7 +16,11 @@ User text (verbatim, `docs/cosas-que-agregar.md`):
 - **S1 (A, pens):** the guachera vet creates pens ("El vet los crea": no pens preloaded). Two kinds: males (MACHOS) and females in transition (TRANSICION). A pen holds at most 12 animals: the 13th is rejected ("El corral ya tiene 12 animales."). Only male calves go to a MACHOS pen and only female calves to a TRANSICION pen. Pens and membership live on the server.
 - **S2 (A, move):** the vet assigns a guachera calf to a pen or moves it to another; each move is recorded (from, to, who, when). A calf that leaves guachera (exit or death) leaves its pen.
 - **S3 (A, view):** a "Corrales" section in the guachera vet panel shows the pens of each kind with occupancy x/12 and the age-week range of their animals, lets the vet create a pen, see its animals, and assign/move animals. In the app, a calf in a MACHOS pen is at stage CORRAL and one in a TRANSICION pen at stage TRANSICION.
-- **S4 (B):** group events — select several animals (or a whole pen) and apply one event to all: deslechar, vacunar, egresar. Details to confirm when B starts.
+- **S4 (B):** group events — from a pen, the vet selects several animals (or the whole pen) and applies one event to all of them: deslechar, vacunar, egresar.
+  - Vacunar, decided by the user (L6): "Solo alcanza con registrar la vacuna y la fecha de cada animal (que será la de todo el grupo por igual, es decir, si vacuna al grupo en la historia de cada animal sale esa vacuna como puesta)". It records no farmacia stock movement. The vaccine name is required ("Indicá la vacuna."). The date defaults to now and cannot be in the future.
+  - Egresar: every selected calf exits guachera with the existing rules (8 weeks). It is all or nothing: if one calf cannot exit, none exits, and the message names the calf.
+  - Deslechar (assumption): records the weaning on each calf; in the app the calf moves to stage DESLECHADO/DESLECHADA. A calf already weaned is rejected.
+  - Every selected calf must be in guachera; at least one is required ("Elegí al menos un animal."). Only the guachera vet applies group events.
 - **S5 (C):** the receiving area reviews a transferred group and accepts all of it or rejects some animals. Details to confirm when C starts.
 - Authorization: only the guachera vet manages pens (403 "Solo el veterinario de Guachera puede manejar los corrales.").
 
@@ -26,7 +30,7 @@ User text (verbatim, `docs/cosas-que-agregar.md`):
 |---|---|---|---|---|
 | T1 | S1, S2 | inline | done: V9 migration, pen/member/move entities, service, controller with its own error handler; RED 13/13 → GREEN, server suite 155/155, V1–V9 on PostgreSQL 16 | a7468fdb |
 | T2 | S3 | inline | done: pens domain (+7 tests), adapter, hook, "Corrales" section (create, detail, add, move), stage derived from pen; client 193/194 (mobileTratamientos pre-existing), build OK, E2E 21/21 at 1280 and 360 px | (this commit) |
-| T3 | S4 | — | blocked: decisions for B | |
+| T3 | S4 | inline | in progress: server group events (V10, endpoint, history per calf) + client selection and actions in pen detail; vaccines from the server in each animal's history | |
 | T4 | S5 | — | blocked: decisions for C | |
 
 ## Log
@@ -36,3 +40,4 @@ User text (verbatim, `docs/cosas-que-agregar.md`):
 - L3 mapping: guachera stages and pens exist only in the client today (stages in React state + localStorage edits; "corrales" are counts `ceil(machos/12)`); exits are one calf at a time with no accept/reject; recría pens (V7) are the reference model. Treatments live in localStorage only (relevant for D). Leche records are not persisted (relevant for E).
 - L4 T1 done. The pen controller extends its own error handler (the animals advice covers the guachera package, so a scoped advice lost to it). Exit and death release the calf from its pen; the move log stays.
 - L5 T2 done. With pens on the server, the overview counts occupied male pens from them; before the vet creates any pen it keeps the old estimate. Next: B (group events), which needs the user's decisions first.
+- L6 (2026-12-21) user, on vacunar: "Solo alcanza con registrar la vacuna y la fecha de cada animal (que será la de todo el grupo por igual, es decir, si vacuna al grupo en la historia de cada animal sale esa vacuna como puesta)".

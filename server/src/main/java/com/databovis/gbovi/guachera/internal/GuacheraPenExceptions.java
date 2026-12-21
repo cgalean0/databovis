@@ -14,7 +14,7 @@ import com.databovis.gbovi.shared.web.ApiError;
 
 import jakarta.servlet.http.HttpServletRequest;
 
-/** Failures of the guachera pens (spec 024) and their translation to the shared {@link ApiError} body. */
+/** Failures of the guachera pens and group events (spec 024) and their translation to the shared {@link ApiError} body. */
 final class GuacheraPenExceptions {
 
 	private GuacheraPenExceptions() {
@@ -30,6 +30,13 @@ final class GuacheraPenExceptions {
 	/** Unknown pen or calf. Maps to 404. */
 	static class PenNotFoundException extends RuntimeException {
 		PenNotFoundException(String message) {
+			super(message);
+		}
+	}
+
+	/** A group event is invalid before touching any calf: missing vaccine, future date. Maps to 400. */
+	static class GroupEventInvalidException extends RuntimeException {
+		GroupEventInvalidException(String message) {
 			super(message);
 		}
 	}
@@ -67,6 +74,11 @@ final class GuacheraPenExceptions {
 		@ExceptionHandler(PenConflictException.class)
 		ResponseEntity<ApiError> conflict(RuntimeException ex, HttpServletRequest request) {
 			return build(HttpStatus.CONFLICT, ex.getMessage(), request);
+		}
+
+		@ExceptionHandler(GroupEventInvalidException.class)
+		ResponseEntity<ApiError> invalid(RuntimeException ex, HttpServletRequest request) {
+			return build(HttpStatus.BAD_REQUEST, ex.getMessage(), request);
 		}
 
 		/** Bean validation on the body: the first field message, as the other modules do. */

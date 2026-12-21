@@ -1,5 +1,6 @@
 package com.databovis.gbovi.animals;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -66,6 +67,11 @@ public class AnimalsPortAdapter implements AnimalsPort {
 	@Override
 	public CalfResponse exit(UUID id, ExitRequest request) {
 		return calfService.exit(id, request);
+	}
+
+	@Override
+	public Optional<String> exitBlocker(UUID id, LocalDateTime at) {
+		return calfService.exitBlocker(id, at);
 	}
 
 	@Override

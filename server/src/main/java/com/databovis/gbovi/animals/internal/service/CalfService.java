@@ -1,5 +1,6 @@
 package com.databovis.gbovi.animals.internal.service;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -37,6 +38,12 @@ public interface CalfService {
 	CalfResponse die(UUID id, DeathRequest request);
 
 	CalfResponse exit(UUID id, ExitRequest request);
+
+	/**
+	 * Why the calf could not exit guachera at {@code at} (now when null), with the
+	 * same message {@link #exit} would fail with; empty when it can exit.
+	 */
+	Optional<String> exitBlocker(UUID id, LocalDateTime at);
 
 	CalfResponse admitToRecria(UUID id, String performedBy);
 

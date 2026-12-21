@@ -1,0 +1,107 @@
+package com.databovis.gbovi.guachera.internal;
+
+import java.time.Clock;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.UUID;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.databovis.gbovi.animals.AnimalsPort;
+import com.databovis.gbovi.animals.CalfStatus;
+import com.databovis.gbovi.animals.CalfSummary;
+import com.databovis.gbovi.animals.dtos.ExitRequest;
+import com.databovis.gbovi.guachera.internal.GroupEventDtos.GroupEventRequest;
+import com.databovis.gbovi.guachera.internal.GroupEventDtos.GroupEventResponse;
+import com.databovis.gbovi.guachera.internal.GuacheraPenExceptions.GroupEventInvalidException;
+import com.databovis.gbovi.guachera.internal.GuacheraPenExceptions.PenConflictException;
+import com.databovis.gbovi.guachera.internal.GuacheraPenExceptions.PenNotFoundException;
+
+/**
+ * Group events (spec 024 S4): one event, one date, every selected calf. All or
+ * nothing: if one calf breaks a rule, the transaction rolls back and the message
+ * names that calf.
+ */
+@Service
+@Transactional
+class GroupEventService {
+
+	private final GroupEventRepository events;
+
+	private final AnimalsPort animals;
+
+	private final GuacheraService guachera;
+
+	private final GuacheraAccess access;
+
+	private final Clock clock;
+
+	GroupEventService(GroupEventRepository events, AnimalsPort animals, GuacheraService guachera,
+			GuacheraAccess access, Clock clock) {
+		this.events = events;
+		this.animals = animals;
+		this.guachera = guachera;
+		this.access = access;
+		this.clock = clock;
+	}
+
+	GroupEventResponse apply(GroupEventRequest request) {
+		String by = request.performedBy().trim();
+		access.requireVet(by);
+		LocalDateTime now = LocalDateTime.now(clock);
+		LocalDateTime at = request.appliedAt() != null ? request.appliedAt() : now;
+		if (at.isAfter(now)) {
+			throw new GroupEventInvalidException("La fecha no puede ser posterior a ahora.");
+		}
+		String vaccine = request.vaccine() == null ? "" : request.vaccine().trim();
+		if (request.type() == GroupEventType.VACUNAR && vaccine.isEmpty()) {
+			throw new GroupEventInvalidException("Indicá la vacuna.");
+		}
+		List<UUID> ids = new ArrayList<>(new LinkedHashSet<>(request.calfIds()));
+		List<CalfSummary> calves = ids.stream().map(this::calf).toList();
+		for (CalfSummary calf : calves) {
+			if (calf.status() != CalfStatus.EN_GUACHERA) {
+				throw new PenConflictException(label(calf) + ": el ternero no está en Guachera.");
+			}
+			if (request.type() == GroupEventType.DESLECHAR
+					&& events.existsForCalf(calf.id(), GroupEventType.DESLECHAR)) {
+				throw new PenConflictException(label(calf) + ": el ternero ya está deslechado.");
+			}
+		}
+		if (request.type() == GroupEventType.EGRESAR) {
+			// Check every calf first, so one that cannot exit stops the group before any exit.
+			for (CalfSummary calf : calves) {
+				animals.exitBlocker(calf.id(), at).ifPresent(reason -> {
+					throw new PenConflictException(label(calf) + ": " + reason);
+				});
+			}
+			for (CalfSummary calf : calves) {
+				guachera.exit(calf.id(), new ExitRequest(at, by));
+			}
+		}
+		GroupEvent saved = events.save(new GroupEvent(request.type(),
+				request.type() == GroupEventType.VACUNAR ? vaccine : null, at, by, now, ids));
+		return GroupEventResponse.of(saved);
+	}
+
+	@Transactional(readOnly = true)
+	List<GroupEventResponse> list() {
+		return events.findAllByOrderByAppliedAtDescCreatedAtDesc().stream().map(GroupEventResponse::of).toList();
+	}
+
+	@Transactional(readOnly = true)
+	List<GroupEventResponse> ofCalf(UUID calfId) {
+		return events.findByCalf(calfId).stream().map(GroupEventResponse::of).toList();
+	}
+
+	private CalfSummary calf(UUID id) {
+		return animals.findById(id).orElseThrow(() -> new PenNotFoundException("No existe un ternero con id " + id + "."));
+	}
+
+	private static String label(CalfSummary calf) {
+		return calf.caravana() != null && !calf.caravana().isBlank() ? calf.caravana() : calf.senasaId();
+	}
+}
