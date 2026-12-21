@@ -195,6 +195,7 @@ export default function GuacheraVetPanel({
         {section === "farmacia" ? (
           <VetPharmacyOrders
             defaultArea="GUACHERA"
+            stockPageSize={5}
             user={{ email: currentUser.email, nombre: currentUser.nombre, rol: "VETERINARIO", areas: currentUser.areas }}
           />
         ) : null}

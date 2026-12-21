@@ -482,6 +482,11 @@ function requireArea(area: string): asserts area is Area {
   }
 }
 
+/** Every movement of an area, newest first; the screen pages them (feature 026 S12). */
+export function areaMovementsOf(movements: readonly AreaMovement[], area: Area): AreaMovement[] {
+  return movements.filter((m) => m.area === area).reverse();
+}
+
 export function areaStockOf(state: PharmacyState, area: Area, productId: string): number {
   return state.areaStock.find((e) => e.area === area && e.productId === productId)?.quantity ?? 0;
 }

@@ -31,14 +31,16 @@ interface VetPharmacyOrdersProps {
   user: Pick<Usuario, "email" | "nombre" | "rol" | "areas">;
   /** The area panel this pharmacy view lives in; the vet orders only for it (spec 021 S5). */
   defaultArea: Area;
+  /** Rows per page of the area's stock and movements (feature 026 S12: 5 in Guachera). */
+  stockPageSize?: number;
 }
 
 /** Vet-facing pharmacy, scoped to one area: its stock, a cart that orders for it, and its orders. */
-export default function VetPharmacyOrders({ user, defaultArea }: VetPharmacyOrdersProps) {
+export default function VetPharmacyOrders({ user, defaultArea, stockPageSize }: VetPharmacyOrdersProps) {
   return (
     <PharmacyProvider repository={pharmacyRepository} user={user}>
       {(user.areas as readonly string[]).includes(defaultArea) ? (
-        <VetPharmacyOrdersContent defaultArea={defaultArea} areas={[defaultArea]} />
+        <VetPharmacyOrdersContent defaultArea={defaultArea} areas={[defaultArea]} stockPageSize={stockPageSize} />
       ) : (
         <p role="alert" className="text-sm text-muted-foreground">
           Solo podés pedir medicamentos para las áreas que tenés a cargo.
@@ -53,7 +55,15 @@ type Cart = Record<string, number>;
 type AreaTab = "stock" | "pedir" | "pedidos";
 const ACTIVE_STATUSES = ["PENDIENTE", "EN_PREPARACION", "LISTO_PARA_RETIRAR"];
 
-function VetPharmacyOrdersContent({ defaultArea, areas }: { defaultArea: Area; areas: readonly Area[] }) {
+function VetPharmacyOrdersContent({
+  defaultArea,
+  areas,
+  stockPageSize,
+}: {
+  defaultArea: Area;
+  areas: readonly Area[];
+  stockPageSize?: number;
+}) {
   const { state, loadError } = usePharmacy();
   const [area, setArea] = useState<Area>(defaultArea);
   const [tab, setTab] = useState<AreaTab>("stock");
@@ -117,7 +127,7 @@ function VetPharmacyOrdersContent({ defaultArea, areas }: { defaultArea: Area; a
         ]}
         onChange={setTab}
       />
-      {tab === "stock" && <AreaStockPanel area={area} onOrder={() => setTab("pedir")} />}
+      {tab === "stock" && <AreaStockPanel area={area} onOrder={() => setTab("pedir")} pageSize={stockPageSize} />}
       {tab === "pedir" && (
         <NewOrder
           key={area}
