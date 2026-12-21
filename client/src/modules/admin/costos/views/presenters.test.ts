@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { emptyCostSettings } from "../domain/rules.ts";
 import type { CostChange, CostSettings } from "../domain/types.ts";
-import { describeTarget, drugRows, formatChangeValue, formatMoney, historyRows, milkRows, parseAmount } from "./presenters.ts";
+import { cpiRows, describeTarget, dietRows, drugRows, formatChangeValue, formatMoney, historyRows, milkRows, parseAmount } from "./presenters.ts";
 
 const SETTINGS: CostSettings = {
   ...emptyCostSettings(),
@@ -74,6 +74,41 @@ describe("filas de la pantalla", () => {
     assert.equal(describeTarget({ kind: "dietPrice", dietId: "GENERICA" }, SETTINGS), "Precio de la dieta GENERICA");
     assert.equal(describeTarget({ kind: "cpi", month: "2026-10" }, SETTINGS), "IPC de 2026-10");
     assert.equal(describeTarget({ kind: "cpiSeries", from: "2024-01", to: "2026-10" }, SETTINGS), "Serie de IPC 2024-01 a 2026-10");
+  });
+});
+
+describe("dietas e IPC (D-04, R-08)", () => {
+  const settings: CostSettings = {
+    ...SETTINGS,
+    diets: [
+      { dietId: "GENERICA", name: "Dieta genérica", prices: [{ validFrom: "2026-12-21", value: 357.87 }] },
+      { dietId: "d1", name: "Recría 1", prices: [{ validFrom: "2026-12-21", value: 400 }] },
+    ],
+    cpi: [
+      { month: "2026-09", value: 12514.1508 },
+      { month: "2026-10", value: 12785.9321 },
+    ],
+  };
+  const server = [
+    { id: "d1", name: "Recría 1", kgPerAnimalPerDay: 4 },
+    { id: "d2", name: "Recría 2", kgPerAnimalPerDay: 5 },
+  ];
+
+  it("la genérica va primero y cada dieta del servidor usa su precio o el genérico", () => {
+    const rows = dietRows(settings, server, "2026-12-21");
+    assert.deepEqual(
+      rows.map((r) => [r.dietId, r.price, r.usesGeneric, r.kgPerAnimalPerDay]),
+      [["GENERICA", 357.87, false, null], ["d1", 400, false, 4], ["d2", 357.87, true, 5]],
+    );
+  });
+
+  it("sin el servidor muestra solo la genérica", () => {
+    assert.deepEqual(dietRows(settings, null, "2026-12-21").map((r) => r.dietId), ["GENERICA"]);
+  });
+
+  it("IPC: el mes más nuevo primero, con la variación contra el anterior", () => {
+    const rows = cpiRows(settings);
+    assert.deepEqual(rows.map((r) => [r.month, r.monthlyPct]), [["2026-10", 2.2], ["2026-09", null]]);
   });
 });
 

@@ -1,26 +1,45 @@
-import { useMemo, useState, type ComponentProps } from "react";
+import { useEffect, useMemo, useState, type ComponentProps } from "react";
 import { History, Pencil, Tags } from "lucide-react";
 import type { Usuario } from "../../../../types/ternero";
+import { listDiets } from "../../../recria";
 import AliasesDialog from "../components/AliasesDialog";
 import PriceChangeDialog, { primaryButtonClass, secondaryButtonClass } from "../components/PriceChangeDialog";
 import { useCostSettings } from "../hooks/useCostSettings";
 import { costSettingsRepository } from "../repository";
 import type { DrugPresentation, PriceSource } from "../domain/types";
-import { drugRows, formatChangeValue, formatMoney, formatPresentation, historyRows, milkRows } from "./presenters";
+import { cpiRows, dietRows, drugRows, formatChangeValue, formatMoney, formatPresentation, historyRows, milkRows, type ServerDiet } from "./presenters";
 
-type Tab = "leche" | "medicamentos" | "historial";
+type Tab = "leche" | "medicamentos" | "dietas" | "inflacion" | "historial";
 const TABS: { id: Tab; label: string }[] = [
   { id: "leche", label: "Leche" },
   { id: "medicamentos", label: "Medicamentos" },
+  { id: "dietas", label: "Dietas" },
+  { id: "inflacion", label: "Inflación" },
   { id: "historial", label: "Historial" },
 ];
 
 /** What the price dialog is editing. */
 type Editing =
   | { kind: "milk" }
-  | { kind: "drug"; id: string; name: string; current: DrugPresentation | null };
+  | { kind: "drug"; id: string; name: string; current: DrugPresentation | null }
+  | { kind: "diet"; dietId: string; name: string; current: number | null }
+  | { kind: "cpi" };
 
 const smallButtonClass = secondaryButtonClass.replace("px-4 py-2", "px-2.5 py-1 text-xs");
+
+/** Recría diets from the server (spec 021); null while loading or when the server is not reachable. */
+function useServerDiets(): { diets: ServerDiet[] | null; failed: boolean } {
+  const [diets, setDiets] = useState<ServerDiet[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    listDiets().then((d) => alive && setDiets(d), () => alive && setFailed(true));
+    return () => {
+      alive = false;
+    };
+  }, []);
+  return { diets, failed };
+}
 
 const DATE = new Intl.DateTimeFormat("es-AR", { day: "2-digit", month: "2-digit", year: "numeric" });
 const DATE_TIME = new Intl.DateTimeFormat("es-AR", { dateStyle: "short", timeStyle: "short" });
@@ -70,6 +89,7 @@ export default function CostSettingsView({ currentUser }: { currentUser: Pick<Us
   };
   const [aliasesOf, setAliasesOf] = useState<{ id: string; name: string; aliases: string[] } | null>(null);
   const [announcement, setAnnouncement] = useState("");
+  const serverDiets = useServerDiets();
   const today = localToday();
 
   if (loadError) {
@@ -105,6 +125,29 @@ export default function CostSettingsView({ currentUser }: { currentUser: Pick<Us
             const presentation = { amount: amount ?? Number.NaN, unit: unit ?? "ml", price: value };
             await run((repo, actor) => repo.changeDrugPrice({ drugId: e.id, presentation, validFrom, reason }, actor));
             setAnnouncement(`Precio de ${e.name} guardado.`);
+          },
+        };
+      case "diet":
+        return {
+          title: `Cambiar el precio de ${e.name}`,
+          description: "Precio por kg de alimento. Una dieta sin precio propio usa el genérico.",
+          valueLabel: "$ por kg",
+          initialValue: e.current,
+          onSubmit: async ({ value, validFrom, reason }) => {
+            await run((repo, actor) => repo.changeDietPrice({ dietId: e.dietId, dietName: e.name, value, validFrom, reason }, actor));
+            setAnnouncement(`Precio de ${e.name} guardado.`);
+          },
+        };
+      case "cpi":
+        return {
+          title: "Cargar o corregir un mes de IPC",
+          description: "Índice nacional del INDEC, nivel general, base diciembre 2016 = 100.",
+          valueLabel: "Índice",
+          initialValue: null,
+          period: "month",
+          onSubmit: async ({ value, validFrom, reason }) => {
+            await run((repo, actor) => repo.setCpi({ month: validFrom, value, reason }, actor));
+            setAnnouncement(`IPC de ${validFrom} guardado.`);
           },
         };
     }
@@ -209,6 +252,78 @@ export default function CostSettingsView({ currentUser }: { currentUser: Pick<Us
                         </button>
                       </div>
                     </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </Panel>
+        </section>
+      )}
+
+      {tab === "dietas" && (
+        <section aria-labelledby="costos-dietas" className="space-y-3">
+          <div>
+            <h2 id="costos-dietas" className="font-serif text-lg text-foreground">Dietas de Recría</h2>
+            <p className="text-sm text-muted-foreground text-pretty">
+              Precio por kg de cada dieta. Las que no tienen precio propio usan el genérico.
+            </p>
+          </div>
+          {serverDiets.failed && (
+            <p role="status" className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+              No se pudo leer las dietas de Recría del servidor: por ahora solo se muestra el precio genérico.
+            </p>
+          )}
+          <Panel>
+            <table className="w-full text-sm">
+              <thead className="border-b border-border">
+                <tr><th className={thClass}>Dieta</th><th className={`${thClass} text-right`}>kg por animal y día</th><th className={`${thClass} text-right`}>$ por kg hoy</th><th className={thClass}>Fuente</th><th className={thClass}><span className="sr-only">Acciones</span></th></tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {dietRows(settings, serverDiets.diets, today).map((row) => (
+                  <tr key={row.dietId}>
+                    <td className={`${tdClass} min-w-40 font-medium text-foreground`}>{row.name}</td>
+                    <td className={`${tdClass} text-right font-mono tabular-nums`}>{row.kgPerAnimalPerDay ?? "—"}</td>
+                    <td className={`${tdClass} text-right font-mono tabular-nums whitespace-nowrap`}>
+                      {row.price === null ? "Sin valor" : formatMoney(row.price)}
+                      {row.usesGeneric && <span className="block text-xs text-amber-700">precio genérico</span>}
+                    </td>
+                    <td className={`${tdClass} min-w-56`}>{row.current ? <Source source={row.current.source} /> : <span className="text-xs text-muted-foreground">—</span>}</td>
+                    <td className={tdClass}>
+                      <button type="button" className={smallButtonClass} aria-label={`Cambiar el precio de ${row.name}`}
+                        onClick={() => setEditing({ kind: "diet", dietId: row.dietId, name: row.name, current: row.current?.value ?? null })}>
+                        <Pencil size={13} aria-hidden="true" /> Precio
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </Panel>
+        </section>
+      )}
+
+      {tab === "inflacion" && (
+        <section aria-labelledby="costos-inflacion" className="space-y-3">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 id="costos-inflacion" className="font-serif text-lg text-foreground">Inflación (IPC)</h2>
+              <p className="text-sm text-muted-foreground text-pretty">Se usa para mostrar los costos en pesos de hoy y para aproximar precios anteriores a su primera vigencia.</p>
+            </div>
+            <button type="button" className={primaryButtonClass} onClick={() => setEditing({ kind: "cpi" })}>
+              <Pencil size={15} aria-hidden="true" /> Cargar un mes
+            </button>
+          </div>
+          <Panel>
+            <table className="w-full text-sm">
+              <thead className="border-b border-border">
+                <tr><th className={thClass}>Mes</th><th className={`${thClass} text-right`}>Índice</th><th className={`${thClass} text-right`}>Variación mensual</th></tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {cpiRows(settings).map((row) => (
+                  <tr key={row.month}>
+                    <td className={`${tdClass} font-mono`}>{row.month}</td>
+                    <td className={`${tdClass} text-right font-mono tabular-nums`}>{row.value.toLocaleString("es-AR", { maximumFractionDigits: 4 })}</td>
+                    <td className={`${tdClass} text-right font-mono tabular-nums`}>{row.monthlyPct === null ? "—" : `${row.monthlyPct.toLocaleString("es-AR")} %`}</td>
                   </tr>
                 ))}
               </tbody>

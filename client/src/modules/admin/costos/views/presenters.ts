@@ -1,5 +1,5 @@
 import { priceAt } from "../domain/rules.ts";
-import type { ChangeTarget, ChangeValue, CostChange, CostSettings, DrugPresentation, IsoDate, PriceEntry, PriceSource } from "../domain/types.ts";
+import { GENERIC_DIET_ID, type ChangeTarget, type ChangeValue, type CostChange, type CostSettings, type DrugPresentation, type IsoDate, type IsoMonth, type PriceEntry, type PriceSource } from "../domain/types.ts";
 
 // Pure view models of the cost settings screen (spec 025): formatting and
 // rows, kept out of the components so they can be tested with node --test.
@@ -110,3 +110,57 @@ export function historyRows(settings: CostSettings): HistoryRow[] {
     .map((change) => ({ ...change, what: describeTarget(change.target, settings) }));
 }
 
+/** A recría diet as the server lists it (spec 021). */
+export interface ServerDiet {
+  id: string;
+  name: string;
+  kgPerAnimalPerDay: number;
+}
+
+export interface DietRow {
+  dietId: string;
+  name: string;
+  /** Null for the generic price, which is not a diet of its own. */
+  kgPerAnimalPerDay: number | null;
+  current: PriceEntry<number> | null;
+  /** Price per kg that applies today: its own, or the generic one (D-04). */
+  price: number | null;
+  usesGeneric: boolean;
+}
+
+/** D-04: the generic price first, then each server diet with its own price or the generic one. */
+export function dietRows(settings: CostSettings, serverDiets: readonly ServerDiet[] | null, today: IsoDate): DietRow[] {
+  const own = (dietId: string) => priceAt(settings.diets.find((d) => d.dietId === dietId)?.prices ?? [], today);
+  const generic = own(GENERIC_DIET_ID);
+  const genericName = settings.diets.find((d) => d.dietId === GENERIC_DIET_ID)?.name ?? "Precio genérico";
+  const rows: DietRow[] = [
+    { dietId: GENERIC_DIET_ID, name: genericName, kgPerAnimalPerDay: null, current: generic, price: generic?.value ?? null, usesGeneric: false },
+  ];
+  for (const diet of serverDiets ?? []) {
+    const current = own(diet.id);
+    const price = current?.value ?? generic?.value ?? null;
+    rows.push({ dietId: diet.id, name: diet.name, kgPerAnimalPerDay: diet.kgPerAnimalPerDay, current, price, usesGeneric: !current && price !== null });
+  }
+  return rows;
+}
+
+export interface CpiRow {
+  month: IsoMonth;
+  value: number;
+  /** Change against the previous month, in percent with one decimal; null when it is missing. */
+  monthlyPct: number | null;
+}
+
+export function cpiRows(settings: CostSettings): CpiRow[] {
+  const byMonth = new Map(settings.cpi.map((e) => [e.month, e.value]));
+  const previousMonth = (month: IsoMonth) => {
+    const [y, m] = month.split("-").map(Number);
+    return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, "0")}`;
+  };
+  return [...settings.cpi]
+    .sort((a, b) => b.month.localeCompare(a.month))
+    .map(({ month, value }) => {
+      const prev = byMonth.get(previousMonth(month));
+      return { month, value, monthlyPct: prev ? Math.round((value / prev - 1) * 1000) / 10 : null };
+    });
+}

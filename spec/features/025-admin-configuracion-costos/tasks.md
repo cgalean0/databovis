@@ -36,9 +36,9 @@
 ## 4. Frontend
 
 - [x] T14. `useCostSettings` con el usuario actual como actor, raíz de composición `repository.ts` y `views/presenters.ts` (formato e historial, 6 pruebas).
-- [ ] T15. `CostSettingsView` con las pestañas Leche, Medicamentos, Dietas, Inflación e Historial. Parcial (PR 5): Leche con cambio de precio, Medicamentos en lectura e Historial, con `PriceChangeDialog`. PR 6: edición de precio (con presentación) y alias de medicamentos; lectura de importes con formato argentino ("5.000" = 5000). Faltan Dietas e Inflación (PR 7).
+- [x] T15. `CostSettingsView` con las pestañas Leche, Medicamentos, Dietas, Inflación e Historial. #31: Leche, Medicamentos en lectura e Historial. #32: edición de precio y alias de medicamentos; importes en formato argentino. PR 7: Dietas (precio propio o genérico; sin servidor muestra solo el genérico) e Inflación (carga o corrección de un mes, variación mensual).
 - [x] T16. Entrada "Configuración de costos" en el menú de Administración (solo lo ve el ADMIN; el dominio rechaza cambios de otro rol). Probado en el navegador: cambio sin motivo rechazado junto al campo; con motivo queda vigente y en el historial; a 360 px sin desborde.
-- [ ] T17. Exportar `listDiets` desde `modules/recria/index.ts` y lo que usa 026 desde `modules/admin/index.ts`.
+- [x] T17. `listDiets` y `Diet` exportados desde `modules/recria/index.ts`; `useCostSettings`, `costSettingsRepository`, `priceAt`, `resolvePrice`, `toTodayPesos`, `doseCost` y `valueDoses` desde `modules/admin/index.ts` para la 026.
 
 ## 5. Servidor (D-09)
 
@@ -46,8 +46,8 @@
 
 ## 6. Verificación
 
-- [ ] T19. Pruebas de Node (incluida la de límites) y `pnpm build` en verde.
-- [ ] T20. Recorrido manual a 360 px, tablet y escritorio (AC-01 a AC-11), con capturas en el PR.
+- [x] T19. Pruebas de Node en verde (cliente 312/313; la que falla es MOV-01, previa) y `vite build` correcto; TypeScript sin errores en los archivos de costos.
+- [ ] T20. Recorrido manual a 360 px, tablet y escritorio (AC-01 a AC-11), con capturas en el PR. Hecho en escritorio y 360 px sin servidor; faltan tablet, Dietas con dietas reales del servidor y las capturas.
 
 ## 7. Cierre
 
