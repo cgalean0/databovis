@@ -160,7 +160,7 @@ flowchart TD
 | Módulo | API pública (`index.ts`) | Qué hace |
 |---|---|---|
 | `modules/preparto` | `PrePartoOperatorEntry`, `PrePartoVetPanel`, `usePrePartoArea` | **Operario:** alta de terneros, marcar LISTO, registrar muerte. **Vet:** ingresos y detalle de los terneros en preparto. Carga los terneros `EN_PREPARTO`, y también los `EN_GUACHERA` como solo lectura para que el partero vea que su ternero ya fue ingresado. |
-| `modules/guachera` | `GuacheraVetPanel`, `useGuacheraArea` | Panel del vet de guachera: vista general, "Listos para trasladar" (cola de traslado), animales, clínica, historial, leche, exportar y farmacia. Carga los terneros `EN_GUACHERA`. |
+| `modules/guachera` | `GuacheraVetPanel`, `useGuacheraArea` | Panel del vet de guachera: vista general por zonas (con el pedido de leche al final), "Listos para trasladar" (cola de traslado), corrales con "Aplicar evento", animales, clínica (con los tratamientos de hoy), historial, exportar y farmacia. En celular y tablet se navega solo con el menú inferior. Carga los terneros `EN_GUACHERA`. |
 | `modules/admin` | `AdminEntry` | Tablero de administración. Lee los datos de preparto y guachera **a través de sus API públicas** (`usePrePartoArea`, `useGuacheraArea`). |
 | `modules/farmacia` | `FarmaciaDashboard`, `VetPharmacyOrders` | Sin cambios de dominio. `VetPharmacyOrders` recibe `defaultArea`, así que, dentro del panel de cada área, el pedido arranca con esa área elegida. Tambo 1, Tambo 2 y Feedlot siguen disponibles como destinos. **Reemplazado por la feature 021 (sección 12): cada vet pide solo para su área a cargo.** |
 
