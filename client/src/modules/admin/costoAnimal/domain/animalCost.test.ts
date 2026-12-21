@@ -50,6 +50,10 @@ describe("costo real de un animal", () => {
     }, settings, toMs("2026-01-21T00:00:00"));
     // Jan 1–10: 40 L at $100. Jan 11–20: 4 days of 4 L and 6 days of 6 L at $200.
     near(cost?.stages[1].milk, 4_000 + 10_400);
+    // D-08: the spending of each day, for the period summary.
+    near(cost?.daily["2026-01-01"], 400);
+    near(cost?.daily["2026-01-20"], 1_200);
+    near(Object.values(cost?.daily ?? {}).reduce((sum, v) => sum + v, 0), 14_400);
   });
 
   it("un animal muerto cuesta hasta su muerte (AC-02)", () => {

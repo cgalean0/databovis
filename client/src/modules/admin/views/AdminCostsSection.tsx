@@ -51,7 +51,7 @@ export default function AdminCostsSection({
         ))}
       </div>
       {tab === "produccion" && <ProductionCosts periodo={periodo} setPeriodo={setPeriodo} />}
-      {tab === "animales" && <AnimalCostsView />}
+      {tab === "animales" && <AnimalCostsView periodo={periodo} setPeriodo={setPeriodo} />}
       {tab === "precios" && <CostSettingsView currentUser={currentUser} />}
     </div>
   );
