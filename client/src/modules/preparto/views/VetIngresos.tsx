@@ -1,3 +1,4 @@
+import { animalNumber, formatAnimalId } from "../../../utils/ids";
 import { Clock, CheckCircle, AlertTriangle, Home, Eye } from "lucide-react";
 import type { Ternero } from "../../../types";
 import { fmtShort } from "../../../utils/dates";
@@ -70,11 +71,11 @@ export default function VetIngresos({
                 pg.items.map((t) => (
                   <tr key={t.id} className="hover:bg-muted/50 transition-colors">
                     <td className="px-4 py-3">
-                      <p className="font-semibold text-foreground text-sm">{t.caravana || "—"}</p>
-                      {t.botonIdentificatorio && <p className="font-mono text-xs text-muted-foreground">{t.botonIdentificatorio}</p>}
+                      <p className="font-mono text-[32px] leading-none font-bold tabular-nums whitespace-nowrap text-foreground">{animalNumber(t)}</p>
+                      {t.botonIdentificatorio && <p className="font-mono text-xs text-muted-foreground">Btn {formatAnimalId(t.botonIdentificatorio)}</p>}
                     </td>
                     <td className="px-4 py-3 text-muted-foreground whitespace-nowrap text-xs">{fmtShort(t.fechaNacimiento)}</td>
-                    <td className="px-4 py-3 font-mono text-xs">{t.vacaMadre}</td>
+                    <td className="px-4 py-3 font-mono text-xs">{formatAnimalId(t.vacaMadre)}</td>
                     <td className="px-4 py-3 text-muted-foreground text-xs">{t.sexo === "M" ? "Macho" : "Hembra"}</td>
                     <td className="px-4 py-3 font-mono text-xs">{t.peso} kg</td>
                     <td className="px-4 py-3"><EstadoText estado={t.estadoGeneral} /></td>

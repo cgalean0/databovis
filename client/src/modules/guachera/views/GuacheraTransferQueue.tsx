@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 import AdmissionDialog from "../components/AdmissionDialog";
 import type { UseTransferQueueReturn } from "../hooks/useTransferQueue";
-import { formatAnimalId } from "../../../utils/ids";
+import { animalNumber, formatAnimalId } from "../../../utils/ids";
 import { Pagination, usePagination } from "../../../components/ui/Pagination";
 
 interface GuacheraTransferQueueProps {
@@ -136,10 +136,8 @@ export default function GuacheraTransferQueue({
                       <span className="text-xs text-muted-foreground">
                         Caravana
                       </span>
-                      <span className="font-mono text-[24px] font-extrabold leading-none tracking-tight text-foreground tabular-nums">
-                        {calf.caravana
-                          ? formatAnimalId(calf.caravana)
-                          : formatAnimalId(calf.senasaId)}
+                      <span className="font-mono text-[32px] leading-none font-bold tabular-nums whitespace-nowrap text-foreground">
+                        {animalNumber(calf)}
                       </span>
                     </div>
                     <span
@@ -152,7 +150,7 @@ export default function GuacheraTransferQueue({
                       {isHembra ? "Hembra" : "Macho"}
                     </span>
                     <p className="mt-1 truncate font-mono text-[12px] text-muted-foreground">
-                      Btn {calf.senasaId || "—"}
+                      Btn {formatAnimalId(calf.senasaId)}
                     </p>
                   </div>
 
@@ -208,13 +206,11 @@ export default function GuacheraTransferQueue({
                       className="hover:bg-muted/50 transition-colors"
                     >
                       <td className="px-2.5 lg:px-4 py-2.5 lg:py-3 min-w-0">
-                        {calf.caravana && (
-                          <p className="font-mono font-bold text-sm text-foreground tabular-nums">
-                            {formatAnimalId(calf.caravana)}
-                          </p>
-                        )}
+                        <p className="font-mono text-[32px] leading-none font-bold tabular-nums whitespace-nowrap text-foreground">
+                          {animalNumber(calf)}
+                        </p>
                         <p className="font-mono text-muted-foreground text-[11px] lg:text-xs truncate max-w-[130px] lg:max-w-none">
-                          Btn {calf.senasaId || "—"}
+                          Btn {formatAnimalId(calf.senasaId)}
                         </p>
                       </td>
 

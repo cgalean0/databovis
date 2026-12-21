@@ -30,7 +30,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "../../../app/components/ui/sheet";
-import { formatAnimalId, isBackendId } from "../../../utils/ids";
+import { animalNumber, formatAnimalId, isBackendId } from "../../../utils/ids";
 import { STAGE_META, STAGE_ORDER } from "../../../utils/stages";
 import { getHealthBadge, getLatestPeso } from "./AnimalExpandedDetail";
 import type { ClinicalEditTarget } from "./ClinicalEventModal";
@@ -286,9 +286,7 @@ export function MobileAnimalDetail({
   const events = useMemo(() => buildMobileEvents(data, ternero), [data, ternero]);
   const latestEvents = events.slice(0, 2);
 
-  const caravanaLabel = ternero.caravana
-    ? formatAnimalId(ternero.caravana)
-    : formatAnimalId(ternero.senasaId);
+  const caravanaLabel = animalNumber(ternero);
 
   return (
     <div className="flex-1 min-h-0 flex flex-col bg-background">
@@ -299,7 +297,7 @@ export function MobileAnimalDetail({
           {/* ── Identidad ── */}
           <div>
             <SectionLabel>Caravana</SectionLabel>
-            <p className="text-[40px] font-extrabold font-mono leading-none tracking-tight text-foreground">
+            <p className="font-mono text-[32px] leading-none font-bold tabular-nums whitespace-nowrap text-foreground">
               {caravanaLabel}
             </p>
             <div className="mt-3 flex flex-wrap items-center gap-1.5">
@@ -363,9 +361,7 @@ export function MobileAnimalDetail({
               <InfoRow
                 label="Botón"
                 value={
-                  ternero.botonIdentificatorio
-                    ? ternero.botonIdentificatorio
-                    : "—"
+                  formatAnimalId(ternero.botonIdentificatorio)
                 }
               />
               <InfoRow
@@ -665,9 +661,7 @@ export function MobileAnimalEvents({
   const events = useMemo(() => buildMobileEvents(data, ternero), [data, ternero]);
   const groups = useMemo(() => groupEventsByDay(events), [events]);
 
-  const caravanaLabel = ternero.caravana
-    ? formatAnimalId(ternero.caravana)
-    : formatAnimalId(ternero.senasaId);
+  const caravanaLabel = animalNumber(ternero);
 
   return (
     <div className="flex-1 min-h-0 flex flex-col bg-background">

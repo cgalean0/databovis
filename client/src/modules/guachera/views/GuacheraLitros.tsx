@@ -119,7 +119,7 @@ export default function GuacheraLitros({ order, delays, savingId, error, onSetDe
                   className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3 sm:px-5"
                 >
                   <div className="min-w-0">
-                    <p className="font-mono text-sm font-semibold text-foreground">{row.label}</p>
+                    <p className="font-mono text-[32px] leading-none font-bold tabular-nums whitespace-nowrap text-foreground">{row.label}</p>
                     <p className="text-xs text-muted-foreground">
                       Semana {row.week}
                       {row.delay > 0 ? ` · va como semana ${row.adjustedWeek}` : ""} · {formatLiters(row.litersPerToma)} L por toma

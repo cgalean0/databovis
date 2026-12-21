@@ -1,3 +1,4 @@
+import { animalNumber } from "../../../utils/ids";
 import { useId, useMemo, useState, type FormEvent } from "react";
 import { ArrowLeft, Plus, MoveRight, Syringe } from "lucide-react";
 import type { Ternero } from "../../../types";
@@ -387,7 +388,7 @@ function PenDetail({ pen, pens, groupEvents, calves, performedBy, message, onBac
 }
 
 function calfLabel(calf: Ternero): string {
-  return calf.caravana || calf.senasaId || calf.id;
+  return animalNumber(calf);
 }
 
 function AddCalfForm({
@@ -527,7 +528,7 @@ function MemberRow({
       <label className="flex min-h-11 min-w-0 items-center gap-3 touch-manipulation">
         <input type="checkbox" name="pickCalf" checked={picked} onChange={onToggle} className="size-5 shrink-0" />
         <span className="min-w-0">
-          <span className="block whitespace-nowrap font-mono text-lg font-bold">{calfLabel(calf)}</span>
+          <span className="block font-mono text-[32px] leading-none font-bold tabular-nums whitespace-nowrap">{calfLabel(calf)}</span>
           <span className="block text-sm text-muted-foreground">
             Semana {weekOfLife(calf.fechaNacimiento)}
             {weaned ? ` · ${calf.sexo === "H" ? "Deslechada" : "Deslechado"}` : ""}

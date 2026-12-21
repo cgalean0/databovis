@@ -22,7 +22,7 @@ import type {
 } from "../../../app/data/clinicalTypes";
 import { StageBadge, StatusPill } from "../../../components/ui/display";
 import { diasEnGuachera } from "../../../utils/dates";
-import { formatAnimalId } from "../../../utils/ids";
+import { animalNumber } from "../../../utils/ids";
 import {
   formatDayMonth,
   getActiveTratamiento,
@@ -223,7 +223,7 @@ export default function HistorialClinico({
   async function handleExitConfirm(id: string): Promise<boolean> {
     const ok = await onExit(id);
     if (ok) {
-      const label = exitTarget?.caravana || exitTarget?.senasaId || id;
+      const label = exitTarget ? animalNumber(exitTarget) : id;
       setExitSuccess(`Ternero egresado: ${label}.`);
       setExpandedId((prev) => (prev === id ? null : prev));
     }
@@ -494,10 +494,8 @@ export default function HistorialClinico({
                             <span className="font-bold text-muted-foreground text-[10px]">
                               Caravana
                             </span>
-                            <span className="font-mono text-base font-extrabold text-foreground tabular-nums">
-                              {t.caravana
-                                ? formatAnimalId(t.caravana)
-                                : formatAnimalId(t.senasaId)}
+                            <span className="font-mono text-[32px] leading-none font-bold tabular-nums whitespace-nowrap text-foreground">
+                              {animalNumber(t)}
                             </span>
                           </div>
                           <span
@@ -903,10 +901,8 @@ export default function HistorialClinico({
                                     <p className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
                                       Caravana
                                     </p>
-                                    <p className="font-mono text-[clamp(1.5rem,7vw,2rem)] whitespace-nowrap font-extrabold leading-tight tracking-tight text-foreground">
-                                      {t.caravana
-                                        ? formatAnimalId(t.caravana)
-                                        : formatAnimalId(t.senasaId)}
+                                    <p className="font-mono text-[32px] leading-none font-bold tabular-nums whitespace-nowrap text-foreground">
+                                      {animalNumber(t)}
                                     </p>
                                   </div>
                                   <div className="flex shrink-0 items-center gap-1.5 pt-1">
@@ -1016,10 +1012,8 @@ function FragmentRow({
               className={`w-2.5 h-2.5 rounded-full flex-shrink-0 ${healthDot}`}
             />
             <div>
-              <p className="font-semibold text-foreground text-sm">
-                {ternero.caravana
-                  ? formatAnimalId(ternero.caravana)
-                  : formatAnimalId(ternero.senasaId)}
+              <p className="font-mono text-[32px] leading-none font-bold tabular-nums whitespace-nowrap text-foreground">
+                {animalNumber(ternero)}
               </p>
             </div>
           </div>

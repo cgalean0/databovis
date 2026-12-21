@@ -18,7 +18,7 @@ import {
   remainingDaysBadge,
   type TreatmentCard,
 } from "../../../utils/mobileTratamientos.ts"; // tu segundo archivo
-import { formatAnimalId } from "../../../utils/ids.ts";
+import { animalNumber } from "../../../utils/ids.ts";
 
 interface TreatmentsScreenProps {
   ternero: Ternero;
@@ -134,10 +134,8 @@ export function TratamientoScreenMobile({
             <p className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
               Caravana
             </p>
-            <span className="font-mono text-[32px] font-extrabold leading-tight tracking-tight text-foreground">
-              {ternero.caravana
-                ? formatAnimalId(ternero.caravana)
-                : formatAnimalId(ternero.senasaId)}
+            <span className="font-mono text-[32px] leading-none font-bold tabular-nums whitespace-nowrap text-foreground">
+              {animalNumber(ternero)}
             </span>
           </div>
         </button>

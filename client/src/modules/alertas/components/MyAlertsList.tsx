@@ -1,4 +1,4 @@
-import { formatAnimalId } from "../../../utils/ids";
+import AnimalNumber from "../../../components/ui/AnimalNumber";
 import { listView, relativeTime, symptomsLabel } from "../domain/rules.ts";
 import type { Alert } from "../domain/types.ts";
 import { useStaffName } from "../hooks/useStaffName.ts";
@@ -48,10 +48,8 @@ export default function MyAlertsList({ alerts, loading, loaded = true, error, on
         <ul aria-label="Mis alertas" className="space-y-2">
           {alerts.map((a) => (
             <li key={a.id} className="rounded-xl border border-border bg-card px-4 py-3">
-              <div className="flex items-baseline justify-between gap-3">
-                <span className="min-w-0 truncate font-semibold text-foreground">
-                  {a.caravana || formatAnimalId(a.senasaId)}
-                </span>
+              <div className="flex items-center justify-between gap-3">
+                <AnimalNumber animal={a} showKind className="min-w-0" />
                 <AlertStatusBadge status={a.status} />
               </div>
               <p className="mt-1 break-words text-sm text-foreground">{symptomsLabel(a.symptoms)}</p>

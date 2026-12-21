@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Eye, PawPrint, XCircle } from "lucide-react";
-import { formatAnimalId } from "../../../utils/ids";
+import { animalNumber } from "../../../utils/ids";
+import AnimalNumber from "../../../components/ui/AnimalNumber";
 import { describeError, markSeen } from "../adapters/alertsApi.ts";
 import { listView, relativeTime, symptomsLabel } from "../domain/rules.ts";
 import type { Alert } from "../domain/types.ts";
@@ -47,7 +48,7 @@ export default function AlertInbox({
     setActionError(null);
     try {
       await markSeen(alert.id, performedBy);
-      await onChanged(`Alerta de ${alert.caravana || formatAnimalId(alert.senasaId)} marcada como vista.`);
+      await onChanged(`Alerta de ${animalNumber(alert)} marcada como vista.`);
     } catch (e) {
       setActionError(describeError(e));
     } finally {
@@ -93,10 +94,8 @@ export default function AlertInbox({
         <ul aria-label="Alertas sin cerrar" className="space-y-3">
           {alerts.map((a) => (
             <li key={a.id} className="rounded-xl border border-border bg-card px-4 py-3">
-              <div className="flex items-baseline justify-between gap-3">
-                <span className="min-w-0 truncate font-semibold text-foreground">
-                  {a.caravana || formatAnimalId(a.senasaId)}
-                </span>
+              <div className="flex items-center justify-between gap-3">
+                <AnimalNumber animal={a} showKind className="min-w-0" />
                 <AlertStatusBadge status={a.status} />
               </div>
               <p className="mt-1 break-words text-sm text-foreground">{symptomsLabel(a.symptoms)}</p>
@@ -136,7 +135,7 @@ export default function AlertInbox({
           performedBy={performedBy}
           onClosed={async (closed) => {
             setClosing(null);
-            await onChanged(`Alerta de ${closed.caravana || formatAnimalId(closed.senasaId)} cerrada.`);
+            await onChanged(`Alerta de ${animalNumber(closed)} cerrada.`);
           }}
           onCancel={() => setClosing(null)}
         />

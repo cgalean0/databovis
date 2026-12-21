@@ -6,7 +6,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "../../../app/components/ui/dialog";
-import { formatAnimalId } from "../../../utils/ids";
+import { animalNumber } from "../../../utils/ids";
 import { closeAlert, describeError } from "../adapters/alertsApi.ts";
 import { validateClosingNote } from "../domain/rules.ts";
 import type { Alert } from "../domain/types.ts";
@@ -27,7 +27,7 @@ export default function CloseAlertDialog({ alert, performedBy, onClosed, onCance
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [serverError, setServerError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const name = alert.caravana || formatAnimalId(alert.senasaId);
+  const name = animalNumber(alert);
 
   async function handleConfirm() {
     if (submitting) return;

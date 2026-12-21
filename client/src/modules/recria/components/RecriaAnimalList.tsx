@@ -1,5 +1,5 @@
 import { Pagination, usePagination } from "../../../components/ui/Pagination";
-import { formatAnimalId } from "../../../utils/ids";
+import { animalNumber, formatAnimalId } from "../../../utils/ids";
 import { dailyGainLabel, daysInRecria, weightLabel } from "../domain/rules.ts";
 import type { RecriaCalf } from "../domain/types.ts";
 
@@ -48,16 +48,16 @@ export default function RecriaAnimalList({
                 selected ? "border-primary bg-primary/5" : "border-border bg-card hover:bg-muted/50"
               }`}
             >
-              <span className="flex items-baseline justify-between gap-3">
-                <span className="min-w-0 truncate font-semibold text-foreground">
-                  {calf.caravana || formatAnimalId(calf.senasaId)}
+              <span className="flex items-center justify-between gap-3">
+                <span className="min-w-0 font-mono text-[32px] leading-none font-bold tabular-nums whitespace-nowrap text-foreground">
+                  {animalNumber(calf)}
                 </span>
                 <span className="flex-shrink-0 text-xs text-muted-foreground">
                   {days == null ? "—" : `${days} ${days === 1 ? "día" : "días"} en recría`}
                 </span>
               </span>
               <span className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-xs text-muted-foreground tabular-nums">
-                <span>SENASA {formatAnimalId(calf.senasaId)}</span>
+                <span>Botón: {formatAnimalId(calf.senasaId)}</span>
                 <span>Último peso: {weightLabel(calf.lastWeightKg)}</span>
                 <span>Ganancia: {dailyGainLabel(calf.dailyGainKg)}</span>
               </span>

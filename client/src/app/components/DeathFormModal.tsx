@@ -1,4 +1,5 @@
 import { useRef, useState, type FormEvent } from "react";
+import { animalNumber } from "../../utils/ids";
 import { CAUSAS_MUERTE, type CausaMuerte } from "../../types/ternero";
 import {
   Dialog,
@@ -99,7 +100,7 @@ export default function DeathFormModal({
             Registrar muerte
           </DialogTitle>
           <DialogDescription className="mt-1">
-            {ternero.senasaId || ternero.caravana || ternero.id}
+            <span className="font-mono text-[32px] leading-none font-bold tabular-nums text-foreground">{animalNumber(ternero)}</span>
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">

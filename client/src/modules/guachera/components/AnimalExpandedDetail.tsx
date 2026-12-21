@@ -27,7 +27,7 @@ import type {
 } from "../../../app/data/clinicalTypes";
 import { StageBadge, StatusPill } from "../../../components/ui/display";
 import { diasEnGuachera } from "../../../utils/dates";
-import { formatAnimalId, isBackendId } from "../../../utils/ids";
+import { animalNumber, formatAnimalId, isBackendId } from "../../../utils/ids";
 import {
   getSemanaActual,
   STAGE_META,
@@ -363,10 +363,8 @@ export default function AnimalExpandedDetail({
             <span className="font-bold text-xs text-muted-foreground">
               Caravana
             </span>
-            <span className="font-mono font-bold">
-              {ternero.caravana
-                ? formatAnimalId(ternero.caravana)
-                : formatAnimalId(ternero.senasaId)}
+            <span className="font-mono text-[32px] leading-none font-bold tabular-nums whitespace-nowrap text-foreground">
+              {animalNumber(ternero)}
             </span>
             <div className="flex gap-2">
               {ternero.etapaActual && (
@@ -386,7 +384,7 @@ export default function AnimalExpandedDetail({
               label="Botón"
               value={
                 ternero.botonIdentificatorio
-                  ? ternero.botonIdentificatorio
+                  ? formatAnimalId(ternero.botonIdentificatorio)
                   : ""
               }
             />
@@ -529,7 +527,7 @@ export default function AnimalExpandedDetail({
               Editar datos del animal (estado local)
             </p>
             <span className="font-mono text-[11px] text-muted-foreground">
-              Botón: {ternero.senasaId || "—"}
+              Botón: {formatAnimalId(ternero.senasaId)}
             </span>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">

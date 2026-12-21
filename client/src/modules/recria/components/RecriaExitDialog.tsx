@@ -1,5 +1,5 @@
 import { useId, useState } from "react";
-import { formatAnimalId } from "../../../utils/ids";
+import { animalNumber, formatAnimalId } from "../../../utils/ids";
 import { describeError, exitRecria } from "../adapters/recriaApi.ts";
 import { EXIT_DESTINATIONS } from "../domain/rules.ts";
 import type { ExitDestinationCode, RecriaCalf } from "../domain/types.ts";
@@ -19,7 +19,7 @@ export default function RecriaExitDialog({ calf, performedBy, onExited, onCancel
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [missing, setMissing] = useState(false);
-  const name = calf.caravana || formatAnimalId(calf.senasaId);
+  const name = animalNumber(calf);
 
   async function confirm() {
     if (!destination) {

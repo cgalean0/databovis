@@ -1,6 +1,6 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { ArrowLeft } from "lucide-react";
-import { formatAnimalId } from "../../../utils/ids";
+import { animalNumber, formatAnimalId } from "../../../utils/ids";
 import { penLabel } from "../domain/pens.ts";
 import { dailyGainLabel, daysInRecria, formatIsoDate, weightLabel } from "../domain/rules.ts";
 import type { Pen, RecriaCalf } from "../domain/types.ts";
@@ -65,12 +65,12 @@ export default function RecriaAnimalDetail({
           id="recria-detail-title"
           ref={headingRef}
           tabIndex={-1}
-          className="font-serif text-xl text-foreground text-balance focus:outline-none"
+          className="font-mono text-[32px] leading-none font-bold tabular-nums whitespace-nowrap text-foreground focus:outline-none"
         >
-          {calf.caravana || formatAnimalId(calf.senasaId)}
+          {animalNumber(calf)}
         </h2>
         <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-4">
-          <Fact label="SENASA" value={formatAnimalId(calf.senasaId)} />
+          <Fact label="Botón" value={formatAnimalId(calf.senasaId)} />
           <Fact label="Corral" value={penLabel(calf.penNumber)} />
           <Fact label="Días en recría" value={days == null ? "—" : String(days)} />
           <Fact label="Último peso" value={weightLabel(calf.lastWeightKg)} />

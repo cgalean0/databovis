@@ -4,7 +4,7 @@ import VetLayout, { type VetNavItem } from "../../../app/components/VetLayout";
 import DeathFormModal from "../../../app/components/DeathFormModal";
 import { useDeathRegistration } from "../../../hooks/useDeathRegistration";
 import type { Usuario } from "../../../types";
-import { formatAnimalId } from "../../../utils/ids";
+import { animalNumber } from "../../../utils/ids";
 import { AlertInbox, useOpenAlerts } from "../../alertas";
 import { VetPharmacyOrders } from "../../farmacia";
 import { TodayTreatmentsCard, TodayTreatmentsView } from "../../tratamientos";
@@ -85,7 +85,7 @@ export default function RecriaVetPanel({ currentUser, onSwitchUser, areaSelector
   async function handleExited(calf: RecriaCalf, destinationLabel: string) {
     await Promise.all([refresh(), refreshPens()]);
     setExiting(null);
-    setMessage(`${calf.caravana || formatAnimalId(calf.senasaId)} egresó a ${destinationLabel}.`);
+    setMessage(`${animalNumber(calf)} egresó a ${destinationLabel}.`);
   }
 
   return (

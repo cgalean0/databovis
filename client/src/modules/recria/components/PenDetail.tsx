@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { ArrowLeft } from "lucide-react";
 import { Pagination, usePagination } from "../../../components/ui/Pagination";
-import { formatAnimalId } from "../../../utils/ids";
+import { animalNumber } from "../../../utils/ids";
 import { formatDateTime, kgLabel, readingLabel } from "../domain/pens.ts";
 import type { Diet, Pen, RecriaCalf } from "../domain/types.ts";
 import { useDietChanges, useReadings } from "../hooks/useHistory";
@@ -67,8 +67,8 @@ export default function PenDetail({ pen, diets, animals, performedBy, onBack, on
         ) : (
           <ul aria-label={`Animales de ${pen.name}`} className="flex flex-wrap gap-2">
             {pg.items.map((c) => (
-              <li key={c.id} className="rounded-lg border border-border bg-card px-3 py-1.5 text-sm tabular-nums">
-                {c.caravana || formatAnimalId(c.senasaId)}
+              <li key={c.id} className="rounded-lg border border-border bg-card px-3 py-2 font-mono text-[32px] leading-none font-bold tabular-nums whitespace-nowrap text-foreground">
+                {animalNumber(c)}
               </li>
             ))}
           </ul>

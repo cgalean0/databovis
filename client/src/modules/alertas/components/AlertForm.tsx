@@ -146,7 +146,7 @@ export default function AlertForm({ calves, loading, loadError, performedBy, onS
           {serverError}
         </p>
       ) : null}
-      <button type="submit" disabled={saving} className={PRIMARY}>
+      <button type="submit" disabled={saving} className={`${PRIMARY} min-h-14 w-full justify-center text-[17px]`}>
         <Siren size={15} aria-hidden="true" />
         {saving ? "Enviando…" : "Avisar al veterinario"}
       </button>

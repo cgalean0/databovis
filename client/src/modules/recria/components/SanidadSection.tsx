@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import { useClinicalLocalStore } from "../../../hooks/useClinicalLocalStore";
 import { useStaff } from "../../usuarios";
-import { formatAnimalId } from "../../../utils/ids";
+import { animalNumber } from "../../../utils/ids";
 import type { RecriaCalf } from "../domain/types.ts";
 import RecriaAnimalList from "./RecriaAnimalList";
 import TreatmentForm from "./TreatmentForm";
@@ -56,7 +56,7 @@ export default function SanidadSection({ animals, loading, error, responsable, o
               tabIndex={-1}
               className="font-serif text-xl text-foreground text-balance focus:outline-none"
             >
-              Sanidad de {selected.caravana || formatAnimalId(selected.senasaId)}
+              Sanidad de {animalNumber(selected)}
             </h2>
             <div className="rounded-xl border border-border bg-card p-4">
               <h3 className="mb-3 font-semibold text-foreground">Registrar tratamiento</h3>

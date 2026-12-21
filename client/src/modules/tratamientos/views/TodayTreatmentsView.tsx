@@ -1,3 +1,4 @@
+import { animalNumber } from "../../../utils/ids";
 import { Check, RefreshCw } from "lucide-react";
 import { useTodayTreatments } from "../hooks/useTodayTreatments.ts";
 import {
@@ -76,7 +77,10 @@ export default function TodayTreatmentsView({ area, performedBy }: TodayTreatmen
         <div className="space-y-4">
           {groups.map((group) => (
             <article key={group.calfId} className="rounded-xl border border-border bg-card p-4">
-              <h3 className="mb-2 text-base font-semibold text-foreground">{group.label}</h3>
+              <h3 className="mb-2">
+                <span className="block font-mono text-xs uppercase tracking-widest text-muted-foreground">Ternero</span>
+                <span className="font-mono text-[32px] leading-none font-bold tabular-nums whitespace-nowrap text-foreground">{animalNumber(group.doses[0])}</span>
+              </h3>
               <ul className="divide-y divide-border">
                 {group.doses.map((item) => {
                   const saving = savingIds.includes(item.doseId);
