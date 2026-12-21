@@ -88,7 +88,8 @@ describe("alertsApi", () => {
     await listAlertCalves("RECRIA");
     assert.equal(calls[0].url, "/api/v1/guachera/calves");
     assert.equal(calls[1].url, "/api/v1/recria/calves");
-    assert.deepEqual(guachera, [{ id: "c1", senasaId: "0000000001", caravana: "CAR-1" }]);
+    // Sex is kept: the peón confirms it when typing the calf number (spec 023 S7).
+    assert.deepEqual(guachera, [{ id: "c1", senasaId: "0000000001", caravana: "CAR-1", sex: "M" }]);
   });
 
   it("surfaces the server message verbatim and falls back for connection errors", async () => {

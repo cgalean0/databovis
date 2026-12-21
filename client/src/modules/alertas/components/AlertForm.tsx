@@ -1,6 +1,6 @@
 import { useId, useState, type FormEvent } from "react";
 import { Siren } from "lucide-react";
-import { formatAnimalId } from "../../../utils/ids";
+import CalfLookup from "../../../components/ui/CalfLookup";
 import { createAlert, describeError } from "../adapters/alertsApi.ts";
 import { MAX_NOTE_LENGTH, SYMPTOMS, validateAlert } from "../domain/rules.ts";
 import type { AlertCalf, AlertErrors, Symptom } from "../domain/types.ts";
@@ -15,7 +15,7 @@ interface AlertFormProps {
   onSaved: (message: string) => void | Promise<void>;
 }
 
-/** "Avisar ternero enfermo": calf + symptoms + optional note; validates like the server (R-02). */
+/** "Avisar ternero enfermo": calf (typed by its last digits + sex, spec 023 S7) + symptoms + optional note; validates like the server (R-02). */
 export default function AlertForm({ calves, loading, loadError, performedBy, onSaved }: AlertFormProps) {
   const uid = useId();
   const calfId = `${uid}-calf`;
@@ -27,6 +27,8 @@ export default function AlertForm({ calves, loading, loadError, performedBy, onS
   const [errors, setErrors] = useState<AlertErrors>({});
   const [serverError, setServerError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  // Remounts the lookup after a sent alert, so the next calf starts from an empty number.
+  const [lookupKey, setLookupKey] = useState(0);
 
   function toggle(code: Symptom) {
     setSymptoms((current) => (current.includes(code) ? current.filter((s) => s !== code) : [...current, code]));
@@ -47,6 +49,7 @@ export default function AlertForm({ calves, loading, loadError, performedBy, onS
     try {
       await createAlert({ calfId: calf, symptoms, note, performedBy });
       setCalf("");
+      setLookupKey((key) => key + 1);
       setSymptoms([]);
       setNote("");
       await onSaved("Alerta enviada. El veterinario ya la puede ver.");
@@ -60,30 +63,15 @@ export default function AlertForm({ calves, loading, loadError, performedBy, onS
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-4 rounded-xl border border-border bg-card p-4">
       <div>
-        <label htmlFor={calfId} className={LABEL}>
-          Ternero
-        </label>
-        <select
-          id={calfId}
-          name="calfId"
-          value={calf}
-          onChange={(e) => setCalf(e.target.value)}
-          aria-invalid={errors.calfId ? true : undefined}
-          aria-describedby={errors.calfId ? `${calfId}-error` : undefined}
-          className={`${FIELD} ${errors.calfId ? "border-red-400" : "border-border"}`}
-        >
-          <option value="">{loading ? "Cargando terneros…" : "Elegí el ternero…"}</option>
-          {calves.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.caravana || formatAnimalId(c.senasaId)} · SENASA {formatAnimalId(c.senasaId)}
-            </option>
-          ))}
-        </select>
-        {errors.calfId ? (
-          <p id={`${calfId}-error`} className="mt-1 text-sm text-red-700">
-            {errors.calfId}
-          </p>
-        ) : null}
+        <CalfLookup
+          key={lookupKey}
+          calves={calves}
+          loading={loading}
+          selectedId={calf}
+          onSelect={setCalf}
+          inputId={calfId}
+          error={errors.calfId}
+        />
         {loadError ? (
           <p role="alert" className={`mt-2 ${ALERT_BOX}`}>
             {loadError}

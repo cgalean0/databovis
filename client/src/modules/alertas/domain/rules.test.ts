@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  listView,
   STATUS_LABELS,
   SYMPTOMS,
   MAX_NOTE_LENGTH,
@@ -78,5 +79,20 @@ describe("relativeTime", () => {
   });
   it("treats future timestamps (clock skew) as just now", () => {
     assert.equal(relativeTime(ago(-60_000), now), "hace un momento");
+  });
+});
+
+describe("listView (spec 023 S3)", () => {
+  it("shows the failure, never the empty state, when the first load failed", () => {
+    assert.equal(listView({ loading: false, loaded: false, count: 0 }), "failed");
+  });
+  it("shows loading until the first answer arrives", () => {
+    assert.equal(listView({ loading: true, loaded: false, count: 0 }), "loading");
+  });
+  it("shows the empty state only when the server answered an empty list", () => {
+    assert.equal(listView({ loading: false, loaded: true, count: 0 }), "empty");
+  });
+  it("keeps showing the last list when a later refresh fails", () => {
+    assert.equal(listView({ loading: false, loaded: true, count: 2 }), "list");
   });
 });

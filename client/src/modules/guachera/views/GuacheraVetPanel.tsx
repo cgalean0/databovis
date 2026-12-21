@@ -158,7 +158,9 @@ export default function GuacheraVetPanel({
             <AlertInbox
               alerts={peonAlerts.alerts}
               loading={peonAlerts.loading}
+              loaded={peonAlerts.loaded}
               error={peonAlerts.error}
+              onRetry={peonAlerts.refresh}
               performedBy={currentUser.email}
               onChanged={async (text) => {
                 await peonAlerts.refresh();

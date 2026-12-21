@@ -9,5 +9,5 @@ const NONE: Alert[] = [];
 export function useOpenAlerts(area: AlertArea) {
   const load = useCallback(() => listAlerts(area, { open: true }), [area]);
   const { data, loading, error, refresh } = usePolledResource(`open:${area}`, load);
-  return { alerts: data ?? NONE, loading, error, refresh };
+  return { alerts: data ?? NONE, loaded: data !== null, loading, error, refresh };
 }

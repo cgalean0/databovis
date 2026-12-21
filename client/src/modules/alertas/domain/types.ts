@@ -33,6 +33,8 @@ export interface AlertCalf {
   id: string;
   senasaId: string;
   caravana: string | null;
+  /** "M" or "H"; the peón confirms it when looking the calf up (spec 023 S7). */
+  sex: string | null;
 }
 
 export interface AlertDraft {

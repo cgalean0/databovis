@@ -9,5 +9,5 @@ const NONE: Alert[] = [];
 export function useMyAlerts(email: string) {
   const load = useCallback(() => listMyAlerts(email), [email]);
   const { data, loading, error, refresh } = usePolledResource(`mine:${email}`, load);
-  return { alerts: data ?? NONE, loading, error, refresh };
+  return { alerts: data ?? NONE, loaded: data !== null, loading, error, refresh };
 }

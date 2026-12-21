@@ -45,13 +45,14 @@ interface CalfRow {
   id: string;
   senasaId: string;
   caravana: string | null;
+  sex: string | null;
 }
 
 /** Calves a peón of the area can alert: guachera or recría calves. */
 export async function listAlertCalves(area: AlertArea): Promise<AlertCalf[]> {
   const route = area === "GUACHERA" ? "/api/v1/guachera/calves" : "/api/v1/recria/calves";
   const rows = await request<CalfRow[]>(route);
-  return rows.map(({ id, senasaId, caravana }) => ({ id, senasaId, caravana }));
+  return rows.map(({ id, senasaId, caravana, sex }) => ({ id, senasaId, caravana, sex: sex ?? null }));
 }
 
 /** Server messages (400/403/409) are shown verbatim; anything else is a connection problem. */

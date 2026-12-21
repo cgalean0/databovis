@@ -115,7 +115,9 @@ export default function RecriaVetPanel({ currentUser, onSwitchUser, areaSelector
             <AlertInbox
               alerts={alerts.alerts}
               loading={alerts.loading}
+              loaded={alerts.loaded}
               error={alerts.error}
+              onRetry={refreshAlerts}
               performedBy={currentUser.email}
               onChanged={async (text) => {
                 await refreshAlerts();

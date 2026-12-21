@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Eye, PawPrint, XCircle } from "lucide-react";
 import { formatAnimalId } from "../../../utils/ids";
 import { describeError, markSeen } from "../adapters/alertsApi.ts";
-import { relativeTime, symptomsLabel } from "../domain/rules.ts";
+import { listView, relativeTime, symptomsLabel } from "../domain/rules.ts";
 import type { Alert } from "../domain/types.ts";
 import { useStaffName } from "../hooks/useStaffName.ts";
 import AlertStatusBadge from "./AlertStatusBadge";
@@ -12,7 +12,11 @@ import { ALERT_BOX, SECONDARY } from "./formStyles.ts";
 interface AlertInboxProps {
   alerts: Alert[];
   loading: boolean;
+  /** False until the server answered once; a failed first load is not "no alerts" (spec 023 S3). */
+  loaded?: boolean;
   error: string | null;
+  /** Retries the load right away. */
+  onRetry?: () => void | Promise<void>;
   performedBy: string;
   /** Called after seen/close succeeded, with the text to announce. */
   onChanged: (message: string) => void | Promise<void>;
@@ -20,7 +24,17 @@ interface AlertInboxProps {
 }
 
 /** Vet inbox: non-closed alerts, newest first, with "Marcar vista", "Cerrar" and "Ir al animal" (R-04..R-06). */
-export default function AlertInbox({ alerts, loading, error, performedBy, onChanged, onGoToAnimal }: AlertInboxProps) {
+export default function AlertInbox({
+  alerts,
+  loading,
+  loaded = true,
+  error,
+  onRetry,
+  performedBy,
+  onChanged,
+  onGoToAnimal,
+}: AlertInboxProps) {
+  const view = listView({ loading, loaded, count: alerts.length });
   const nameOf = useStaffName();
   const [closing, setClosing] = useState<Alert | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -46,7 +60,7 @@ export default function AlertInbox({ alerts, loading, error, performedBy, onChan
       <h2 id="alerts-inbox-title" className="mb-3 font-serif text-xl text-foreground">
         Alertas
       </h2>
-      {error ? (
+      {error && view !== "failed" ? (
         <p role="alert" className={`mb-3 ${ALERT_BOX}`}>
           {error}
         </p>
@@ -56,9 +70,19 @@ export default function AlertInbox({ alerts, loading, error, performedBy, onChan
           {actionError}
         </p>
       ) : null}
-      {loading ? (
+      {view === "failed" ? (
+        <div className="rounded-xl border border-dashed border-red-300 px-4 py-8 text-center">
+          <p className="font-medium text-foreground">No pudimos cargar las alertas.</p>
+          <p className="mt-1 text-sm text-muted-foreground">Revisá la señal. La lista vuelve a intentarlo sola.</p>
+          {onRetry ? (
+            <button type="button" onClick={() => void onRetry()} className={`mt-3 ${SECONDARY}`}>
+              Reintentar ahora
+            </button>
+          ) : null}
+        </div>
+      ) : view === "loading" ? (
         <p className="text-sm text-muted-foreground">Cargando alertas…</p>
-      ) : alerts.length === 0 ? (
+      ) : view === "empty" ? (
         <div className="rounded-xl border border-dashed border-border px-4 py-10 text-center">
           <p className="font-medium text-foreground">No hay alertas abiertas.</p>
           <p className="mt-1 text-sm text-muted-foreground">
