@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import {
+  Clock,
   Activity,
   Check,
   ChevronDown,
@@ -9,6 +10,7 @@ import {
   Plus,
   Syringe,
 } from "lucide-react";
+import type { AddEventKind } from "../domain/addEvents";
 import type { Ternero } from "../../../types";
 import type {
   AnimalClinicalData,
@@ -48,7 +50,7 @@ interface TabletAnimalDetailProps {
       fechaIngresoGuachera?: string;
     },
   ) => void;
-  onOpenCreateEvent: (tipo: EventoTipo) => void;
+  onOpenCreateEvent: (tipo: AddEventKind) => void;
   onOpenEditEvent: (target: ClinicalEditTarget) => void;
   onQuickEval: () => void;
   onOpenTratamientos?: () => void;
@@ -344,6 +346,15 @@ export default function TabletAnimalDetail({
           >
             {editingMeta ? <Check size={16} /> : <Pencil size={16} />}
             {editingMeta ? "Guardar datos" : "Editar datos"}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onOpenCreateEvent("atraso")}
+            className="flex h-11 items-center justify-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-semibold text-foreground transition-colors hover:bg-muted/50"
+          >
+            <Clock size={17} aria-hidden="true" />
+            Atraso de alimentación
           </button>
 
           <button

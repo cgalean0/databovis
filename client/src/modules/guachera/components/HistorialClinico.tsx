@@ -45,6 +45,9 @@ import AnimalExpandedDetail, {
 import { MobileAnimalDetail, MobileAnimalEvents } from "./MobileAnimalDetail";
 import { TratamientoScreenMobile } from "./TratamientoScreenMobile";
 import TabletAnimalDetail from "./TabletAnimalDetail";
+import FeedingDelayDialog from "./FeedingDelayDialog";
+import type { AddEventKind } from "../domain/addEvents";
+import type { FeedingDelays } from "../hooks/useMilk";
 
 type MobileFilter = "todos" | "M" | "H" | "tratamiento";
 
@@ -69,6 +72,8 @@ interface HistorialClinicoProps {
   clearExitError?: () => void;
   onRequestDeath?: (t: Ternero) => void;
   setServerTerneros?: React.Dispatch<React.SetStateAction<Ternero[]>>;
+  /** The panel's feeding delays, so a delay set here updates the milk order (feature 026 S6). */
+  feedingDelays?: FeedingDelays;
 }
 
 export default function HistorialClinico({
@@ -84,6 +89,7 @@ export default function HistorialClinico({
   clearExitError = () => {},
   onRequestDeath = () => {},
   setServerTerneros,
+  feedingDelays,
 }: HistorialClinicoProps) {
   const actingEmail = useStaff().current.email;
   const store = useClinicalLocalStore(actingEmail);
@@ -242,7 +248,14 @@ export default function HistorialClinico({
     }
   }
 
-  function openCreateEvent(terneroId: string, tipo: EventoTipo) {
+  // Calf whose feeding delay dialog is open (feature 026 S6).
+  const [delayCalfId, setDelayCalfId] = useState<string | null>(null);
+
+  function openCreateEvent(terneroId: string, tipo: AddEventKind) {
+    if (tipo === "atraso") {
+      setDelayCalfId(terneroId);
+      return;
+    }
     setEditTarget(null);
     setEventModalTargetId(terneroId);
     setEventModalMode(tipo);
@@ -318,6 +331,18 @@ export default function HistorialClinico({
           onClearError={clearExitError}
         />
       )}
+
+      {feedingDelays && delayCalfId ? (
+        <FeedingDelayDialog
+          open
+          target={animalNumber(animales.find((t) => t.id === delayCalfId) ?? {})}
+          initialWeeks={feedingDelays.delays[delayCalfId] ?? 0}
+          saving={feedingDelays.savingId === delayCalfId}
+          error={feedingDelays.error}
+          onSave={(weeks) => feedingDelays.setDelay(delayCalfId, weeks)}
+          onClose={() => setDelayCalfId(null)}
+        />
+      ) : null}
 
       {eventModalTargetId && (
         <ClinicalEventModal
@@ -844,11 +869,7 @@ export default function HistorialClinico({
                                       onOpenExit={openExit}
                                       onRequestDeath={onRequestDeath}
                                       onSaveAnimalEdits={handleSaveAnimalEdits}
-                                      onOpenCreateEvent={(tipo) => {
-                                        setEditTarget(null);
-                                        setEventModalTargetId(t.id);
-                                        setEventModalMode(tipo);
-                                      }}
+                                      onOpenCreateEvent={(tipo) => openCreateEvent(t.id, tipo)}
                                       onOpenEditEvent={(target) => {
                                         setEventModalMode(null);
                                         setEventModalTargetId(t.id);

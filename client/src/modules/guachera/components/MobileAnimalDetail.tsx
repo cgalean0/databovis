@@ -5,6 +5,7 @@
 
 import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import {
+  Clock,
   Activity,
   AlertTriangle,
   Check,
@@ -18,6 +19,7 @@ import {
   Stethoscope,
   Syringe,
 } from "lucide-react";
+import { ADD_EVENT_OPTIONS, type AddEventKind } from "../domain/addEvents";
 import type { EtapaGuachera, Ternero } from "../../../types";
 import type {
   AnimalLocalEdits,
@@ -44,6 +46,13 @@ import {
   isActiveTratamiento,
   type MobileEvent,
 } from "../../../utils/mobileClinical";
+
+const ADD_EVENT_ICON: Record<AddEventKind, typeof Pill> = {
+  tratamiento: Pill,
+  pesaje: Scale,
+  evaluacion: Stethoscope,
+  atraso: Clock,
+};
 
 // ── Shared bits ─────────────────────────────────────────────────
 
@@ -253,7 +262,7 @@ interface MobileAnimalDetailProps {
   onOpenExit: (t: Ternero) => void;
   onRequestDeath: (t: Ternero) => void;
   onSaveAnimalEdits: (terneroId: string, edits: AnimalLocalEdits) => void;
-  onOpenCreateEvent: (tipo: EventoTipo) => void;
+  onOpenCreateEvent: (tipo: AddEventKind) => void;
   onOpenEditEvent: (target: ClinicalEditTarget) => void;
   onOpenAllEvents: () => void;
   onOpenTratamientos?: () => void;
@@ -461,13 +470,7 @@ export function MobileAnimalDetail({
             <SheetTitle className="font-serif text-lg">Agregar evento</SheetTitle>
           </SheetHeader>
           <div className="space-y-0.5 px-3 pb-5">
-            {(
-              [
-                ["tratamiento", "Tratamiento / Protocolo", Pill],
-                ["pesaje", "Pesaje", Scale],
-                ["evaluacion", "Evaluación", Stethoscope],
-              ] as const
-            ).map(([tipo, label, Icon]) => (
+            {ADD_EVENT_OPTIONS.map(({ kind: tipo, label }) => [tipo, label, ADD_EVENT_ICON[tipo]] as const).map(([tipo, label, Icon]) => (
               <button
                 key={tipo}
                 type="button"

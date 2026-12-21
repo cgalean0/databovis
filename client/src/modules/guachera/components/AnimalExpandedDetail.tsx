@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import {
+  Clock,
   Activity,
   AlertTriangle,
   Calendar,
@@ -14,6 +15,7 @@ import {
   Stethoscope,
   Syringe,
 } from "lucide-react";
+import { ADD_EVENT_OPTIONS, type AddEventKind } from "../domain/addEvents";
 import type { EtapaGuachera, Ternero } from "../../../types";
 import type {
   AnimalLocalEdits,
@@ -36,6 +38,13 @@ import {
 import type { ExitReadiness } from "../hooks/useGuacheraState";
 import type { ClinicalEditTarget } from "./ClinicalEventModal";
 
+const ADD_EVENT_ICON: Record<AddEventKind, typeof Pill> = {
+  tratamiento: Pill,
+  pesaje: Scale,
+  evaluacion: Stethoscope,
+  atraso: Clock,
+};
+
 interface AnimalExpandedDetailProps {
   ternero: Ternero;
   data: ClinicalAnimalData;
@@ -46,7 +55,7 @@ interface AnimalExpandedDetailProps {
   onOpenExit: (t: Ternero) => void;
   onRequestDeath: (t: Ternero) => void;
   onSaveAnimalEdits: (terneroId: string, edits: AnimalLocalEdits) => void;
-  onOpenCreateEvent: (tipo: EventoTipo) => void;
+  onOpenCreateEvent: (tipo: AddEventKind) => void;
   onOpenEditEvent: (target: ClinicalEditTarget) => void;
   onQuickEval: () => void;
 }
@@ -449,13 +458,7 @@ export default function AnimalExpandedDetail({
                       role="menu"
                       className="absolute left-0 mt-1 w-48 rounded-xl border border-border bg-card shadow-lg p-1.5 z-30 space-y-0.5"
                     >
-                      {(
-                        [
-                          ["tratamiento", "Tratamiento / Protocolo", Pill],
-                          ["pesaje", "Pesaje", Scale],
-                          ["evaluacion", "Evaluación", Stethoscope],
-                        ] as const
-                      ).map(([key, label, Icon]) => (
+                      {ADD_EVENT_OPTIONS.map(({ kind: key, label }) => [key, label, ADD_EVENT_ICON[key]] as const).map(([key, label, Icon]) => (
                         <button
                           key={key}
                           type="button"

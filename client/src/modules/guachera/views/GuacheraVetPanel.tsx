@@ -159,6 +159,7 @@ export default function GuacheraVetPanel({
             clearExitError={area.clearExitError}
             onRequestDeath={death.openDeathForm}
             setServerTerneros={area.setTerneros}
+            feedingDelays={feeding}
           />
         ) : null}
 
