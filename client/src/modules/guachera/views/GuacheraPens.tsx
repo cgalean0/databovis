@@ -1,5 +1,5 @@
 import { animalNumber } from "../../../utils/ids";
-import { useId, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useId, useMemo, useState, type FormEvent } from "react";
 import { ArrowLeft, Plus, MoveRight, X } from "lucide-react";
 import type { Ternero } from "../../../types";
 import CalfLookup from "../../../components/ui/CalfLookup";
@@ -23,9 +23,11 @@ import {
   assignableCalves,
   freePlaces,
   penOf,
+  readPenDraft,
   validatePenName,
   weekOfLife,
   weekRangeLabel,
+  writePenDraft,
   type GuacheraPen,
   type PenKind,
 } from "../domain/pens.ts";
@@ -67,7 +69,11 @@ export default function GuacheraPens({
   onChanged,
   onRetry,
 }: GuacheraPensProps) {
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  // Fix: the open pen survives looking something up in another section.
+  const [selectedId, setSelectedId] = useState<string | null>(() => readPenDraft().openPenId);
+  useEffect(() => {
+    writePenDraft({ ...readPenDraft(), openPenId: selectedId });
+  }, [selectedId]);
   const [message, setMessage] = useState<string | null>(null);
   const selected = pens.find((p) => p.id === selectedId) ?? null;
 
@@ -415,16 +421,24 @@ function AddCalfForm({
 }) {
   const uid = useId();
   // Fix: the vet finds several calves, one search each, and adds them all with one click.
-  const [batch, setBatch] = useState<string[]>([]);
+  // Kept per pen while the vet goes elsewhere and comes back (fix); cleared once added.
+  const [kept, setBatch] = useState<string[]>(() => readPenDraft().batches[pen.id] ?? []);
+  useEffect(() => {
+    const draft = readPenDraft();
+    writePenDraft({ ...draft, batches: { ...draft.batches, [pen.id]: kept } });
+  }, [kept, pen.id]);
   const [error, setError] = useState<string | undefined>();
   const [serverError, setServerError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [lookupKey, setLookupKey] = useState(0);
+  // A kept calf that meanwhile left Guachera or went into this pen is not listed.
+  const eligible = useMemo(() => assignableCalves(calves, pen), [calves, pen]);
+  const batch = useMemo(() => kept.filter((id) => eligible.some((c) => c.id === id)), [kept, eligible]);
   // Same candidates as before (pen's sex, not already in it), found by number (feature 026 S9),
   // minus the ones already in the list.
   const options = useMemo(
     () =>
-      assignableCalves(calves, pen)
+      eligible
         .filter((calf) => !batch.includes(calf.id))
         .map((calf) => ({
           id: calf.id,
@@ -432,7 +446,7 @@ function AddCalfForm({
           caravana: calf.caravana || null,
           sex: calf.sexo,
         })),
-    [calves, pen, batch],
+    [eligible, batch],
   );
   const room = freePlaces(pen);
   const count = batch.length;

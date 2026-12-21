@@ -112,3 +112,51 @@ export function addToBatch(ids: readonly string[], id: string, pen: GuacheraPen)
   }
   return { ids: [...ids, id], error: null };
 }
+
+/** What the vet was doing in "Corrales": the open pen and, per pen, the calves listed to add (fix). */
+export interface PenDraft {
+  openPenId: string | null;
+  batches: Record<string, string[]>;
+}
+
+const PEN_DRAFT_KEY = "databovis.guachera.penDraft.v1";
+type DraftStorage = Pick<Storage, "getItem" | "setItem">;
+
+function sessionStore(): DraftStorage | undefined {
+  return typeof window === "undefined" ? undefined : window.sessionStorage;
+}
+
+function isPenDraft(value: unknown): value is PenDraft {
+  if (typeof value !== "object" || value === null) return false;
+  const v = value as Record<string, unknown>;
+  const batches = v.batches;
+  return (
+    (v.openPenId === null || typeof v.openPenId === "string") &&
+    typeof batches === "object" &&
+    batches !== null &&
+    Object.values(batches).every((ids) => Array.isArray(ids) && ids.every((id) => typeof id === "string"))
+  );
+}
+
+/**
+ * The draft survives leaving "Corrales" to look something up (the section unmounts), and lasts
+ * until the tab closes: it lives in session storage, not in the server.
+ */
+export function readPenDraft(storage: DraftStorage | undefined = sessionStore()): PenDraft {
+  try {
+    const raw = storage?.getItem(PEN_DRAFT_KEY);
+    const parsed: unknown = raw ? JSON.parse(raw) : null;
+    if (isPenDraft(parsed)) return parsed;
+  } catch {
+    // Broken value: start over.
+  }
+  return { openPenId: null, batches: {} };
+}
+
+export function writePenDraft(draft: PenDraft, storage: DraftStorage | undefined = sessionStore()): void {
+  try {
+    storage?.setItem(PEN_DRAFT_KEY, JSON.stringify(draft));
+  } catch {
+    // Storage full or blocked: the draft only lives on screen.
+  }
+}

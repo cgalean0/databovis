@@ -6,6 +6,8 @@ import {
   PEN_CAPACITY,
   applyPenStages,
   addToBatch,
+  readPenDraft,
+  writePenDraft,
   assignableCalves,
   freePlaces,
   penOf,
@@ -85,5 +87,29 @@ describe("guachera pens (spec 024 S1-S3)", () => {
       ids: ["m1", "m2"],
       error: "El corral tiene lugar para 2 animales más.",
     });
+  });
+});
+
+describe("pen draft kept while the vet looks elsewhere (fix)", () => {
+  const memory = () => {
+    const data = new Map<string, string>();
+    return {
+      getItem: (k: string) => data.get(k) ?? null,
+      setItem: (k: string, v: string) => void data.set(k, v),
+      removeItem: (k: string) => void data.delete(k),
+    };
+  };
+
+  it("keeps the open pen and each pen's list of calves to add", () => {
+    const storage = memory();
+    writePenDraft({ openPenId: "A", batches: { A: ["m1", "m2"] } }, storage);
+    assert.deepEqual(readPenDraft(storage), { openPenId: "A", batches: { A: ["m1", "m2"] } });
+  });
+
+  it("starts empty when nothing was kept or the stored value is broken", () => {
+    const storage = memory();
+    assert.deepEqual(readPenDraft(storage), { openPenId: null, batches: {} });
+    storage.setItem("databovis.guachera.penDraft.v1", "{nope");
+    assert.deepEqual(readPenDraft(storage), { openPenId: null, batches: {} });
   });
 });
