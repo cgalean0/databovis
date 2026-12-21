@@ -1,9 +1,11 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { listCalves, type CalfResponse } from "../../../api/calves";
 import { toTernero } from "../../../api/adapters";
 import type { PesosGuachera, Ternero } from "../../../types";
 import { useGuacheraState } from "./useGuacheraState";
 import { useTransferQueue } from "./useTransferQueue";
+import { useGuacheraPens } from "./useGuacheraPens";
+import { applyPenStages } from "../domain/pens.ts";
 
 // Weights are persisted by the backend at admission; there is no client-side log.
 const NO_LOCAL_WEIGHTS: PesosGuachera[] = [];
@@ -46,13 +48,28 @@ export function useGuacheraArea(currentUser: { email: string; nombre: string } |
     );
   }, []);
 
+  // Spec 024: a calf in a pen is at the pen's stage (CORRAL or TRANSICION).
+  const pens = useGuacheraPens();
+  const staged = useMemo(() => applyPenStages(terneros, pens.pens), [terneros, pens.pens]);
+
   const state = useGuacheraState({
-    serverTerneros: terneros,
+    serverTerneros: staged,
     setServerTerneros: setTerneros,
     pesosGuachera: NO_LOCAL_WEIGHTS,
     currentUser,
   });
   const transferQueue = useTransferQueue({ onAdmitted: handleAdmitted });
 
-  return { terneros, setTerneros, refresh, transferQueue, ...state };
+  const malePensInUse = pens.pens.filter((p) => p.kind === "MACHOS" && p.animals > 0).length;
+
+  return {
+    terneros,
+    setTerneros,
+    refresh,
+    transferQueue,
+    ...state,
+    pens,
+    // Occupied male pens come from the server once the vet starts grouping.
+    corralesOcupados: pens.pens.length > 0 ? malePensInUse : state.corralesOcupados,
+  };
 }

@@ -24,8 +24,8 @@ User text (verbatim, `docs/cosas-que-agregar.md`):
 
 | ID | Specs | Route | Status | Commit |
 |---|---|---|---|---|
-| T1 | S1, S2 | inline | pending: server — V9 migration, pen/member/move entities, service, controller with its own error handler, integration test | |
-| T2 | S3 | inline | pending: client — api adapter, hook, "Corrales" section, assign/move, stage derived from pen | |
+| T1 | S1, S2 | inline | done: V9 migration, pen/member/move entities, service, controller with its own error handler; RED 13/13 → GREEN, server suite 155/155, V1–V9 on PostgreSQL 16 | a7468fdb |
+| T2 | S3 | inline | done: pens domain (+7 tests), adapter, hook, "Corrales" section (create, detail, add, move), stage derived from pen; client 193/194 (mobileTratamientos pre-existing), build OK, E2E 21/21 at 1280 and 360 px | (this commit) |
 | T3 | S4 | — | blocked: decisions for B | |
 | T4 | S5 | — | blocked: decisions for C | |
 
@@ -34,3 +34,5 @@ User text (verbatim, `docs/cosas-que-agregar.md`):
 - L1 (2026-12-21) user: "quiero implementar lo del documento cosas-que-agregar.md".
 - L2 (2026-12-21) user chose the order "A → B → C, después D y E" and, for pens, "El vet los crea" (option text: "No hay corrales precargados: el vet crea un corral (grupo) cuando junta animales, con tope de 12").
 - L3 mapping: guachera stages and pens exist only in the client today (stages in React state + localStorage edits; "corrales" are counts `ceil(machos/12)`); exits are one calf at a time with no accept/reject; recría pens (V7) are the reference model. Treatments live in localStorage only (relevant for D). Leche records are not persisted (relevant for E).
+- L4 T1 done. The pen controller extends its own error handler (the animals advice covers the guachera package, so a scoped advice lost to it). Exit and death release the calf from its pen; the move log stays.
+- L5 T2 done. With pens on the server, the overview counts occupied male pens from them; before the vet creates any pen it keeps the old estimate. Next: B (group events), which needs the user's decisions first.

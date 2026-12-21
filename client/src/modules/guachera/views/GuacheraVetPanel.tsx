@@ -3,6 +3,7 @@ import {
   Clock,
   Cross,
   Download,
+  Fence,
   FileText,
   Heart,
   Home,
@@ -23,9 +24,11 @@ import HistorialClinico from "../components/HistorialClinico";
 import GuacheraOverview from "./GuacheraOverview";
 import GuacheraLitros from "./GuacheraLitros";
 import GuacheraReportes from "./GuacheraReportes";
+import GuacheraPens from "./GuacheraPens";
 
 type GuacheraSection =
   | "guachera"
+  | "corrales"
   | "historial-clinico"
   | "clinica"
   | "litros"
@@ -65,7 +68,7 @@ interface GuacheraVetPanelProps {
   areaSelector?: ReactNode;
 }
 
-/** Vet panel of the Guachera area: overview, transfer queue, clinic, milk, exports and pharmacy. */
+/** Vet panel of the Guachera area: overview, transfer queue, pens, clinic, milk, exports and pharmacy. */
 export default function GuacheraVetPanel({
   currentUser,
   onSwitchUser,
@@ -90,6 +93,7 @@ export default function GuacheraVetPanel({
   const navItems: VetNavItem[] = [
     { id: "alertas-peones", label: "Alertas", icon: Siren, count: peonAlerts.alerts.length },
     { id: "guachera", label: "Guachera", icon: Home, count: ingresados.length },
+    { id: "corrales", label: "Corrales", icon: Fence, count: area.pens.pens.length },
     { id: "historial-clinico", label: "Animales", icon: Heart },
     { id: "clinica", label: "Clínica", icon: Cross },
     { id: "litros", label: "Leche", icon: Milk },
@@ -196,6 +200,18 @@ export default function GuacheraVetPanel({
             transferQueue={area.transferQueue}
             currentUser={currentUser}
             onRefresh={refresh}
+          />
+        ) : null}
+
+        {section === "corrales" ? (
+          <GuacheraPens
+            pens={area.pens.pens}
+            loading={area.pens.loading}
+            error={area.pens.error}
+            calves={ingresados}
+            performedBy={currentUser.email}
+            onChanged={area.pens.refresh}
+            onRetry={() => void area.pens.refresh()}
           />
         ) : null}
 
