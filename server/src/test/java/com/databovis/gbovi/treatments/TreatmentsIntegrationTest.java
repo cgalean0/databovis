@@ -267,6 +267,31 @@ class TreatmentsIntegrationTest {
 	}
 
 	@Test
+	void s8_import_aBadItemAfterGoodOnes_writesNothing() throws Exception {
+		String calf = calfInGuachera();
+		String ok = importItem(calf, "legacy-ok", "c/24h", 2, NOW.toString(), null);
+		String bad = importItem(calf, "legacy-bad", "c/24h", 2, NOW.toString(), null).replace(VET, PEON);
+		mvc.perform(post(BASE + "/import").contentType(APPLICATION_JSON)
+				.content("{\"treatments\":[" + ok + "," + bad + "]}"))
+				.andExpect(status().isForbidden());
+		mvc.perform(get(BASE).param("calfId", calf)).andExpect(jsonPath("$", hasSize(0)));
+	}
+
+	@Test
+	void s8_writesWithoutPerformedBy_are403_not500() throws Exception {
+		String calf = calfInGuachera();
+		create(calf, "GUACHERA", drug("Amoxicilina", "c/24h", 1), NOW.toString(), VET).andExpect(status().isCreated());
+		String dose = firstDoseId("GUACHERA");
+		for (String payload : new String[] { "{}", "{\"performedBy\":\"\"}", "{\"performedBy\":null}" }) {
+			mvc.perform(post(BASE + "/doses/{id}/given", dose).contentType(APPLICATION_JSON).content(payload))
+					.andExpect(status().is4xxClientError());
+		}
+		String noAuthor = body(calf, "GUACHERA", "Neumonía", drugs(drug("A", "c/24h", 1)), NOW.toString(), VET, null)
+				.replace("\"performedBy\":\"" + VET + "\"", "\"performedBy\":null");
+		postTreatment(noAuthor).andExpect(status().is4xxClientError());
+	}
+
+	@Test
 	void s8_markingGiven_needsAVet_andAKnownDose() throws Exception {
 		String calf = calfInGuachera();
 		create(calf, "GUACHERA", drug("A", "c/24h", 3), NOW.toString(), VET).andExpect(status().isCreated());
