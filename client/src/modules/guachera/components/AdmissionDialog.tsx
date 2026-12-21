@@ -1,7 +1,14 @@
-import { useEffect, useState } from "react";
-import { AlertTriangle, Loader2, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { AlertTriangle, Loader2 } from "lucide-react";
 import type { AdmissionRequest, CalfResponse, CalfSummary } from "../../../api/calves";
 import { formatAnimalId } from "../../../utils/ids";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "../../../app/components/ui/dialog";
 interface AdmissionDialogProps {
   summary: CalfSummary | null;
   detail: CalfResponse | null;
@@ -63,6 +70,7 @@ export default function AdmissionDialog({
   onClose,
   onAdmit,
 }: AdmissionDialogProps) {
+  const openerRef = useRef<HTMLElement | null>(null);
   const id = summary?.id ?? detail?.id ?? "";
   const [senasa, setSenasa] = useState("");
   const [weight, setWeight] = useState("");
@@ -112,29 +120,32 @@ export default function AdmissionDialog({
   const visibleError = localError ?? submitError;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4">
-      <div
-        className="absolute inset-0 bg-black/40 backdrop-blur-sm"
-        onClick={() => !submitting && onClose()}
-      />
-      <div className="relative bg-card rounded-2xl shadow-2xl w-full max-w-lg border border-border max-h-[92vh] overflow-y-auto">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-border">
-          <div>
-            <h3 className="font-serif font-bold text-lg text-foreground">Alta en Guachera</h3>
-            <p className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground mt-0.5">
-              Validación de información para el ingreso
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => !submitting && onClose()}
-            disabled={submitting}
-            className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-40"
-            aria-label="Cerrar"
-          >
-            <X size={18} />
-          </button>
-        </div>
+    <Dialog
+      open
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen && !submitting) onClose();
+      }}
+    >
+      <DialogContent
+        className="max-h-[90vh] overflow-y-auto w-[calc(100%-2rem)] max-w-lg sm:max-w-lg bg-card rounded-2xl border-border shadow-2xl p-0 gap-0"
+        onOpenAutoFocus={() => {
+          openerRef.current = document.activeElement as HTMLElement | null;
+        }}
+        onCloseAutoFocus={() => {
+          const opener = openerRef.current;
+          if (opener && opener !== document.body && opener.isConnected) {
+            opener.focus();
+          }
+        }}
+      >
+        <DialogHeader className="px-5 py-4 border-b border-border text-left gap-0 pr-12">
+          <DialogTitle className="font-serif font-bold text-lg text-foreground">
+            Alta en Guachera
+          </DialogTitle>
+          <DialogDescription className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground mt-0.5">
+            Validación de información para el ingreso
+          </DialogDescription>
+        </DialogHeader>
 
         <div className="px-5 py-4">
           {/* Detail */}
@@ -147,7 +158,7 @@ export default function AdmissionDialog({
             ) : (
               <>
                 {detailError && (
-                  <div className="flex items-start gap-2 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 px-3 py-2 mb-2 text-xs">
+                  <div role="alert" aria-live="assertive" className="flex items-start gap-2 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 px-3 py-2 mb-2 text-xs">
                     <AlertTriangle size={14} className="mt-0.5 flex-shrink-0" />
                     <span>{detailError} Podés continuar con los datos del resumen.</span>
                   </div>
@@ -237,7 +248,7 @@ export default function AdmissionDialog({
             </div>
           </form>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

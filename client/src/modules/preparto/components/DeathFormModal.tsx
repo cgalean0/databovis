@@ -1,5 +1,12 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { CAUSAS_MUERTE, type CausaMuerte } from "../../../types/ternero";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "../../../app/components/ui/dialog";
 
 interface DeathTernero {
   id: string;
@@ -31,6 +38,7 @@ export default function DeathFormModal({
   onConfirm,
   onCancel,
 }: DeathFormModalProps) {
+  const openerRef = useRef<HTMLElement | null>(null);
   // Mismo instante inicial para fecha y hora.
   const [inicial] = useState(() => {
     const now = new Date();
@@ -68,117 +76,126 @@ export default function DeathFormModal({
   }
 
   return (
-    <div
-      className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="death-title"
+    <Dialog
+      open
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen && !saving) onCancel();
+      }}
     >
-      <form
-        onSubmit={handleSubmit}
-        className="bg-card border border-border rounded-2xl shadow-lg w-full max-w-md p-5 space-y-4"
+      <DialogContent
+        className="max-h-[90vh] overflow-y-auto w-[calc(100%-2rem)] max-w-md sm:max-w-md bg-card border-border rounded-2xl p-5"
+        onOpenAutoFocus={() => {
+          openerRef.current = document.activeElement as HTMLElement | null;
+        }}
+        onCloseAutoFocus={() => {
+          const opener = openerRef.current;
+          if (opener && opener !== document.body && opener.isConnected) {
+            opener.focus();
+          }
+        }}
       >
-        <div>
-          <h2 id="death-title" className="font-serif text-lg font-bold text-foreground">
+        <DialogHeader className="gap-0 text-left pr-10">
+          <DialogTitle className="font-serif text-lg font-bold text-foreground">
             Registrar muerte
-          </h2>
-          <p className="text-sm text-muted-foreground mt-1">
+          </DialogTitle>
+          <DialogDescription className="mt-1">
             {ternero.senasaId || ternero.caravana || ternero.id}
-          </p>
-        </div>
+          </DialogDescription>
+        </DialogHeader>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="grid grid-cols-2 gap-3">
+            <label className="block">
+              <span className="font-mono text-xs uppercase tracking-widest text-muted-foreground">
+                Fecha
+              </span>
+              <input
+                type="date"
+                value={fecha}
+                max={fechaDeHoy()}
+                onChange={(e) => setFecha(e.target.value)}
+                className="mt-1 w-full border border-border rounded-lg px-3 py-2 text-sm bg-background"
+                required
+              />
+            </label>
+            <label className="block">
+              <span className="font-mono text-xs uppercase tracking-widest text-muted-foreground">
+                Hora
+              </span>
+              <input
+                type="time"
+                value={hora}
+                onChange={(e) => setHora(e.target.value)}
+                className="mt-1 w-full border border-border rounded-lg px-3 py-2 text-sm bg-background"
+                required
+              />
+            </label>
+          </div>
 
-        <div className="grid grid-cols-2 gap-3">
           <label className="block">
             <span className="font-mono text-xs uppercase tracking-widest text-muted-foreground">
-              Fecha
+              Causa de muerte
             </span>
-            <input
-              type="date"
-              value={fecha}
-              max={fechaDeHoy()}
-              onChange={(e) => setFecha(e.target.value)}
+            <select
+              value={categoria}
+              onChange={(e) => setCategoria(e.target.value as CausaMuerte | "")}
               className="mt-1 w-full border border-border rounded-lg px-3 py-2 text-sm bg-background"
               required
-            />
+            >
+              <option value="">Seleccioná una causa...</option>
+              {CAUSAS_MUERTE.map((c) => (
+                <option key={c.valor} value={c.valor}>
+                  {c.etiqueta}
+                </option>
+              ))}
+            </select>
           </label>
+
           <label className="block">
             <span className="font-mono text-xs uppercase tracking-widest text-muted-foreground">
-              Hora
+              Detalle explicativo ({detalleObligatorio ? "obligatorio" : "opcional"})
             </span>
-            <input
-              type="time"
-              value={hora}
-              onChange={(e) => setHora(e.target.value)}
+            <textarea
+              value={detalle}
+              onChange={(e) => setDetalle(e.target.value)}
+              maxLength={200}
+              rows={3}
+              placeholder="Ej.: Cuadro respiratorio que derivó en falla cardíaca..."
               className="mt-1 w-full border border-border rounded-lg px-3 py-2 text-sm bg-background"
-              required
+              required={detalleObligatorio}
             />
+            <span className="block text-right text-xs text-muted-foreground">
+              {detalle.length}/200
+            </span>
           </label>
-        </div>
 
-        <label className="block">
-          <span className="font-mono text-xs uppercase tracking-widest text-muted-foreground">
-            Causa de muerte
-          </span>
-          <select
-            value={categoria}
-            onChange={(e) => setCategoria(e.target.value as CausaMuerte | "")}
-            className="mt-1 w-full border border-border rounded-lg px-3 py-2 text-sm bg-background"
-            required
-          >
-            <option value="">Seleccioná una causa...</option>
-            {CAUSAS_MUERTE.map((c) => (
-              <option key={c.valor} value={c.valor}>
-                {c.etiqueta}
-              </option>
-            ))}
-          </select>
-        </label>
+          {(localError || error) && (
+            <p
+              role="alert"
+              className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2"
+            >
+              {localError ?? error}
+            </p>
+          )}
 
-        <label className="block">
-          <span className="font-mono text-xs uppercase tracking-widest text-muted-foreground">
-            Detalle explicativo ({detalleObligatorio ? "obligatorio" : "opcional"})
-          </span>
-          <textarea
-            value={detalle}
-            onChange={(e) => setDetalle(e.target.value)}
-            maxLength={200}
-            rows={3}
-            placeholder="Ej.: Cuadro respiratorio que derivó en falla cardíaca..."
-            className="mt-1 w-full border border-border rounded-lg px-3 py-2 text-sm bg-background"
-            required={detalleObligatorio}
-          />
-          <span className="block text-right text-xs text-muted-foreground">
-            {detalle.length}/200
-          </span>
-        </label>
-
-        {(localError || error) && (
-          <p
-            role="alert"
-            className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2"
-          >
-            {localError ?? error}
-          </p>
-        )}
-
-        <div className="flex items-center justify-end gap-2 pt-1">
-          <button
-            type="button"
-            onClick={onCancel}
-            disabled={saving}
-            className="px-3 py-2 rounded-lg text-sm border border-border hover:bg-muted"
-          >
-            Cancelar
-          </button>
-          <button
-            type="submit"
-            disabled={saving}
-            className="px-3 py-2 rounded-lg text-sm bg-red-600 text-white hover:bg-red-700 disabled:opacity-60"
-          >
-            {saving ? "Registrando..." : "Registrar muerte"}
-          </button>
-        </div>
-      </form>
-    </div>
+          <div className="flex items-center justify-end gap-2 pt-1">
+            <button
+              type="button"
+              onClick={onCancel}
+              disabled={saving}
+              className="px-3 py-2 rounded-lg text-sm border border-border hover:bg-muted"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              disabled={saving}
+              className="px-3 py-2 rounded-lg text-sm bg-red-600 text-white hover:bg-red-700 disabled:opacity-60"
+            >
+              {saving ? "Registrando..." : "Registrar muerte"}
+            </button>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }

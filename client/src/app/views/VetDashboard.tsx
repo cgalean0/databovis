@@ -1,16 +1,19 @@
 import HistorialClinico from "../../modules/guachera/components/HistorialClinico";
 import { ClinicaView } from "../../modules/clinica";
 import {
-  CheckCircle, Clock, AlertTriangle, Home, Heart,
-  FileText, ShieldCheck,
+  CheckCircle,
+  Clock,
+  AlertTriangle,
+  Home,
+  Heart,
+  FileText,
+  ShieldCheck,
   Cross,
+  Milk,
+  Download,
 } from "lucide-react";
 
-import type {
-  Ternero,
-  Rol,
-  RegistroLeche,
-} from "../../types";
+import type { Ternero, Rol, RegistroLeche } from "../../types";
 import DashboardLayout from "../components/DashboardLayout";
 import { usePrePartoState } from "../../modules/preparto/hooks/usePrePartoState";
 
@@ -21,17 +24,36 @@ import {
   GuacheraLitros,
   GuacheraReportes,
 } from "../../modules/guachera";
-import type { UseTransferQueueReturn, ExitReadiness } from "../../modules/guachera";
+import type {
+  UseTransferQueueReturn,
+  ExitReadiness,
+} from "../../modules/guachera";
 
 interface VetDashboardProps {
   currentUser: { email: string; nombre: string } | null;
   onSwitchRole: (rol: Rol) => void;
 
   // Navigation
-  vetArea: "guachera" | "historial-clinico" | "clinica" | "alertas" | "reportes";
-  setVetArea: (v: "guachera" | "historial-clinico" | "clinica" | "alertas" | "reportes") => void;
-  guacheraView: "panel" | "gestion-etapas" | "litros" | "exportar";
-  setGuacheraView: (v: "panel" | "gestion-etapas" | "litros" | "exportar") => void;
+  vetArea:
+    | "guachera"
+    | "historial-clinico"
+    | "clinica"
+    | "litros"
+    | "exportar"
+    | "alertas"
+    | "reportes";
+  setVetArea: (
+    v:
+      | "guachera"
+      | "historial-clinico"
+      | "clinica"
+      | "litros"
+      | "exportar"
+      | "alertas"
+      | "reportes",
+  ) => void;
+  guacheraView: "panel" | "gestion-etapas";
+  setGuacheraView: (v: "panel" | "gestion-etapas") => void;
   guacheraOverviewView: "etapa" | "semana";
   setGuacheraOverviewView: (v: "etapa" | "semana") => void;
   onRequestDeath: (t: Ternero) => void;
@@ -40,12 +62,26 @@ interface VetDashboardProps {
   preParto: ReturnType<typeof usePrePartoState>;
   transferQueue: UseTransferQueueReturn;
   serverTernerosCount: number;
-  vetAction: (id: string, action: "LISTO" | "NO_LISTO" | "INGRESADO", pesoIngreso?: number) => void;
+  vetAction: (
+    id: string,
+    action: "LISTO" | "NO_LISTO" | "INGRESADO",
+    pesoIngreso?: number,
+  ) => void;
 
   // Guachera state
   ingresados: Ternero[];
-  confirmChange: { ternero: Ternero; desde: string | null | undefined; hasta: string } | null;
-  setConfirmChange: (v: { ternero: Ternero; desde: string | null | undefined; hasta: string } | null) => void;
+  confirmChange: {
+    ternero: Ternero;
+    desde: string | null | undefined;
+    hasta: string;
+  } | null;
+  setConfirmChange: (
+    v: {
+      ternero: Ternero;
+      desde: string | null | undefined;
+      hasta: string;
+    } | null,
+  ) => void;
   currentUserGuachera: { email: string; nombre: string } | null;
   setServerTerneros: React.Dispatch<React.SetStateAction<Ternero[]>>;
   setSelected: (t: Ternero | null) => void;
@@ -155,18 +191,49 @@ export default function VetDashboard({
   guacheraHistorico,
 }: VetDashboardProps) {
   const vetAreas = [
-    { id: "guachera" as const, label: "Guachera", icon: Home, count: ingresados.length },
-    { id: "historial-clinico" as const, label: "Animales", icon: Heart, count: null },
+    {
+      id: "guachera" as const,
+      label: "Guachera",
+      icon: Home,
+      count: ingresados.length,
+    },
+    {
+      id: "historial-clinico" as const,
+      label: "Animales",
+      icon: Heart,
+      count: null,
+    },
     { id: "clinica" as const, label: "Clínica", icon: Cross, count: null },
-    { id: "alertas" as const, label: "Alertas Clínicas", icon: AlertTriangle, count: 0, coming: true },
-    { id: "reportes" as const, label: "Reportes", icon: FileText, count: null, coming: true },
+    { id: "litros" as const, label: "Leche", icon: Milk, count: null },
+    {
+      id: "exportar" as const,
+      label: "Exportar datos",
+      icon: Download,
+      count: null,
+    },
+    {
+      id: "alertas" as const,
+      label: "Alertas Clínicas",
+      icon: AlertTriangle,
+      count: 0,
+      coming: true,
+    },
+    {
+      id: "reportes" as const,
+      label: "Reportes",
+      icon: FileText,
+      count: null,
+      coming: true,
+    },
   ];
 
   const renderNavigation = (closeMenu: () => void) => (
     <>
       {/* Navigation */}
       <nav className="flex-1 overflow-y-auto min-h-0 p-3 space-y-0.5">
-        <p className="font-mono text-[11px] tracking-widest text-white/30 uppercase mb-1.5 px-3">Panel Veterinario</p>
+        <p className="font-mono text-[11px] tracking-widest text-white/30 uppercase mb-1.5 px-3">
+          Panel Veterinario
+        </p>
         {vetAreas.map(({ id, label, icon: Icon, count, coming }) => (
           <button
             key={id}
@@ -187,21 +254,31 @@ export default function VetDashboard({
             <Icon size={16} />
             <span className="flex-1 text-left">{label}</span>
             {count !== null && (
-              <span className={`text-xs font-mono font-bold ${coming ? "text-white/20" : "text-white/50"}`}>{count}</span>
+              <span
+                className={`text-xs font-mono font-bold ${coming ? "text-white/20" : "text-white/50"}`}
+              >
+                {count}
+              </span>
             )}
             {coming && (
-              <span className="text-[10px] font-mono tracking-widest text-amber-600/60 uppercase">Pronto</span>
+              <span className="text-[10px] font-mono tracking-widest text-amber-600/60 uppercase">
+                Pronto
+              </span>
             )}
           </button>
         ))}
       </nav>
       {/* Quick info — fixed */}
       <div className="px-4 py-3 border-t border-white/10 flex-shrink-0">
-        <p className="font-mono text-[11px] tracking-widest text-white/30 uppercase mb-2 px-1">Próximos Ingresos</p>
+        <p className="font-mono text-[11px] tracking-widest text-white/30 uppercase mb-2 px-1">
+          Próximos Ingresos
+        </p>
         <div className="space-y-1.5 px-1">
           <div className="flex items-center justify-between">
             <span className="text-xs text-white/50">Ya en guachera</span>
-            <span className="text-sm font-bold text-blue-400 font-mono">{ingresados.length}</span>
+            <span className="text-sm font-bold text-blue-400 font-mono">
+              {ingresados.length}
+            </span>
           </div>
         </div>
       </div>
@@ -242,117 +319,125 @@ export default function VetDashboard({
             />
           </div>
         ) : (
-        <main className="flex-1 overflow-y-auto px-4 sm:px-6 py-4 sm:py-6">
+          <main className="flex-1 overflow-y-auto px-4 sm:px-6 py-4 sm:py-6">
+            {/* ═══ GUACHERA PANEL ═══ */}
+            {vetArea === "guachera" && (
+              <>
+                {guacheraView === "panel" && (
+                  <GuacheraOverview
+                    ingresados={ingresados}
+                    jaulasOcupadas={jaulasOcupadas}
+                    jaulasCapacidad={jaulasCapacidad}
+                    corralesOcupados={corralesOcupados}
+                    corralesCapacidad={corralesCapacidad}
+                    corralesTernerosPorGrupo={corralesTernerosPorGrupo}
+                    guacheraOverviewView={guacheraOverviewView}
+                    setGuacheraOverviewView={setGuacheraOverviewView}
+                    setGuacheraView={setGuacheraView}
+                    transferQueue={transferQueue}
+                    currentUser={currentUser}
+                  />
+                )}
+                {guacheraView === "gestion-etapas" && (
+                  <GuacheraEtapas
+                    ingresados={ingresados}
+                    setGuacheraView={setGuacheraView}
+                    confirmChange={confirmChange}
+                    setConfirmChange={setConfirmChange}
+                    currentUser={currentUserGuachera}
+                    setServerTerneros={setServerTerneros}
+                    setSelected={setSelected}
+                  />
+                )}
+              </>
+            )}
 
-          {/* ═══ GUACHERA PANEL ═══ */}
-          {vetArea === "guachera" && (
-            <>
-              {guacheraView === "panel" && (
-                <GuacheraOverview
-                  ingresados={ingresados}
-                  jaulasOcupadas={jaulasOcupadas}
-                  jaulasCapacidad={jaulasCapacidad}
-                  corralesOcupados={corralesOcupados}
-                  corralesCapacidad={corralesCapacidad}
-                  corralesTernerosPorGrupo={corralesTernerosPorGrupo}
-                  guacheraOverviewView={guacheraOverviewView}
-                  setGuacheraOverviewView={setGuacheraOverviewView}
-                  setGuacheraView={setGuacheraView}
-                  transferQueue={transferQueue}
-                  currentUser={currentUser}
-                />
-              )}
-              {guacheraView === "gestion-etapas" && (
-                <GuacheraEtapas
-                  ingresados={ingresados}
-                  setGuacheraView={setGuacheraView}
-                  confirmChange={confirmChange}
-                  setConfirmChange={setConfirmChange}
-                  currentUser={currentUserGuachera}
-                  setServerTerneros={setServerTerneros}
-                  setSelected={setSelected}
-                />
-              )}
-              {guacheraView === "litros" && (
-                <GuacheraLitros
-                  ingresados={ingresados}
-                  corralesTernerosPorGrupo={corralesTernerosPorGrupo}
-                  setGuacheraView={setGuacheraView}
-                  atrasados={atrasados}
-                  setAtrasados={setAtrasados}
-                  registrosLeche={registrosLeche}
-                  setRegistrosLeche={setRegistrosLeche}
-                  litrosMananaTemp={litrosMananaTemp}
-                  setLitrosMananaTemp={setLitrosMananaTemp}
-                  litrosMananaHora={litrosMananaHora}
-                  setLitrosMananaHora={setLitrosMananaHora}
-                  litrosMananaBrix={litrosMananaBrix}
-                  setLitrosMananaBrix={setLitrosMananaBrix}
-                  litrosTardeTemp={litrosTardeTemp}
-                  setLitrosTardeTemp={setLitrosTardeTemp}
-                  litrosTardeHora={litrosTardeHora}
-                  setLitrosTardeHora={setLitrosTardeHora}
-                  litrosTardeBrix={litrosTardeBrix}
-                  setLitrosTardeBrix={setLitrosTardeBrix}
-                />
-              )}
-              {guacheraView === "exportar" && (
-                <GuacheraReportes
-                  ingresados={ingresados}
-                  setGuacheraView={setGuacheraView}
-                  exportSexFilter={exportSexFilter}
-                  setExportSexFilter={setExportSexFilter}
-                  exportSeleccion={exportSeleccion}
-                  setExportSeleccion={setExportSeleccion}
-                  exportarDeslechado={exportarDeslechado}
-                  exportarSeleccionados={exportarSeleccionados}
-                  handleImport={handleImport}
-                  importedData={importedData}
-                  setImportedData={setImportedData}
-                  importError={importError}
-                  setImportError={setImportError}
-                />
-              )}
-            </>
-          )}
+            {/* ═══ CLÍNICA ═══ */}
+            {vetArea === "clinica" && <ClinicaView />}
 
+            {/* ==== Litros ==== */}
+            {vetArea === "litros" && (
+              <GuacheraLitros
+                ingresados={ingresados}
+                corralesTernerosPorGrupo={corralesTernerosPorGrupo}
+                setGuacheraView={setGuacheraView}
+                atrasados={atrasados}
+                setAtrasados={setAtrasados}
+                registrosLeche={registrosLeche}
+                setRegistrosLeche={setRegistrosLeche}
+                litrosMananaTemp={litrosMananaTemp}
+                setLitrosMananaTemp={setLitrosMananaTemp}
+                litrosMananaHora={litrosMananaHora}
+                setLitrosMananaHora={setLitrosMananaHora}
+                litrosMananaBrix={litrosMananaBrix}
+                setLitrosMananaBrix={setLitrosMananaBrix}
+                litrosTardeTemp={litrosTardeTemp}
+                setLitrosTardeTemp={setLitrosTardeTemp}
+                litrosTardeHora={litrosTardeHora}
+                setLitrosTardeHora={setLitrosTardeHora}
+                litrosTardeBrix={litrosTardeBrix}
+                setLitrosTardeBrix={setLitrosTardeBrix}
+              />
+            )}
 
-          {/* ═══ CLÍNICA ═══ */}
-          {vetArea === "clinica" && <ClinicaView />}
+            {/* ==== Exportar data ==== */}
+            {vetArea === "exportar" && (
+              <GuacheraReportes
+                ingresados={ingresados}
+                setGuacheraView={setGuacheraView}
+                exportSexFilter={exportSexFilter}
+                setExportSexFilter={setExportSexFilter}
+                exportSeleccion={exportSeleccion}
+                setExportSeleccion={setExportSeleccion}
+                exportarDeslechado={exportarDeslechado}
+                exportarSeleccionados={exportarSeleccionados}
+                handleImport={handleImport}
+                importedData={importedData}
+                setImportedData={setImportedData}
+                importError={importError}
+                setImportError={setImportError}
+              />
+            )}
 
-          {/* ═══ ALERTAS (placeholder) ═══ */}
-          {vetArea === "alertas" && (
-            <div className="max-w-2xl mx-auto text-center py-16">
-              <div className="w-16 h-16 bg-muted rounded-2xl flex items-center justify-center mx-auto mb-5">
-                <AlertTriangle size={28} className="text-muted-foreground" />
+            {/* ═══ ALERTAS (placeholder) ═══ */}
+            {vetArea === "alertas" && (
+              <div className="max-w-2xl mx-auto text-center py-16">
+                <div className="w-16 h-16 bg-muted rounded-2xl flex items-center justify-center mx-auto mb-5">
+                  <AlertTriangle size={28} className="text-muted-foreground" />
+                </div>
+                <h2 className="font-serif text-2xl text-foreground mb-2">
+                  Alertas Clínicas
+                </h2>
+                <p className="text-muted-foreground text-sm max-w-sm mx-auto leading-relaxed">
+                  Central de alertas clínicas. Recibirá notificaciones
+                  automáticas sobre terneros con signos de enfermedad, calostro
+                  negativo o tiempos de pre-parto excedidos.
+                </p>
+                <div className="mt-6 inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-50 border border-amber-200 rounded-full text-xs font-medium text-amber-700">
+                  <Clock size={12} /> Próximamente
+                </div>
               </div>
-              <h2 className="font-serif text-2xl text-foreground mb-2">Alertas Clínicas</h2>
-              <p className="text-muted-foreground text-sm max-w-sm mx-auto leading-relaxed">
-                Central de alertas clínicas. Recibirá notificaciones automáticas sobre terneros con signos de enfermedad, calostro negativo o tiempos de pre-parto excedidos.
-              </p>
-              <div className="mt-6 inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-50 border border-amber-200 rounded-full text-xs font-medium text-amber-700">
-                <Clock size={12} /> Próximamente
-              </div>
-            </div>
-          )}
+            )}
 
-          {/* ═══ REPORTES (placeholder) ═══ */}
-          {vetArea === "reportes" && (
-            <div className="max-w-2xl mx-auto text-center py-16">
-              <div className="w-16 h-16 bg-muted rounded-2xl flex items-center justify-center mx-auto mb-5">
-                <FileText size={28} className="text-muted-foreground" />
+            {/* ═══ REPORTES (placeholder) ═══ */}
+            {vetArea === "reportes" && (
+              <div className="max-w-2xl mx-auto text-center py-16">
+                <div className="w-16 h-16 bg-muted rounded-2xl flex items-center justify-center mx-auto mb-5">
+                  <FileText size={28} className="text-muted-foreground" />
+                </div>
+                <h2 className="font-serif text-2xl text-foreground mb-2">
+                  Reportes
+                </h2>
+                <p className="text-muted-foreground text-sm max-w-sm mx-auto leading-relaxed">
+                  Reportes de ingresos, egresos, tratamientos y métricas de
+                  desempeño del módulo de guachera. Exportación a PDF y Excel.
+                </p>
+                <div className="mt-6 inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-50 border border-amber-200 rounded-full text-xs font-medium text-amber-700">
+                  <Clock size={12} /> Próximamente
+                </div>
               </div>
-              <h2 className="font-serif text-2xl text-foreground mb-2">Reportes</h2>
-              <p className="text-muted-foreground text-sm max-w-sm mx-auto leading-relaxed">
-                Reportes de ingresos, egresos, tratamientos y métricas de desempeño del módulo de guachera. Exportación a PDF y Excel.
-              </p>
-              <div className="mt-6 inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-50 border border-amber-200 rounded-full text-xs font-medium text-amber-700">
-                <Clock size={12} /> Próximamente
-              </div>
-            </div>
-          )}
-
-        </main>
+            )}
+          </main>
         )}
       </div>
     </DashboardLayout>

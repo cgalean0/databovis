@@ -1,8 +1,15 @@
-import { useEffect } from "react";
-import { AlertTriangle, CheckCircle2, Loader2, LogOut, X } from "lucide-react";
+import { useEffect, useRef } from "react";
+import { AlertTriangle, CheckCircle2, Loader2, LogOut } from "lucide-react";
 import type { Ternero } from "../../../types";
 import { diasEnGuachera } from "../../../utils/dates";
 import type { ExitReadiness } from "../hooks/useGuacheraState";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "../../../app/components/ui/dialog";
 
 interface ExitDialogProps {
   ternero: Ternero | null;
@@ -32,6 +39,7 @@ export default function ExitDialog({
   onConfirm,
   onClearError,
 }: ExitDialogProps) {
+  const openerRef = useRef<HTMLElement | null>(null);
   const id = ternero?.id ?? "";
 
   // Clear stale errors each time a different calf opens the dialog.
@@ -65,31 +73,32 @@ export default function ExitDialog({
   const identity = ternero.senasaId || ternero.botonIdentificatorio || "—";
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4">
-      <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={handleClose} />
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="exit-dialog-title"
-        className="relative bg-card rounded-2xl shadow-2xl w-full max-w-lg border border-border max-h-[92vh] overflow-y-auto"
+    <Dialog
+      open
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen) handleClose();
+      }}
+    >
+      <DialogContent
+        className="max-h-[90vh] overflow-y-auto w-[calc(100%-2rem)] max-w-lg sm:max-w-lg bg-card rounded-2xl border-border shadow-2xl p-0 gap-0"
+        onOpenAutoFocus={() => {
+          openerRef.current = document.activeElement as HTMLElement | null;
+        }}
+        onCloseAutoFocus={() => {
+          const opener = openerRef.current;
+          if (opener && opener !== document.body && opener.isConnected) {
+            opener.focus();
+          }
+        }}
       >
-        <div className="flex items-center justify-between px-5 py-4 border-b border-border">
-          <div>
-            <h3 id="exit-dialog-title" className="font-serif font-bold text-lg text-foreground">Egreso de Guachera</h3>
-            <p className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground mt-0.5">
-              Confirmación de egreso a transición
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={handleClose}
-            disabled={submitting}
-            className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-40"
-            aria-label="Cerrar"
-          >
-            <X size={18} />
-          </button>
-        </div>
+        <DialogHeader className="px-5 py-4 border-b border-border text-left gap-0 pr-12">
+          <DialogTitle className="font-serif font-bold text-lg text-foreground">
+            Egreso de Guachera
+          </DialogTitle>
+          <DialogDescription className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground mt-0.5">
+            Confirmación de egreso a transición
+          </DialogDescription>
+        </DialogHeader>
 
         <div className="px-5 py-4">
           {/* Identity */}
@@ -154,7 +163,7 @@ export default function ExitDialog({
             </button>
           </div>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

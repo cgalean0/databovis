@@ -181,7 +181,7 @@ export default function ParteroDashboard({
                       t.estadoPreparto !== "INGRESADO" && (
                         <button
                           onClick={() => onMarkAsListo(t.id)}
-                          className="flex items-center gap-1 px-3 py-1.5 bg-emerald-100 text-emerald-700 rounded-lg text-xs font-medium hover:bg-emerald-200 transition-all"
+                          className="tap-target gap-1 px-3 py-1.5 bg-emerald-100 text-emerald-700 rounded-lg text-xs font-medium hover:bg-emerald-200 transition-all"
                         >
                           <CheckCircle size={11} /> Marcar LISTO
                         </button>
@@ -189,7 +189,7 @@ export default function ParteroDashboard({
                     {canRegisterDeath && (
                       <button
                         onClick={() => onRequestDeath(t)}
-                        className="flex items-center gap-1 px-3 py-1.5 bg-red-50 text-red-700 border border-red-200 rounded-lg text-xs font-medium hover:bg-red-100 transition-all"
+                        className="tap-target gap-1 px-3 py-1.5 bg-red-50 text-red-700 border border-red-200 rounded-lg text-xs font-medium hover:bg-red-100 transition-all"
                       >
                         <AlertTriangle size={11} /> Registrar muerte
                       </button>

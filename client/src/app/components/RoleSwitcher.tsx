@@ -27,7 +27,7 @@ export default function RoleSwitcher({ active, onChange }: RoleSwitcherProps) {
             type="button"
             onClick={() => onChange(id)}
             aria-current={active === id ? "page" : undefined}
-            className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-all ${
+            className={`tap-target rounded-md px-3 py-1.5 text-xs font-semibold transition-all ${
               active === id
                 ? "bg-white/15 text-white shadow-sm"
                 : "text-white/55 hover:bg-white/5 hover:text-white/85"

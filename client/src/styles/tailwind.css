@@ -2,3 +2,8 @@
 @source '../**/*.{js,ts,jsx,tsx}';
 
 @import 'tw-animate-css';
+
+/* Minimum 44x44px touch target for action buttons. */
+@utility tap-target {
+  @apply min-h-11 min-w-11 inline-flex items-center justify-center;
+}

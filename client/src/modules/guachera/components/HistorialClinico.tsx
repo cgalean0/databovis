@@ -3,6 +3,7 @@
 // con egreso/muerte conectados al backend, edición local y eventos clínicos.
 
 import { useEffect, useMemo, useState } from "react";
+import { useViewportTier } from "../../../hooks/useViewportTier";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -23,7 +24,7 @@ import { nextClinicalId, useClinicalLocalStore } from "../hooks/useClinicalLocal
 import ClinicalEventModal, { type ClinicalEditTarget } from "./ClinicalEventModal";
 import AnimalExpandedDetail, { getHealthBadge, getLatestPeso } from "./AnimalExpandedDetail";
 
-const PAGE_SIZE = 10;
+const PAGE_SIZE = 5;
 
 type PageToken = number | "ellipsis";
 
@@ -81,7 +82,7 @@ export default function HistorialClinico({
   setServerTerneros,
 }: HistorialClinicoProps) {
   const store = useClinicalLocalStore();
-  const isMobile = useIsMobile();
+  const isMobile = useViewportTier() === "mobile";
 
   const [search, setSearch] = useState("");
   const [filterEtapa, setFilterEtapa] = useState("todas");
@@ -310,7 +311,7 @@ export default function HistorialClinico({
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="bg-muted border-b border-border">
-                      {["Identificación", "Etapa", "Sexo", "Ingreso / Días", "Estado / Egreso", ""].map((h) => (
+                      {["Caravana", "Sexo", "Días en guachera", ""].map((h) => (
                         <th
                           key={h}
                           className="text-left px-4 py-3 font-mono text-xs font-semibold text-muted-foreground uppercase tracking-widest whitespace-nowrap"
@@ -334,8 +335,6 @@ export default function HistorialClinico({
                           isExpanded={isExpanded}
                           healthDot={health.dot}
                           peso={peso}
-                          readiness={readiness}
-                          readinessLoading={exitReadinessLoading}
                           onToggle={() => setExpandedId((prev) => (prev === t.id ? null : t.id))}
                         >
                           <AnimalExpandedDetail
@@ -388,23 +387,18 @@ export default function HistorialClinico({
                       <div className="space-y-1.5 min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
                           <span className={`w-2 h-2 rounded-full flex-shrink-0 ${health.dot}`} />
-                          <span className="font-semibold text-sm text-foreground">
-                            {t.caravana ? formatAnimalId(t.caravana) : formatAnimalId(t.senasaId)}
+                          <span className="flex font-semibold text-sm text-foreground">
+                            Caravana:#
+                            <p className="text-muted-foreground">
+                              {t.caravana ? formatAnimalId(t.caravana) : formatAnimalId(t.senasaId)}
+                            </p>
                           </span>
-                          <StatusPill estado={t.estadoPreparto} />
                         </div>
                         <p className="font-mono text-xs text-muted-foreground truncate">
-                          Botón: {t.senasaId || "—"} · {t.sexo === "M" ? "Macho" : "Hembra"}
-                          {peso ? ` · ${peso} kg` : ""}
+                          {t.sexo === "M" ? "Macho" : "Hembra"}
+                          { t.fechaIngresoGuachera ? ` · S${getSemanaActual(t.fechaIngresoGuachera)}` : ""}
                         </p>
-                        <div className="flex flex-wrap items-center gap-2 pt-0.5">
-                          {t.etapaActual && <StageBadge etapa={t.etapaActual} />}
-                          {readiness?.readyForExit && t.estadoPreparto === "INGRESADO" && (
-                            <span className="font-mono text-[10px] font-semibold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-300">
-                              Listo para egreso
-                            </span>
-                          )}
-                        </div>
+
                       </div>
                       <span className="text-muted-foreground mt-1 flex-shrink-0">
                         {isExpanded ? <ChevronDown size={18} /> : <ChevronRight size={18} />}
@@ -543,30 +537,11 @@ export default function HistorialClinico({
   );
 }
 
-function useIsMobile(breakpoint = 768) {
-  const [isMobile, setIsMobile] = useState(() =>
-    typeof window !== "undefined"
-      ? window.matchMedia(`(max-width: ${breakpoint - 1}px)`).matches
-      : false
-  );
-
-  useEffect(() => {
-    const mql = window.matchMedia(`(max-width: ${breakpoint - 1}px)`);
-    const handleChange = (event: MediaQueryListEvent) => setIsMobile(event.matches);
-    mql.addEventListener("change", handleChange);
-    return () => mql.removeEventListener("change", handleChange);
-  }, [breakpoint]);
-
-  return isMobile;
-}
-
 function FragmentRow({
   ternero,
   isExpanded,
   healthDot,
   peso,
-  readiness,
-  readinessLoading,
   onToggle,
   children,
 }: {
@@ -574,8 +549,6 @@ function FragmentRow({
   isExpanded: boolean;
   healthDot: string;
   peso: number | null;
-  readiness?: ExitReadiness;
-  readinessLoading: boolean;
   onToggle: () => void;
   children: React.ReactNode;
 }) {
@@ -600,20 +573,11 @@ function FragmentRow({
             <span className={`w-2.5 h-2.5 rounded-full flex-shrink-0 ${healthDot}`} />
             <div>
               <p className="font-semibold text-foreground text-sm">
-                Car: {ternero.caravana ? formatAnimalId(ternero.caravana) : formatAnimalId(ternero.senasaId)}
+                {ternero.caravana ? formatAnimalId(ternero.caravana) : formatAnimalId(ternero.senasaId)}
               </p>
-              <p className="font-mono text-xs text-muted-foreground">
-                Btn: 03201-{ternero.senasaId || "—"}
-              </p>
+
             </div>
           </div>
-        </td>
-        <td className="px-4 py-3">
-          {ternero.etapaActual ? (
-            <StageBadge etapa={ternero.etapaActual} />
-          ) : (
-            <span className="text-xs text-muted-foreground italic">Sin etapa</span>
-          )}
         </td>
         <td className="px-4 py-3 text-xs text-muted-foreground">
           <p>{ternero.sexo === "M" ? "Macho" : "Hembra"}</p>
@@ -628,26 +592,6 @@ function FragmentRow({
           ) : (
             "—"
           )}
-        </td>
-        <td className="px-4 py-3">
-          <div className="flex flex-col items-start gap-1">
-            <StatusPill estado={ternero.estadoPreparto} />
-            {ternero.estadoPreparto === "INGRESADO" && (
-              readiness ? (
-                <span
-                  className={`font-mono text-[10px] font-semibold px-2 py-0.5 rounded border ${
-                    readiness.readyForExit
-                      ? "bg-emerald-100 text-emerald-800 border-emerald-300"
-                      : "bg-slate-100 text-slate-600 border-slate-300"
-                  }`}
-                >
-                  {readiness.readyForExit ? "Listo para egreso" : "En espera"}
-                </span>
-              ) : readinessLoading ? (
-                <span className="text-[11px] text-muted-foreground italic">Consultando…</span>
-              ) : null
-            )}
-          </div>
         </td>
         <td className="px-4 py-3 text-right">
           <button
@@ -666,7 +610,7 @@ function FragmentRow({
       </tr>
       {isExpanded && (
         <tr className="bg-muted/20">
-          <td colSpan={6} className="p-4">
+          <td colSpan={4} className="p-4">
             {children}
           </td>
         </tr>

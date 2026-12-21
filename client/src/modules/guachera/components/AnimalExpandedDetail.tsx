@@ -28,7 +28,11 @@ import type {
 import { StageBadge, StatusPill } from "../../../components/ui/display";
 import { diasEnGuachera } from "../../../utils/dates";
 import { formatAnimalId, isBackendId } from "../../../utils/ids";
-import { getSemanaActual, STAGE_META, STAGE_ORDER } from "../../../utils/stages";
+import {
+  getSemanaActual,
+  STAGE_META,
+  STAGE_ORDER,
+} from "../../../utils/stages";
 import type { ExitReadiness } from "../hooks/useGuacheraState";
 import type { ClinicalEditTarget } from "./ClinicalEventModal";
 
@@ -50,7 +54,11 @@ interface AnimalExpandedDetailProps {
 function fmtDate(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "—";
-  return d.toLocaleDateString("es-AR", { day: "2-digit", month: "2-digit", year: "numeric" });
+  return d.toLocaleDateString("es-AR", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  });
 }
 
 function fmtDateTime(iso: string): string {
@@ -65,12 +73,24 @@ function fmtDateTime(iso: string): string {
 }
 
 function diasEntre(a: string, b: string): number {
-  return Math.round((new Date(b).getTime() - new Date(a).getTime()) / 86_400_000);
+  return Math.round(
+    (new Date(b).getTime() - new Date(a).getTime()) / 86_400_000,
+  );
+}
+
+// Date-only strings (YYYY-MM-DD) parse as UTC midnight in JS; treat them as local midnight
+// so legacy records sort and group consistently with timestamped ones.
+function eventTime(fecha: string): number {
+  return /^\d{4}-\d{2}-\d{2}$/.test(fecha)
+    ? new Date(`${fecha}T00:00:00`).getTime()
+    : new Date(fecha).getTime();
 }
 
 function calcGdp(pesajes: PesajeRecord[]): string {
   if (pesajes.length < 2) return "—";
-  const sorted = [...pesajes].sort((a, b) => new Date(a.fecha).getTime() - new Date(b).getTime());
+  const sorted = [...pesajes].sort(
+    (a, b) => new Date(a.fecha).getTime() - new Date(b).getTime(),
+  );
   const first = sorted[0];
   const last = sorted[sorted.length - 1];
   const days = diasEntre(first.fecha, last.fecha);
@@ -81,25 +101,45 @@ function calcGdp(pesajes: PesajeRecord[]): string {
 export function getHealthBadge(evaluaciones: EvaluacionRecord[]) {
   const latest =
     evaluaciones.length > 0
-      ? evaluaciones.reduce((a, b) => (new Date(a.fecha) > new Date(b.fecha) ? a : b))
+      ? evaluaciones.reduce((a, b) =>
+          new Date(a.fecha) > new Date(b.fecha) ? a : b,
+        )
       : null;
   const estado = latest?.estadoGeneral ?? "Estable";
   switch (estado) {
     case "Deprimido":
-      return { label: "Deprimido", cls: "bg-amber-50 text-amber-800 border-amber-200", dot: "bg-amber-500" };
+      return {
+        label: "Deprimido",
+        cls: "bg-amber-50 text-amber-800 border-amber-200",
+        dot: "bg-amber-500",
+      };
     case "Crítico":
-      return { label: "Crítico", cls: "bg-red-50 text-red-800 border-red-200", dot: "bg-red-500" };
+      return {
+        label: "Crítico",
+        cls: "bg-red-50 text-red-800 border-red-200",
+        dot: "bg-red-500",
+      };
     default:
-      return { label: "Estable", cls: "bg-emerald-50 text-emerald-800 border-emerald-200", dot: "bg-emerald-500" };
+      return {
+        label: "Estable",
+        cls: "bg-emerald-50 text-emerald-800 border-emerald-200",
+        dot: "bg-emerald-500",
+      };
   }
 }
 
 export function getLatestPeso(pesajes: PesajeRecord[]): number | null {
   if (pesajes.length === 0) return null;
-  return pesajes.reduce((a, b) => (new Date(a.fecha) > new Date(b.fecha) ? a : b)).peso;
+  return pesajes.reduce((a, b) =>
+    new Date(a.fecha) > new Date(b.fecha) ? a : b,
+  ).peso;
 }
 
-function buildTimeline(animal: ClinicalAnimalData, ternero: Ternero, userNombre: string): EventoClinico[] {
+function buildTimeline(
+  animal: ClinicalAnimalData,
+  ternero: Ternero,
+  userNombre: string,
+): EventoClinico[] {
   const events: EventoClinico[] = [];
 
   if (ternero.fechaIngresoGuachera) {
@@ -120,9 +160,22 @@ function buildTimeline(animal: ClinicalAnimalData, ternero: Ternero, userNombre:
       terneroId: t.terneroId,
       tipo: "tratamiento",
       fecha: t.fechaInicio,
-      titulo: t.patologia ? `${t.patologia} — ${t.medicamento}` : `Tratamiento: ${t.medicamento}`,
+      titulo: t.medicamentos?.length
+        ? `${t.patologia ?? "Protocolo"} — ${
+            t.medicamentos.length === 1
+              ? t.medicamentos[0].medicamento
+              : `${t.medicamentos.length} fármacos`
+          }`
+        : t.patologia
+          ? `${t.patologia} — ${t.medicamento}`
+          : `Tratamiento: ${t.medicamento}`,
       descripcion:
-        `${t.dosis} · ${t.via} · ${t.frecuencia} · ${t.motivo}` +
+        (t.medicamentos?.length
+          ? t.medicamentos
+              .map((m) => `${m.medicamento} (${m.dosis} · ${m.via} · ${m.frecuencia})`)
+              .join(" | ")
+          : `${t.dosis} · ${t.via} · ${t.frecuencia}`) +
+        ` · ${t.motivo}` +
         (t.resultado ? ` — ${t.resultado}` : " · En curso"),
     });
   }
@@ -164,11 +217,13 @@ function buildTimeline(animal: ClinicalAnimalData, ternero: Ternero, userNombre:
     });
   }
 
-  events.sort((a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime());
+  events.sort((a, b) => eventTime(b.fecha) - eventTime(a.fecha));
   return events;
 }
 
-function groupByPeriod(events: EventoClinico[]): { label: string; events: EventoClinico[] }[] {
+function groupByPeriod(
+  events: EventoClinico[],
+): { label: string; events: EventoClinico[] }[] {
   const now = new Date();
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const yesterday = new Date(today);
@@ -187,7 +242,7 @@ function groupByPeriod(events: EventoClinico[]): { label: string; events: Evento
   ];
 
   for (const ev of events) {
-    const d = new Date(ev.fecha);
+    const d = new Date(eventTime(ev.fecha));
     if (d >= today) buckets[0].events.push(ev);
     else if (d >= yesterday) buckets[1].events.push(ev);
     else if (d >= thisWeek) buckets[2].events.push(ev);
@@ -217,8 +272,6 @@ export default function AnimalExpandedDetail({
   ternero,
   data,
   userNombre,
-  readiness,
-  readinessLoading,
   exitingId,
   onOpenExit,
   onRequestDeath,
@@ -229,15 +282,23 @@ export default function AnimalExpandedDetail({
 }: AnimalExpandedDetailProps) {
   const [editingAnimal, setEditingAnimal] = useState(false);
   const [caravana, setCaravana] = useState(ternero.caravana ?? "");
-  const [botonIdentificatorio, setBotonIdentificatorio] = useState(ternero.botonIdentificatorio ?? "");
+  const [botonIdentificatorio, setBotonIdentificatorio] = useState(
+    ternero.botonIdentificatorio ?? "",
+  );
   const [vacaMadre, setVacaMadre] = useState(ternero.vacaMadre ?? "");
-  const [pesoInput, setPesoInput] = useState(ternero.peso > 0 ? String(ternero.peso) : "");
-  const [etapaActual, setEtapaActual] = useState<string>(ternero.etapaActual ?? "");
+  const [pesoInput, setPesoInput] = useState(
+    ternero.peso > 0 ? String(ternero.peso) : "",
+  );
+  const [etapaActual, setEtapaActual] = useState<string>(
+    ternero.etapaActual ?? "",
+  );
   const [editFeedback, setEditFeedback] = useState<string | null>(null);
 
   const [showAddMenu, setShowAddMenu] = useState(false);
   const [quickEvalFeedback, setQuickEvalFeedback] = useState(false);
-  const [activeTab, setActiveTab] = useState<"tratamientos" | "vacunas" | "pesajes" | "evaluaciones" | "timeline">("tratamientos");
+  const [activeTab, setActiveTab] = useState<
+    "tratamientos" | "vacunas" | "pesajes" | "evaluaciones" | "timeline"
+  >("tratamientos");
 
   useEffect(() => {
     if (!quickEvalFeedback) return;
@@ -245,9 +306,13 @@ export default function AnimalExpandedDetail({
     return () => window.clearTimeout(timer);
   }, [quickEvalFeedback]);
 
-  const eventos = useMemo(() => buildTimeline(data, ternero, userNombre), [data, ternero, userNombre]);
+  const eventos = useMemo(
+    () => buildTimeline(data, ternero, userNombre),
+    [data, ternero, userNombre],
+  );
   const ultimosEventos = eventos.slice(0, 4);
-  const latestPeso = getLatestPeso(data.pesajes) ?? (ternero.peso > 0 ? ternero.peso : null);
+  const latestPeso =
+    getLatestPeso(data.pesajes) ?? (ternero.peso > 0 ? ternero.peso : null);
   const health = getHealthBadge(data.evaluaciones);
   const isActive = ternero.estadoPreparto === "INGRESADO";
   const stageOptions = STAGE_ORDER[ternero.sexo] ?? [];
@@ -269,13 +334,16 @@ export default function AnimalExpandedDetail({
       caravana: caravana.trim(),
       botonIdentificatorio: botonIdentificatorio.trim(),
       vacaMadre: vacaMadre.trim(),
-      peso: parsedPeso !== undefined && !Number.isNaN(parsedPeso) && parsedPeso > 0 ? parsedPeso : ternero.peso,
+      peso:
+        parsedPeso !== undefined && !Number.isNaN(parsedPeso) && parsedPeso > 0
+          ? parsedPeso
+          : ternero.peso,
       etapaActual: etapaActual ? (etapaActual as EtapaGuachera) : undefined,
     };
     onSaveAnimalEdits(ternero.id, edits);
     setEditingAnimal(false);
     setEditFeedback(
-      `Cambios guardados en almacenamiento local por ${userNombre || "usuario"} (pendiente de sincronización backend).`
+      `Cambios guardados en almacenamiento local por ${userNombre || "usuario"} (pendiente de sincronización backend).`,
     );
   }
 
@@ -291,19 +359,44 @@ export default function AnimalExpandedDetail({
         <div className="space-y-3 flex-1 min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="font-serif font-bold text-lg text-foreground">
-              {ternero.caravana ? formatAnimalId(ternero.caravana) : formatAnimalId(ternero.senasaId)}
+              Caravana:{" "}
+              {ternero.caravana
+                ? formatAnimalId(ternero.caravana)
+                : formatAnimalId(ternero.senasaId)}
             </h3>
-            <StatusPill estado={ternero.estadoPreparto} />
-            {ternero.etapaActual && <StageBadge etapa={ternero.etapaActual} />}
-            <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-mono font-semibold border ${health.cls}`}>
-              <span className={`w-1.5 h-1.5 rounded-full ${health.dot}`} />
-              {health.label}
-            </span>
+            <div className="flex gap-2">
+              {ternero.etapaActual && (
+                <StageBadge etapa={ternero.etapaActual} />
+              )}
+              <span
+                className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-mono font-semibold border ${health.cls}`}
+              >
+                <span className={`w-1.5 h-1.5 rounded-full ${health.dot}`} />
+                {health.label}
+              </span>
+            </div>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
-            <SummaryField label="Nro. Madre" value={ternero.vacaMadre ? formatAnimalId(ternero.vacaMadre) : "—"} mono />
-            <SummaryField label="Sexo" value={ternero.sexo === "M" ? "Macho" : "Hembra"} />
+            <SummaryField
+              label="Botón"
+              value={
+                ternero.botonIdentificatorio
+                  ? `03201-${ternero.botonIdentificatorio}`
+                  : ""
+              }
+            />
+            <SummaryField
+              label="Nro. Madre"
+              value={
+                ternero.vacaMadre ? formatAnimalId(ternero.vacaMadre) : "—"
+              }
+              mono
+            />
+            <SummaryField
+              label="Sexo"
+              value={ternero.sexo === "M" ? "Macho" : "Hembra"}
+            />
             <SummaryField
               label="Ingreso Guachera"
               value={
@@ -316,7 +409,6 @@ export default function AnimalExpandedDetail({
               label="Peso"
               value={`${latestPeso ? `${latestPeso} kg` : "—"}`}
             />
-
           </div>
         </div>
 
@@ -324,36 +416,92 @@ export default function AnimalExpandedDetail({
         <div className="flex flex-wrap items-center gap-2 lg:flex-col lg:items-stretch lg:w-48 flex-shrink-0">
           <button
             type="button"
-            onClick={editingAnimal ? () => setEditingAnimal(false) : openAnimalEdit}
+            onClick={
+              editingAnimal ? () => setEditingAnimal(false) : openAnimalEdit
+            }
             className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-border bg-card text-xs font-semibold text-foreground hover:bg-muted transition-colors"
           >
-            <Pencil size={13} /> {editingAnimal ? "Cancelar edición" : "Editar datos"}
+            <Pencil size={13} />{" "}
+            {editingAnimal ? "Cancelar edición" : "Editar datos"}
           </button>
 
           {isActive && (
             <>
-              <button
-                type="button"
-                onClick={() => onOpenExit(ternero)}
-                disabled={exitingId !== null}
-                className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-              >
-                <LogOut size={13} /> {exitingId === ternero.id ? "Egresando..." : "Egresar"}
-              </button>
-
-              {isBackendId(ternero.id) ? (
+              <div className="relative">
                 <button
                   type="button"
-                  onClick={() => onRequestDeath(ternero)}
-                  className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-red-50 text-red-700 border border-red-200 text-xs font-semibold hover:bg-red-100 transition-colors"
+                  aria-haspopup="menu"
+                  aria-expanded={showAddMenu}
+                  onClick={() => setShowAddMenu((v) => !v)}
+                  className="w-full flex justify-center items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 text-xs font-semibold hover:bg-blue-100 transition-colors"
                 >
-                  <AlertTriangle size={13} /> Registrar muerte
+                  <Plus size={13} /> Agregar Evento
                 </button>
-              ) : (
-                <span className="text-[11px] text-muted-foreground italic text-center px-2 py-1">
-                  Muerte: sin conexión con la base
-                </span>
-              )}
+                {showAddMenu && (
+                  <>
+                    <div
+                      className="fixed inset-0 z-20"
+                      onClick={() => setShowAddMenu(false)}
+                    />
+                    <div
+                      role="menu"
+                      className="absolute left-0 mt-1 w-48 rounded-xl border border-border bg-card shadow-lg p-1.5 z-30 space-y-0.5"
+                    >
+                      {(
+                        [
+                          ["tratamiento", "Tratamiento / Protocolo", Pill],
+                          ["pesaje", "Pesaje", Scale],
+                          ["evaluacion", "Evaluación", Stethoscope],
+                        ] as const
+                      ).map(([key, label, Icon]) => (
+                        <button
+                          key={key}
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setShowAddMenu(false);
+                            onOpenCreateEvent(key);
+                          }}
+                          className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium text-foreground hover:bg-muted text-left"
+                        >
+                          <Icon size={13} /> {label}
+                        </button>
+                      ))}
+                      <div className="my-1 border-t border-border" />
+                      <button
+                        type="button"
+                        role="menuitem"
+                        disabled={exitingId !== null}
+                        onClick={() => {
+                          setShowAddMenu(false);
+                          onOpenExit(ternero);
+                        }}
+                        className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-semibold text-primary hover:bg-primary/10 text-left disabled:text-muted-foreground disabled:cursor-not-allowed disabled:hover:bg-transparent transition-colors"
+                      >
+                        <LogOut size={13} />{" "}
+                        {exitingId === ternero.id ? "Egresando..." : "Egresar"}
+                      </button>
+                      <button
+                        type="button"
+                        role="menuitem"
+                        disabled={!isBackendId(ternero.id)}
+                        title={
+                          !isBackendId(ternero.id)
+                            ? "Requiere conexión con la base"
+                            : undefined
+                        }
+                        onClick={() => {
+                          setShowAddMenu(false);
+                          onRequestDeath(ternero);
+                        }}
+                        className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium text-red-700 hover:bg-red-50 text-left disabled:text-muted-foreground disabled:cursor-not-allowed disabled:hover:bg-transparent transition-colors"
+                      >
+                        <AlertTriangle size={13} /> Registrar muerte
+                      </button>
+                    </div>
+                  </>
+                )}
+              </div>
             </>
           )}
         </div>
@@ -368,18 +516,24 @@ export default function AnimalExpandedDetail({
 
       {/* ── Formulario inline de edición de datos del animal ── */}
       {editingAnimal && (
-        <form onSubmit={submitAnimalEdit} className="rounded-xl border border-border bg-card p-4 space-y-3">
+        <form
+          onSubmit={submitAnimalEdit}
+          className="rounded-xl border border-border bg-card p-4 space-y-3"
+        >
           <div className="flex items-center justify-between">
             <p className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground">
               Editar datos del animal (estado local)
             </p>
             <span className="font-mono text-[11px] text-muted-foreground">
-              SENASA: {ternero.senasaId || "—"} (solo lectura)
+              Botón: {ternero.senasaId || "—"}
             </span>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
             <div>
-              <label htmlFor={`edit-caravana-${ternero.id}`} className="block text-[11px] text-muted-foreground mb-1">
+              <label
+                htmlFor={`edit-caravana-${ternero.id}`}
+                className="block text-[11px] text-muted-foreground mb-1"
+              >
                 Caravana
               </label>
               <input
@@ -390,7 +544,10 @@ export default function AnimalExpandedDetail({
               />
             </div>
             <div>
-              <label htmlFor={`edit-rfid-${ternero.id}`} className="block text-[11px] text-muted-foreground mb-1">
+              <label
+                htmlFor={`edit-rfid-${ternero.id}`}
+                className="block text-[11px] text-muted-foreground mb-1"
+              >
                 Botón RFID
               </label>
               <input
@@ -401,7 +558,10 @@ export default function AnimalExpandedDetail({
               />
             </div>
             <div>
-              <label htmlFor={`edit-madre-${ternero.id}`} className="block text-[11px] text-muted-foreground mb-1">
+              <label
+                htmlFor={`edit-madre-${ternero.id}`}
+                className="block text-[11px] text-muted-foreground mb-1"
+              >
                 Vaca Madre
               </label>
               <input
@@ -412,7 +572,10 @@ export default function AnimalExpandedDetail({
               />
             </div>
             <div>
-              <label htmlFor={`edit-peso-${ternero.id}`} className="block text-[11px] text-muted-foreground mb-1">
+              <label
+                htmlFor={`edit-peso-${ternero.id}`}
+                className="block text-[11px] text-muted-foreground mb-1"
+              >
                 Peso (kg)
               </label>
               <input
@@ -425,7 +588,10 @@ export default function AnimalExpandedDetail({
               />
             </div>
             <div>
-              <label htmlFor={`edit-etapa-${ternero.id}`} className="block text-[11px] text-muted-foreground mb-1">
+              <label
+                htmlFor={`edit-etapa-${ternero.id}`}
+                className="block text-[11px] text-muted-foreground mb-1"
+              >
                 Etapa
               </label>
               <select
@@ -467,68 +633,30 @@ export default function AnimalExpandedDetail({
           <p className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground">
             Últimos eventos ({eventos.length})
           </p>
-          <div className="flex items-center gap-2 flex-wrap">
-            <div className="relative">
-              <button
-                type="button"
-                onClick={() => setShowAddMenu((v) => !v)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 text-xs font-semibold hover:bg-blue-100 transition-colors"
-              >
-                <Plus size={13} /> Agregar Evento
-              </button>
-              {showAddMenu && (
-                <>
-                  <div className="fixed inset-0 z-20" onClick={() => setShowAddMenu(false)} />
-                  <div className="absolute right-0 mt-1 w-48 rounded-xl border border-border bg-card shadow-lg p-1.5 z-30 space-y-0.5">
-                    {([
-                      ["tratamiento", "Tratamiento / Protocolo", Pill],
-                      ["vacuna", "Vacuna", Syringe],
-                      ["pesaje", "Pesaje", Scale],
-                      ["evaluacion", "Evaluación", Stethoscope],
-                    ] as const).map(([key, label, Icon]) => (
-                      <button
-                        key={key}
-                        type="button"
-                        onClick={() => {
-                          setShowAddMenu(false);
-                          onOpenCreateEvent(key);
-                        }}
-                        className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium text-foreground hover:bg-muted text-left"
-                      >
-                        <Icon size={13} /> {label}
-                      </button>
-                    ))}
-                  </div>
-                </>
-              )}
-            </div>
-
-            <button
-              type="button"
-              onClick={handleQuickEvalClick}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold hover:bg-emerald-100 transition-colors"
-            >
-              <CheckCircle2 size={13} /> Sin Novedades
-            </button>
-            {quickEvalFeedback && (
-              <span className="font-mono text-xs text-emerald-600">Registrado</span>
-            )}
-          </div>
         </div>
 
         {ultimosEventos.length === 0 ? (
-          <p className="text-xs text-muted-foreground py-2">Aún no hay eventos registrados para este animal.</p>
+          <p className="text-xs text-muted-foreground py-2">
+            Aún no hay eventos registrados para este animal.
+          </p>
         ) : (
           <ul className="divide-y divide-border/70">
             {ultimosEventos.map((ev) => (
-              <li key={ev.id} className="py-2 flex items-start justify-between gap-3">
+              <li
+                key={ev.id}
+                className="py-2 flex items-start justify-between gap-3"
+              >
                 <div className="flex items-start gap-2 min-w-0">
                   <span className="mt-0.5 flex-shrink-0">
                     <EventIcon tipo={ev.tipo} />
                   </span>
                   <div className="min-w-0">
-                    <p className="text-xs font-semibold text-foreground truncate">{ev.titulo}</p>
-                    <p className="text-xs text-muted-foreground break-words">{ev.descripcion}</p>
+                    <p className="text-xs font-semibold text-foreground truncate">
+                      {ev.titulo}
+                    </p>
+                    <p className="text-xs text-muted-foreground break-words">
+                      {ev.descripcion}
+                    </p>
                   </div>
                 </div>
                 <span className="font-mono text-[11px] text-muted-foreground flex-shrink-0">
@@ -543,13 +671,40 @@ export default function AnimalExpandedDetail({
       {/* ── Detalle clínico completo por categorías y línea de tiempo ── */}
       <div className="rounded-xl border border-border bg-card overflow-hidden">
         <div className="flex overflow-x-auto border-b border-border bg-muted/40">
-          {([
-            { id: "tratamientos", label: "Tratamientos", count: data.tratamientos.length, icon: Pill },
-            { id: "vacunas", label: "Vacunas", count: data.vacunas.length, icon: Syringe },
-            { id: "pesajes", label: "Pesajes", count: data.pesajes.length, icon: Scale },
-            { id: "evaluaciones", label: "Evaluaciones", count: data.evaluaciones.length, icon: Stethoscope },
-            { id: "timeline", label: "Línea de Tiempo", count: eventos.length, icon: Calendar },
-          ] as const).map(({ id, label, count, icon: Icon }) => (
+          {(
+            [
+              {
+                id: "tratamientos",
+                label: "Tratamientos",
+                count: data.tratamientos.length,
+                icon: Pill,
+              },
+              {
+                id: "vacunas",
+                label: "Vacunas",
+                count: data.vacunas.length,
+                icon: Syringe,
+              },
+              {
+                id: "pesajes",
+                label: "Pesajes",
+                count: data.pesajes.length,
+                icon: Scale,
+              },
+              {
+                id: "evaluaciones",
+                label: "Evaluaciones",
+                count: data.evaluaciones.length,
+                icon: Stethoscope,
+              },
+              {
+                id: "timeline",
+                label: "Línea de Tiempo",
+                count: eventos.length,
+                icon: Calendar,
+              },
+            ] as const
+          ).map(({ id, label, count, icon: Icon }) => (
             <button
               key={id}
               type="button"
@@ -562,72 +717,99 @@ export default function AnimalExpandedDetail({
             >
               <Icon size={13} />
               <span>{label}</span>
-              <span className="font-mono text-[11px] text-muted-foreground">({count})</span>
+              <span className="font-mono text-[11px] text-muted-foreground">
+                ({count})
+              </span>
             </button>
           ))}
         </div>
 
         <div className="p-4">
-          {activeTab === "tratamientos" && (
-            data.tratamientos.length === 0 ? (
-              <p className="text-xs text-muted-foreground text-center py-6">No hay tratamientos registrados.</p>
+          {activeTab === "tratamientos" &&
+            (data.tratamientos.length === 0 ? (
+              <p className="text-xs text-muted-foreground text-center py-6">
+                No hay tratamientos registrados.
+              </p>
             ) : (
               <div className="space-y-2.5">
                 {[...data.tratamientos].reverse().map((t) => (
                   <TratamientoCard
                     key={t.id}
                     t={t}
-                    onEdit={() => onOpenEditEvent({ kind: "tratamiento", record: t })}
+                    onEdit={() =>
+                      onOpenEditEvent({ kind: "tratamiento", record: t })
+                    }
                   />
                 ))}
               </div>
-            )
-          )}
+            ))}
 
-          {activeTab === "vacunas" && (
-            data.vacunas.length === 0 ? (
-              <p className="text-xs text-muted-foreground text-center py-6">No hay vacunas registradas.</p>
+          {activeTab === "vacunas" &&
+            (data.vacunas.length === 0 ? (
+              <p className="text-xs text-muted-foreground text-center py-6">
+                No hay vacunas registradas.
+              </p>
             ) : (
               <div className="space-y-2.5">
                 {[...data.vacunas].reverse().map((v) => (
                   <VacunaCard
                     key={v.id}
                     v={v}
-                    onEdit={() => onOpenEditEvent({ kind: "vacuna", record: v })}
+                    onEdit={() =>
+                      onOpenEditEvent({ kind: "vacuna", record: v })
+                    }
                   />
                 ))}
               </div>
-            )
-          )}
+            ))}
 
-          {activeTab === "pesajes" && (
-            data.pesajes.length === 0 ? (
-              <p className="text-xs text-muted-foreground text-center py-6">No hay pesajes registrados.</p>
+          {activeTab === "pesajes" &&
+            (data.pesajes.length === 0 ? (
+              <p className="text-xs text-muted-foreground text-center py-6">
+                No hay pesajes registrados.
+              </p>
             ) : (
               <div className="space-y-2">
                 {data.pesajes.map((p, i) => {
                   const diff = i > 0 ? p.peso - data.pesajes[i - 1].peso : null;
-                  const days = i > 0 ? diasEntre(data.pesajes[i - 1].fecha, p.fecha) : null;
+                  const days =
+                    i > 0
+                      ? diasEntre(data.pesajes[i - 1].fecha, p.fecha)
+                      : null;
                   return (
                     <div
                       key={p.id}
                       className="flex items-center justify-between gap-3 py-2 px-3 rounded-lg border border-border/60 bg-background"
                     >
                       <div className="flex items-center gap-3">
-                        <span className="text-sm font-mono font-semibold text-foreground">{p.peso} kg</span>
-                        <span className="text-xs text-muted-foreground">{fmtDate(p.fecha)}</span>
+                        <span className="text-sm font-mono font-semibold text-foreground">
+                          {p.peso} kg
+                        </span>
+                        <span className="text-xs text-muted-foreground">
+                          {fmtDate(p.fecha)}
+                        </span>
                       </div>
                       <div className="flex items-center gap-3">
                         {diff !== null && (
-                          <span className={`inline-flex items-center gap-0.5 text-xs font-mono ${diff >= 0 ? "text-emerald-600" : "text-red-600"}`}>
-                            {diff >= 0 ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
+                          <span
+                            className={`inline-flex items-center gap-0.5 text-xs font-mono ${diff >= 0 ? "text-emerald-600" : "text-red-600"}`}
+                          >
+                            {diff >= 0 ? (
+                              <ChevronUp size={12} />
+                            ) : (
+                              <ChevronDown size={12} />
+                            )}
                             {Math.abs(diff).toFixed(1)} kg
-                            {days && days > 0 ? ` (${((diff / days) * 1000).toFixed(0)} g/d)` : ""}
+                            {days && days > 0
+                              ? ` (${((diff / days) * 1000).toFixed(0)} g/d)`
+                              : ""}
                           </span>
                         )}
                         <button
                           type="button"
-                          onClick={() => onOpenEditEvent({ kind: "pesaje", record: p })}
+                          onClick={() =>
+                            onOpenEditEvent({ kind: "pesaje", record: p })
+                          }
                           aria-label={`Editar pesaje ${p.peso} kg`}
                           className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted"
                         >
@@ -638,50 +820,65 @@ export default function AnimalExpandedDetail({
                   );
                 })}
               </div>
-            )
-          )}
+            ))}
 
-          {activeTab === "evaluaciones" && (
-            data.evaluaciones.length === 0 ? (
-              <p className="text-xs text-muted-foreground text-center py-6">No hay evaluaciones registradas.</p>
+          {activeTab === "evaluaciones" &&
+            (data.evaluaciones.length === 0 ? (
+              <p className="text-xs text-muted-foreground text-center py-6">
+                No hay evaluaciones registradas.
+              </p>
             ) : (
               <div className="space-y-2.5">
                 {[...data.evaluaciones].reverse().map((ev) => (
                   <EvaluacionCard
                     key={ev.id}
                     ev={ev}
-                    onEdit={() => onOpenEditEvent({ kind: "evaluacion", record: ev })}
+                    onEdit={() =>
+                      onOpenEditEvent({ kind: "evaluacion", record: ev })
+                    }
                   />
                 ))}
               </div>
-            )
-          )}
+            ))}
 
-          {activeTab === "timeline" && (
-            eventos.length === 0 ? (
-              <p className="text-xs text-muted-foreground text-center py-6">Aún no hay eventos registrados.</p>
+          {activeTab === "timeline" &&
+            (eventos.length === 0 ? (
+              <p className="text-xs text-muted-foreground text-center py-6">
+                Aún no hay eventos registrados.
+              </p>
             ) : (
               <div className="space-y-3">
                 {groupByPeriod(eventos).map((group) => (
-                  <div key={group.label} className="rounded-xl border border-border overflow-hidden">
+                  <div
+                    key={group.label}
+                    className="rounded-xl border border-border overflow-hidden"
+                  >
                     <div className="bg-muted/60 px-3.5 py-2 border-b border-border flex items-center justify-between">
                       <span className="text-xs font-semibold uppercase tracking-wider text-foreground">
                         {group.label}
                       </span>
                       <span className="font-mono text-[11px] text-muted-foreground">
-                        {group.events.length} {group.events.length === 1 ? "evento" : "eventos"}
+                        {group.events.length}{" "}
+                        {group.events.length === 1 ? "evento" : "eventos"}
                       </span>
                     </div>
                     <div className="divide-y divide-border/60">
                       {group.events.map((ev) => (
-                        <div key={ev.id} className="px-3.5 py-2.5 flex items-start justify-between gap-3">
+                        <div
+                          key={ev.id}
+                          className="px-3.5 py-2.5 flex items-start justify-between gap-3"
+                        >
                           <div className="flex items-start gap-2.5 min-w-0">
                             <span className="mt-0.5 flex-shrink-0">
                               <EventIcon tipo={ev.tipo} />
                             </span>
                             <div className="min-w-0">
-                              <p className="text-xs font-semibold text-foreground">{ev.titulo}</p>
-                              <p className="text-xs text-muted-foreground break-words">{ev.descripcion}</p>
+                              <p className="text-xs font-semibold text-foreground">
+                                {ev.titulo}
+                              </p>
+                              <p className="text-xs text-muted-foreground break-words">
+                                {ev.descripcion}
+                              </p>
                             </div>
                           </div>
                           <span className="font-mono text-[11px] text-muted-foreground flex-shrink-0">
@@ -693,32 +890,55 @@ export default function AnimalExpandedDetail({
                   </div>
                 ))}
               </div>
-            )
-          )}
+            ))}
         </div>
       </div>
     </div>
   );
 }
 
-function SummaryField({ label, value, mono = false }: { label: string; value: string; mono?: boolean }) {
+function SummaryField({
+  label,
+  value,
+  mono = false,
+}: {
+  label: string;
+  value: string;
+  mono?: boolean;
+}) {
   return (
     <div className="rounded-lg bg-card border border-border/70 px-2.5 py-2 min-w-0">
-      <p className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground truncate">{label}</p>
-      <p className={`text-xs font-semibold text-foreground mt-0.5 break-words ${mono ? "font-mono" : ""}`}>
+      <p className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground truncate">
+        {label}
+      </p>
+      <p
+        className={`text-xs font-semibold text-foreground mt-0.5 break-words ${mono ? "font-mono" : ""}`}
+      >
         {value}
       </p>
     </div>
   );
 }
 
-function TratamientoCard({ t, onEdit }: { t: TratamientoRecord; onEdit: () => void }) {
+function TratamientoCard({
+  t,
+  onEdit,
+}: {
+  t: TratamientoRecord;
+  onEdit: () => void;
+}) {
   return (
     <div className="rounded-xl p-3.5 border border-blue-200/70 bg-blue-50/40">
       <div className="flex items-start justify-between gap-2 mb-1.5">
         <div className="space-y-1 min-w-0">
           <div className="flex flex-wrap items-center gap-1.5">
-            <p className="font-semibold text-sm text-foreground">{t.medicamento}</p>
+            <p className="font-semibold text-sm text-foreground">
+              {t.medicamentos?.length
+                ? t.medicamentos.length === 1
+                  ? t.medicamentos[0].medicamento
+                  : `${t.medicamentos.length} fármacos`
+                : t.medicamento}
+            </p>
             {t.patologia && (
               <span className="font-mono text-[10px] font-semibold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 border border-indigo-200">
                 {t.patologia}
@@ -730,9 +950,26 @@ function TratamientoCard({ t, onEdit }: { t: TratamientoRecord; onEdit: () => vo
               </span>
             )}
           </div>
-          <p className="font-mono text-xs text-muted-foreground">
-            {t.dosis} · {t.via} · {t.frecuencia}
-          </p>
+          {t.medicamentos?.length ? (
+            <ul className="space-y-0.5">
+              {t.medicamentos.map((m) => (
+                <li
+                  key={m.id}
+                  className="font-mono text-xs text-muted-foreground"
+                >
+                  <span className="text-foreground font-medium">
+                    {m.medicamento}
+                  </span>{" "}
+                  · {m.dosis} · {m.via} · {m.frecuencia}
+                  {m.duracionDias ? ` · ${m.duracionDias} días` : ""}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="font-mono text-xs text-muted-foreground">
+              {t.dosis} · {t.via} · {t.frecuencia}
+            </p>
+          )}
         </div>
         <div className="flex items-center gap-1.5 flex-shrink-0">
           {t.resultado && (
@@ -751,20 +988,36 @@ function TratamientoCard({ t, onEdit }: { t: TratamientoRecord; onEdit: () => vo
         </div>
       </div>
       <p className="text-xs text-muted-foreground">
-        {fmtDate(t.fechaInicio)} {t.fechaFin ? `→ ${fmtDate(t.fechaFin)}` : "→ En curso"} · Motivo: {t.motivo}
+        {fmtDateTime(t.fechaInicio)}{" "}
+        {t.fechaFin ? `→ ${fmtDate(t.fechaFin)}` : "→ En curso"} · Motivo:{" "}
+        {t.motivo}
       </p>
-      {t.observaciones && <p className="text-xs text-muted-foreground mt-1 italic">{t.observaciones}</p>}
-      <p className="text-[11px] font-mono text-muted-foreground mt-1.5">Responsable: {t.responsable}</p>
+      {t.observaciones && (
+        <p className="text-xs text-muted-foreground mt-1 italic">
+          {t.observaciones}
+        </p>
+      )}
+      <p className="text-[11px] font-mono text-muted-foreground mt-1.5">
+        Responsable: {t.responsable}
+      </p>
     </div>
   );
 }
 
-function EvaluacionCard({ ev, onEdit }: { ev: EvaluacionRecord; onEdit: () => void }) {
+function EvaluacionCard({
+  ev,
+  onEdit,
+}: {
+  ev: EvaluacionRecord;
+  onEdit: () => void;
+}) {
   return (
     <div className="rounded-xl p-3.5 border border-rose-200/70 bg-rose-50/40">
       <div className="flex items-start justify-between gap-2 mb-1">
         <div>
-          <p className="font-semibold text-sm text-foreground">Evaluación: {ev.estadoGeneral}</p>
+          <p className="font-semibold text-sm text-foreground">
+            Evaluación: {ev.estadoGeneral}
+          </p>
           <p className="font-mono text-xs text-muted-foreground">
             Mucosas: {ev.colorMucosas} · Reflejo: {ev.reflejoSuccion}
             {ev.heces ? ` · Heces: ${ev.heces}` : ""}
@@ -780,10 +1033,18 @@ function EvaluacionCard({ ev, onEdit }: { ev: EvaluacionRecord; onEdit: () => vo
           <Pencil size={13} />
         </button>
       </div>
-      <p className="text-xs text-muted-foreground">Fecha: {fmtDate(ev.fecha)}</p>
-      {ev.observaciones && <p className="text-xs text-muted-foreground mt-1 italic">{ev.observaciones}</p>}
+      <p className="text-xs text-muted-foreground">
+        Fecha: {fmtDate(ev.fecha)}
+      </p>
+      {ev.observaciones && (
+        <p className="text-xs text-muted-foreground mt-1 italic">
+          {ev.observaciones}
+        </p>
+      )}
       {ev.responsable && (
-        <p className="text-[11px] font-mono text-muted-foreground mt-1.5">Responsable: {ev.responsable}</p>
+        <p className="text-[11px] font-mono text-muted-foreground mt-1.5">
+          Responsable: {ev.responsable}
+        </p>
       )}
     </div>
   );
@@ -796,7 +1057,9 @@ function VacunaCard({ v, onEdit }: { v: VacunaRecord; onEdit: () => void }) {
         <div>
           <p className="font-semibold text-sm text-foreground">{v.nombre}</p>
           <p className="font-mono text-xs text-muted-foreground">
-            {v.laboratorio ? `${v.laboratorio} · Lote: ${v.lote ?? "—"}` : `Lote: ${v.lote ?? "—"}`}
+            {v.laboratorio
+              ? `${v.laboratorio} · Lote: ${v.lote ?? "—"}`
+              : `Lote: ${v.lote ?? "—"}`}
           </p>
         </div>
         <button
@@ -812,8 +1075,14 @@ function VacunaCard({ v, onEdit }: { v: VacunaRecord; onEdit: () => void }) {
         Aplicación: {fmtDate(v.fecha)}
         {v.proximaDosis ? ` · Próxima: ${fmtDate(v.proximaDosis)}` : ""}
       </p>
-      {v.observaciones && <p className="text-xs text-muted-foreground mt-1 italic">{v.observaciones}</p>}
-      <p className="text-[11px] font-mono text-muted-foreground mt-1.5">Responsable: {v.responsable}</p>
+      {v.observaciones && (
+        <p className="text-xs text-muted-foreground mt-1 italic">
+          {v.observaciones}
+        </p>
+      )}
+      <p className="text-[11px] font-mono text-muted-foreground mt-1.5">
+        Responsable: {v.responsable}
+      </p>
     </div>
   );
 }

@@ -59,7 +59,7 @@ export function downloadImportTxt(data: any) {
   lines.push(
     "═══════════════════════════════════════════════════════════════"
   );
-  lines.push("  COWCONTROL — Historial de Animales Importado");
+  lines.push("  Databovis — Historial de Animales Importado");
   lines.push(`  Versión: ${data.version}`);
   lines.push(`  Fecha de exportación original: ${data.fecha_exportacion}`);
   lines.push(`  Área de origen: ${data.area_origen}`);

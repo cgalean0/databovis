@@ -51,17 +51,11 @@ export default function GuacheraLitros({
   return (
     <div className="max-w-5xl mx-auto">
       {/* Header */}
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
         <div>
           <h2 className="font-serif text-xl text-foreground">Sistema de Litros</h2>
           <p className="text-sm text-muted-foreground mt-0.5">Consumo de leche por toma, registro diario y pesos</p>
         </div>
-        <button
-          onClick={() => setGuacheraView("panel")}
-          className="flex items-center gap-2 px-4 py-2.5 bg-card border border-border text-foreground rounded-xl text-sm font-semibold hover:bg-muted transition-all"
-        >
-          <ArrowLeft size={14} /> Volver al Panel
-        </button>
       </div>
 
       {/* ═══ A. Resumen de Consumo por Toma ═══ */}
@@ -128,6 +122,163 @@ export default function GuacheraLitros({
                 {(totalHembras + totalMachos).toFixed(1)}
               </p>
               <p className="font-mono text-xs mt-1 text-emerald-600 uppercase tracking-wider">Litros/toma</p>
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* ═══ D. Registro Diario de Leche ═══ */}
+      {(() => {
+        const today = new Date().toISOString().slice(0, 10);
+        const todayRecord = registrosLeche.find(r => r.fecha === today);
+        const isMananaSaved = !!todayRecord?.manana;
+        const isTardeSaved = !!todayRecord?.tarde;
+
+        const periodFields = (period: "manana" | "tarde") => {
+          const isSaved = period === "manana" ? isMananaSaved : isTardeSaved;
+          const temp = isSaved
+            ? (period === "manana" ? todayRecord!.manana!.temperatura : todayRecord!.tarde!.temperatura)
+            : (period === "manana" ? litrosMananaTemp : litrosTardeTemp);
+          const hora = isSaved
+            ? (period === "manana" ? todayRecord!.manana!.hora : todayRecord!.tarde!.hora)
+            : (period === "manana" ? litrosMananaHora : litrosTardeHora);
+          const brix = isSaved
+            ? (period === "manana" ? todayRecord!.manana!.brix : todayRecord!.tarde!.brix)
+            : (period === "manana" ? litrosMananaBrix : litrosTardeBrix);
+          const setTemp = period === "manana" ? setLitrosMananaTemp : setLitrosTardeTemp;
+          const setHora = period === "manana" ? setLitrosMananaHora : setLitrosTardeHora;
+          const setBrix = period === "manana" ? setLitrosMananaBrix : setLitrosTardeBrix;
+          const labelColor = period === "manana" ? "text-amber-600" : "text-blue-600";
+          const labelText = period === "manana" ? "Toma Mañana" : "Toma Tarde";
+
+          return { isSaved, temp, hora, brix, setTemp, setHora, setBrix, labelColor, labelText };
+        };
+
+        const savePeriod = (period: "manana" | "tarde") => {
+          const { temp, hora, brix } = periodFields(period);
+          setRegistrosLeche(prev => {
+            const existing = prev.findIndex(r => r.fecha === today);
+            const entry = { temperatura: temp, hora, brix };
+            if (existing >= 0) {
+              const next = [...prev];
+              next[existing] = { ...next[existing], [period]: entry };
+              return next;
+            }
+            return [...prev, { fecha: today, [period]: entry }];
+          });
+        };
+
+        const clearPeriod = (period: "manana" | "tarde") => {
+          const { temp, hora, brix, setTemp, setHora, setBrix } = periodFields(period);
+          setTemp(temp);
+          setHora(hora);
+          setBrix(brix);
+          setRegistrosLeche(prev => {
+            const existing = prev.findIndex(r => r.fecha === today);
+            if (existing < 0) return prev;
+            const next = [...prev];
+            const updated = { ...next[existing] };
+            delete updated[period];
+            if (!updated.manana && !updated.tarde) return prev.filter(r => r.fecha !== today);
+            next[existing] = updated;
+            return next;
+          });
+        };
+
+        return (
+          <div className="bg-card border border-border rounded-xl overflow-hidden mb-6">
+            <div className="px-5 py-4 border-b border-border flex items-center justify-between">
+              <div>
+                <h3 className="font-serif text-base text-foreground">Registro Diario de Leche</h3>
+                <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground mt-0.5">
+                  {new Date().toLocaleDateString("es-AR", { weekday: "long", day: "2-digit", month: "long", year: "numeric" })}
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                {isMananaSaved && (
+                  <span className="flex items-center gap-1 px-2 py-0.5 bg-amber-100 text-amber-700 rounded-full text-xs font-semibold">
+                    <CheckCircle size={10} /> Mañana
+                  </span>
+                )}
+                {isTardeSaved && (
+                  <span className="flex items-center gap-1 px-2 py-0.5 bg-blue-100 text-blue-700 rounded-full text-xs font-semibold">
+                    <CheckCircle size={10} /> Tarde
+                  </span>
+                )}
+              </div>
+            </div>
+            <div className="p-5">
+              <div className="grid grid-cols-2 gap-8">
+                {(["manana", "tarde"] as const).map(period => {
+                  const { isSaved, temp, hora, brix, setTemp, setHora, setBrix, labelColor, labelText } = periodFields(period);
+                  return (
+                    <div key={period}>
+                      <div className="flex items-center justify-between mb-3">
+                        <p className={`font-mono text-xs uppercase tracking-widest ${labelColor} flex items-center gap-1.5`}>
+                          <Clock size={13} /> {labelText}
+                        </p>
+                        {isSaved && (
+                          <span className="flex items-center gap-1 text-[10px] text-emerald-600 font-semibold uppercase tracking-wider">
+                            <CheckCircle size={10} /> Guardado
+                          </span>
+                        )}
+                      </div>
+                      <div className="space-y-3">
+                        <div>
+                          <label className="block font-mono text-[11px] uppercase tracking-widest text-muted-foreground mb-1">Temperatura (°C)</label>
+                          <input
+                            type="text"
+                            value={temp}
+                            onChange={e => !isSaved && setTemp(e.target.value)}
+                            readOnly={isSaved}
+                            placeholder="38.5"
+                            className="w-full px-3 py-2 bg-card border border-border rounded-lg text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary/60 read-only:opacity-60 read-only:cursor-default"
+                          />
+                        </div>
+                        <div>
+                          <label className="block font-mono text-[11px] uppercase tracking-widest text-muted-foreground mb-1">Hora</label>
+                          <input
+                            type="time"
+                            value={hora}
+                            onChange={e => !isSaved && setHora(e.target.value)}
+                            readOnly={isSaved}
+                            className="w-full px-3 py-2 bg-card border border-border rounded-lg text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary/60 read-only:opacity-60 read-only:cursor-default"
+                          />
+                        </div>
+                        <div>
+                          <label className="block font-mono text-[11px] uppercase tracking-widest text-muted-foreground mb-1">Grados Brix (°Bx)</label>
+                          <input
+                            type="text"
+                            value={brix}
+                            onChange={e => !isSaved && setBrix(e.target.value)}
+                            readOnly={isSaved}
+                            placeholder="22.5"
+                            className="w-full px-3 py-2 bg-card border border-border rounded-lg text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary/60 read-only:opacity-60 read-only:cursor-default"
+                          />
+                        </div>
+                      </div>
+                      <div className="mt-3">
+                        {!isSaved ? (
+                          <button
+                            onClick={() => savePeriod(period)}
+                            disabled={!temp || !hora || !brix}
+                            className="w-full flex items-center justify-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-xl text-sm font-semibold hover:bg-primary/90 active:scale-[0.99] transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                          >
+                            <Droplets size={14} /> Guardar {period === "manana" ? "Mañana" : "Tarde"}
+                          </button>
+                        ) : (
+                          <button
+                            onClick={() => clearPeriod(period)}
+                            className="w-full flex items-center justify-center gap-2 px-4 py-2 bg-card border border-border text-muted-foreground rounded-xl text-sm font-medium hover:text-foreground hover:bg-muted transition-all"
+                          >
+                            Editar {period === "manana" ? "Mañana" : "Tarde"}
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           </div>
         );
@@ -300,162 +451,7 @@ export default function GuacheraLitros({
         );
       })()}
 
-      {/* ═══ D. Registro Diario de Leche ═══ */}
-      {(() => {
-        const today = new Date().toISOString().slice(0, 10);
-        const todayRecord = registrosLeche.find(r => r.fecha === today);
-        const isMananaSaved = !!todayRecord?.manana;
-        const isTardeSaved = !!todayRecord?.tarde;
 
-        const periodFields = (period: "manana" | "tarde") => {
-          const isSaved = period === "manana" ? isMananaSaved : isTardeSaved;
-          const temp = isSaved
-            ? (period === "manana" ? todayRecord!.manana!.temperatura : todayRecord!.tarde!.temperatura)
-            : (period === "manana" ? litrosMananaTemp : litrosTardeTemp);
-          const hora = isSaved
-            ? (period === "manana" ? todayRecord!.manana!.hora : todayRecord!.tarde!.hora)
-            : (period === "manana" ? litrosMananaHora : litrosTardeHora);
-          const brix = isSaved
-            ? (period === "manana" ? todayRecord!.manana!.brix : todayRecord!.tarde!.brix)
-            : (period === "manana" ? litrosMananaBrix : litrosTardeBrix);
-          const setTemp = period === "manana" ? setLitrosMananaTemp : setLitrosTardeTemp;
-          const setHora = period === "manana" ? setLitrosMananaHora : setLitrosTardeHora;
-          const setBrix = period === "manana" ? setLitrosMananaBrix : setLitrosTardeBrix;
-          const labelColor = period === "manana" ? "text-amber-600" : "text-blue-600";
-          const labelText = period === "manana" ? "Toma Mañana" : "Toma Tarde";
-
-          return { isSaved, temp, hora, brix, setTemp, setHora, setBrix, labelColor, labelText };
-        };
-
-        const savePeriod = (period: "manana" | "tarde") => {
-          const { temp, hora, brix } = periodFields(period);
-          setRegistrosLeche(prev => {
-            const existing = prev.findIndex(r => r.fecha === today);
-            const entry = { temperatura: temp, hora, brix };
-            if (existing >= 0) {
-              const next = [...prev];
-              next[existing] = { ...next[existing], [period]: entry };
-              return next;
-            }
-            return [...prev, { fecha: today, [period]: entry }];
-          });
-        };
-
-        const clearPeriod = (period: "manana" | "tarde") => {
-          const { temp, hora, brix, setTemp, setHora, setBrix } = periodFields(period);
-          setTemp(temp);
-          setHora(hora);
-          setBrix(brix);
-          setRegistrosLeche(prev => {
-            const existing = prev.findIndex(r => r.fecha === today);
-            if (existing < 0) return prev;
-            const next = [...prev];
-            const updated = { ...next[existing] };
-            delete updated[period];
-            if (!updated.manana && !updated.tarde) return prev.filter(r => r.fecha !== today);
-            next[existing] = updated;
-            return next;
-          });
-        };
-
-        return (
-          <div className="bg-card border border-border rounded-xl overflow-hidden mb-6">
-            <div className="px-5 py-4 border-b border-border flex items-center justify-between">
-              <div>
-                <h3 className="font-serif text-base text-foreground">Registro Diario de Leche</h3>
-                <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground mt-0.5">
-                  {new Date().toLocaleDateString("es-AR", { weekday: "long", day: "2-digit", month: "long", year: "numeric" })}
-                </p>
-              </div>
-              <div className="flex items-center gap-2">
-                {isMananaSaved && (
-                  <span className="flex items-center gap-1 px-2 py-0.5 bg-amber-100 text-amber-700 rounded-full text-xs font-semibold">
-                    <CheckCircle size={10} /> Mañana
-                  </span>
-                )}
-                {isTardeSaved && (
-                  <span className="flex items-center gap-1 px-2 py-0.5 bg-blue-100 text-blue-700 rounded-full text-xs font-semibold">
-                    <CheckCircle size={10} /> Tarde
-                  </span>
-                )}
-              </div>
-            </div>
-            <div className="p-5">
-              <div className="grid grid-cols-2 gap-8">
-                {(["manana", "tarde"] as const).map(period => {
-                  const { isSaved, temp, hora, brix, setTemp, setHora, setBrix, labelColor, labelText } = periodFields(period);
-                  return (
-                    <div key={period}>
-                      <div className="flex items-center justify-between mb-3">
-                        <p className={`font-mono text-xs uppercase tracking-widest ${labelColor} flex items-center gap-1.5`}>
-                          <Clock size={13} /> {labelText}
-                        </p>
-                        {isSaved && (
-                          <span className="flex items-center gap-1 text-[10px] text-emerald-600 font-semibold uppercase tracking-wider">
-                            <CheckCircle size={10} /> Guardado
-                          </span>
-                        )}
-                      </div>
-                      <div className="space-y-3">
-                        <div>
-                          <label className="block font-mono text-[11px] uppercase tracking-widest text-muted-foreground mb-1">Temperatura (°C)</label>
-                          <input
-                            type="text"
-                            value={temp}
-                            onChange={e => !isSaved && setTemp(e.target.value)}
-                            readOnly={isSaved}
-                            placeholder="38.5"
-                            className="w-full px-3 py-2 bg-card border border-border rounded-lg text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary/60 read-only:opacity-60 read-only:cursor-default"
-                          />
-                        </div>
-                        <div>
-                          <label className="block font-mono text-[11px] uppercase tracking-widest text-muted-foreground mb-1">Hora</label>
-                          <input
-                            type="time"
-                            value={hora}
-                            onChange={e => !isSaved && setHora(e.target.value)}
-                            readOnly={isSaved}
-                            className="w-full px-3 py-2 bg-card border border-border rounded-lg text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary/60 read-only:opacity-60 read-only:cursor-default"
-                          />
-                        </div>
-                        <div>
-                          <label className="block font-mono text-[11px] uppercase tracking-widest text-muted-foreground mb-1">Grados Brix (°Bx)</label>
-                          <input
-                            type="text"
-                            value={brix}
-                            onChange={e => !isSaved && setBrix(e.target.value)}
-                            readOnly={isSaved}
-                            placeholder="22.5"
-                            className="w-full px-3 py-2 bg-card border border-border rounded-lg text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary/60 read-only:opacity-60 read-only:cursor-default"
-                          />
-                        </div>
-                      </div>
-                      <div className="mt-3">
-                        {!isSaved ? (
-                          <button
-                            onClick={() => savePeriod(period)}
-                            disabled={!temp || !hora || !brix}
-                            className="w-full flex items-center justify-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-xl text-sm font-semibold hover:bg-primary/90 active:scale-[0.99] transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-                          >
-                            <Droplets size={14} /> Guardar {period === "manana" ? "Mañana" : "Tarde"}
-                          </button>
-                        ) : (
-                          <button
-                            onClick={() => clearPeriod(period)}
-                            className="w-full flex items-center justify-center gap-2 px-4 py-2 bg-card border border-border text-muted-foreground rounded-xl text-sm font-medium hover:text-foreground hover:bg-muted transition-all"
-                          >
-                            Editar {period === "manana" ? "Mañana" : "Tarde"}
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-        );
-      })()}
 
     </div>
   );

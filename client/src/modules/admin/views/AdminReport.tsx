@@ -64,7 +64,7 @@ export default function AdminReport({
       <header className="bg-primary sticky top-0 z-10 shadow-sm print:hidden">
         <div className="max-w-4xl mx-auto px-6 py-3.5 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <button onClick={() => setView("admin-dashboard")} className="p-1.5 rounded-full hover:bg-primary-foreground/10 text-primary-foreground/70 hover:text-primary-foreground transition-all">
+            <button onClick={() => setView("admin-dashboard")} aria-label="Volver" className="p-1.5 rounded-full hover:bg-primary-foreground/10 text-primary-foreground/70 hover:text-primary-foreground transition-all">
               <ArrowLeft size={18} />
             </button>
             <div>
@@ -100,7 +100,7 @@ export default function AdminReport({
                 className="h-14 w-auto brightness-0 invert object-contain flex-shrink-0"
               />
               <div className="flex-1 text-center">
-                <p className="font-serif text-2xl font-bold tracking-wide">COWCONTROL</p>
+                <p className="font-serif text-2xl font-bold tracking-wide">Databovis</p>
                 <p className="font-mono text-sm text-primary-foreground/70 mt-1 uppercase tracking-widest">Reporte de Traspaso — Guachera</p>
                 <div className="mt-3 h-px bg-primary-foreground/20" />
                 <p className="font-mono text-xs text-primary-foreground/50 mt-3 uppercase tracking-widest">Campo "La Mascota" · Julio 2026</p>
@@ -147,7 +147,7 @@ export default function AdminReport({
             <div className="pt-4 border-t border-border space-y-0.5">
               <p className="font-mono text-xs text-muted-foreground">Reporte generado: {new Date().toLocaleString("es-AR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" })}</p>
               <p className="font-mono text-xs text-muted-foreground">Generado por: {currentUser?.nombre}</p>
-              <p className="font-mono text-xs text-muted-foreground">CowControl v1.0 — Sistema de Gestión Ganadera</p>
+              <p className="font-mono text-xs text-muted-foreground">Databovis v1.0 — Sistema de Gestión Ganadera</p>
             </div>
           </div>
         </div>

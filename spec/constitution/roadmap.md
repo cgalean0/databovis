@@ -59,6 +59,7 @@ El punto 5 es el que demuestra que hay lógica de negocio y no un CRUD.
 | 014 | Parámetros diarios y movimientos | 010 | `propuesta` |
 | 015 | Integración de inventario | 012, 014 | `propuesta` |
 | 016 | Reportes y KPIs | 013, 015 | `propuesta` |
+| 017 | UI: mejora visual mobile (críticos + accesibilidad) | 004, 005, 007, 008, 009 | `planeada` |
 
 ## Estado actual del código
 

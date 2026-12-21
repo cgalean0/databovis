@@ -62,19 +62,6 @@ export default function GuacheraReportes({
 }: GuacheraReportesProps) {
   return (
     <div className="max-w-5xl mx-auto">
-      {/* Header */}
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h2 className="font-serif text-xl text-foreground">Exportar / Importar — Guachera</h2>
-          <p className="text-sm text-muted-foreground mt-0.5">Exportar deslechados como JSON o importar historiales</p>
-        </div>
-        <button
-          onClick={() => setGuacheraView("panel")}
-          className="flex items-center gap-2 px-4 py-2.5 bg-card border border-border text-foreground rounded-xl text-sm font-semibold hover:bg-muted transition-all"
-        >
-          <ArrowLeft size={14} /> Volver al Panel
-        </button>
-      </div>
 
       {/* ═══ A. Exportar Deslechados ═══ */}
       {(() => {
@@ -221,7 +208,7 @@ export default function GuacheraReportes({
               onChange={handleImport}
               className="block w-full text-sm text-foreground file:mr-4 file:py-2 file:px-6 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-primary file:text-primary-foreground hover:file:bg-primary/90 cursor-pointer file:cursor-pointer"
             />
-            <p className="font-mono text-xs text-muted-foreground mt-3">Solo archivos .json con formato de exportación de CowControl</p>
+            <p className="font-mono text-xs text-muted-foreground mt-3">Solo archivos .json con formato de exportación de Databovis</p>
           </div>
 
           {importError && (

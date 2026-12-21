@@ -147,7 +147,7 @@ export default function AdminDashboard({
       {/* Main content */}
       <div className="flex-1 min-w-0 flex flex-col min-h-0">
         {/* Top bar */}
-        <header className="bg-card border-b border-border px-4 md:px-6 py-3 hidden md:flex items-center justify-between sticky top-0 z-10">
+        <header className="bg-card border-b border-border px-4 md:px-6 py-3 hidden md:flex flex-wrap items-center justify-between gap-3 sticky top-0 z-10">
           <div>
             <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">{adminArea === "dashboard" ? "Panel de control" : areas.find(a => a.id === adminArea)?.label}</p>
             <h1 className="font-serif text-xl text-foreground leading-tight">
@@ -515,7 +515,7 @@ export default function AdminDashboard({
               {adminGuacheraExport ? (
                 /* ── Admin Export / Import View ── */
                 <div className="max-w-5xl mx-auto">
-                  <div className="flex items-center justify-between mb-6">
+                  <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
                     <div>
                       <h2 className="font-serif text-xl text-foreground">Exportar / Importar — Guachera</h2>
                       <p className="text-sm text-muted-foreground mt-0.5">Exportar deslechados como JSON o importar historiales</p>
@@ -574,7 +574,7 @@ export default function AdminDashboard({
                                       <td className="px-4 py-3">
                                         <button
                                           onClick={() => exportarDeslechado(t)}
-                                          className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-100 text-emerald-700 rounded-lg text-xs font-medium hover:bg-emerald-200 transition-all whitespace-nowrap"
+                                          className="tap-target gap-1.5 px-3 py-1.5 bg-emerald-100 text-emerald-700 rounded-lg text-xs font-medium hover:bg-emerald-200 transition-all whitespace-nowrap"
                                         >
                                           <Download size={11} /> Exportar
                                         </button>
@@ -617,7 +617,7 @@ export default function AdminDashboard({
                           onChange={handleImport}
                           className="block w-full text-sm text-foreground file:mr-4 file:py-2 file:px-6 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-primary file:text-primary-foreground hover:file:bg-primary/90 cursor-pointer file:cursor-pointer"
                         />
-                        <p className="font-mono text-xs text-muted-foreground mt-3">Solo archivos .json con formato de exportación de CowControl</p>
+                        <p className="font-mono text-xs text-muted-foreground mt-3">Solo archivos .json con formato de exportación de Databovis</p>
                       </div>
 
                       {importError && (
