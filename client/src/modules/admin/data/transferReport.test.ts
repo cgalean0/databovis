@@ -3,6 +3,8 @@ import { describe, it } from "node:test";
 
 import type { Ternero } from "../../../types/ternero.ts";
 import { transferReport } from "./transferReport.ts";
+import { toTernero } from "../../../api/adapters.ts";
+import type { CalfSummary } from "../../../api/calves.ts";
 
 const now = new Date(2026, 11, 20, 10, 0);
 
@@ -52,5 +54,32 @@ describe("transferReport (spec 023 S1: only real figures)", () => {
 
   it("has no average stay when nobody left this month", () => {
     assert.equal(transferReport(ingresados, [], now).averageStayDays, null);
+  });
+});
+
+describe("transferReport from list summaries (finding 023-01)", () => {
+  const base: CalfSummary = {
+    id: "c1",
+    senasaId: "0000000001",
+    status: "EN_GUACHERA",
+    caravana: "0001",
+    sex: "H",
+    weightKg: 40,
+    birthDateTime: "2026-12-01T08:00:00",
+    admittedAt: "2026-12-02T08:00:00",
+    readyByPartero: true,
+    colostrumGiven: true,
+    exitedAt: null,
+  };
+
+  it("matches the figures of the full details: 1 exit, 60 days, 1 of 1 calostrados", () => {
+    const ingresados = [toTernero(base)];
+    const egresados = [
+      toTernero({ ...base, id: "c2", status: "EGRESADO_TRANSICION", admittedAt: "2026-10-06T08:00:00", exitedAt: "2026-12-05T08:00:00" }),
+    ];
+    const report = transferReport(ingresados, egresados, new Date(2026, 11, 21));
+    assert.equal(report.exitedThisMonth, 1);
+    assert.equal(report.averageStayDays, 60);
+    assert.deepEqual(report.colostrum, { given: 1, notGiven: 0 });
   });
 });

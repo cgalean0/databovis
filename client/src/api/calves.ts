@@ -12,6 +12,9 @@ export interface CalfSummary {
   birthDateTime: string;
   admittedAt: string | null;
   readyByPartero: boolean;
+  /** Finding 023-01: list views (admin transfer report) need these without loading each detail. */
+  colostrumGiven?: boolean;
+  exitedAt?: string | null;
 }
 
 export interface TreatmentRequest {

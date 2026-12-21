@@ -100,6 +100,25 @@ class AreaRoutesIntegrationTest {
 	}
 
 	@Test
+	void listSummaries_carryColostrumAndExitDate_forTheTransferReport() throws Exception {
+		// Finding 023-01: the admin report is built from list summaries; without these fields
+		// it showed "no exits" and "0 calostrados" instead of the recorded data.
+		String id = register("0000000005");
+		mvc.perform(post("/api/v1/guachera/calves/{id}/admission", id).contentType(APPLICATION_JSON)
+				.content("{\"senasaId\":\"0000000005\",\"admissionWeightKg\":41.5,\"performedBy\":\"vet@campo.com\"}"))
+				.andExpect(status().isOk());
+		mvc.perform(get("/api/v1/guachera/calves")).andExpect(jsonPath("$[0].colostrumGiven").value(true))
+				.andExpect(jsonPath("$[0].exitedAt").doesNotExist());
+		clock.set(NOW.plusDays(57));
+		mvc.perform(post("/api/v1/guachera/calves/{id}/exit", id).contentType(APPLICATION_JSON)
+				.content("{\"performedBy\":\"vet@campo.com\"}")).andExpect(status().isOk());
+		mvc.perform(get("/api/v1/calves").param("status", "EGRESADO_TRANSICION"))
+				.andExpect(jsonPath("$[0].id").value(id))
+				.andExpect(jsonPath("$[0].colostrumGiven").value(true))
+				.andExpect(jsonPath("$[0].exitedAt").value("2027-02-09T09:40:00"));
+	}
+
+	@Test
 	void deathIsAvailableInBothAreas() throws Exception {
 		String a = register("0000000003");
 		mvc.perform(post("/api/v1/preparto/calves/{id}/death", a).contentType(APPLICATION_JSON)
