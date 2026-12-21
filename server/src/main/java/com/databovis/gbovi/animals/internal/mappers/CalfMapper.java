@@ -4,9 +4,9 @@ import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
 import com.databovis.gbovi.animals.CalfSummary;
-import com.databovis.gbovi.animals.internal.dtos.CalfEventResponse;
-import com.databovis.gbovi.animals.internal.dtos.CalfRequest;
-import com.databovis.gbovi.animals.internal.dtos.CalfResponse;
+import com.databovis.gbovi.animals.dtos.CalfEventResponse;
+import com.databovis.gbovi.animals.dtos.CalfRequest;
+import com.databovis.gbovi.animals.dtos.CalfResponse;
 import com.databovis.gbovi.animals.internal.model.Calf;
 import com.databovis.gbovi.animals.internal.model.CalfEvent;
 

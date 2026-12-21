@@ -76,6 +76,26 @@ describe("localStorage pharmacy repository", () => {
     assert.ok(after.areaStock.some((e) => e.area === ready.area && e.quantity > 0));
   });
 
+  it("lets legacy saved data (no RECRIA entries) receive an order and stock for RECRIA", async () => {
+    const legacy = seedPharmacyState();
+    assert.ok(!legacy.areaStock.some((e) => (e.area as string) === "RECRIA"));
+    const storage = memoryStorage({ [PHARMACY_STORAGE_KEY]: JSON.stringify(legacy) });
+    const repository = repo(storage);
+    const product = (await repository.getSnapshot()).products.find((p) => p.stock >= 2)!;
+    const order = await repository.createOrder(
+      { area: "RECRIA", items: [{ productId: product.id, quantity: 2 }] },
+      SEED_VET,
+    );
+    await repository.startPreparation(order.id, SEED_PHARMACIST);
+    await repository.markReady(order.id, [{ productId: product.id, quantity: 2 }], SEED_PHARMACIST);
+    await repository.markPickedUp(order.id, SEED_PHARMACIST);
+    const after = await repo(storage).getSnapshot();
+    assert.equal(
+      after.areaStock.find((e) => e.area === "RECRIA" && e.productId === product.id)?.quantity,
+      2,
+    );
+  });
+
   it("persists area consumption", async () => {
     const storage = memoryStorage();
     const repository = repo(storage);

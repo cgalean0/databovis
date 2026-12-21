@@ -1,7 +1,15 @@
 package com.databovis.gbovi.animals;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+
+import com.databovis.gbovi.animals.dtos.AdmissionRequest;
+import com.databovis.gbovi.animals.dtos.CalfRequest;
+import com.databovis.gbovi.animals.dtos.CalfResponse;
+import com.databovis.gbovi.animals.dtos.DeathRequest;
+import com.databovis.gbovi.animals.dtos.ExitRequest;
+import com.databovis.gbovi.animals.dtos.ReadyRequest;
 
 /**
  * Public animals facade (D-006).
@@ -18,4 +26,38 @@ public interface AnimalsPort {
 	 * to surface the absence instead of receiving an internal exception type.
 	 */
 	Optional<CalfSummary> findById(UUID id);
+
+	/** Registers a calf in Pre-parto (core rules: SENASA uniqueness, clinical record). */
+	CalfResponse register(CalfRequest request);
+
+	/** Calves filtered by state and partial SENASA, oldest birth first. */
+	List<CalfSummary> list(CalfStatus status, String q);
+
+	/** Pre-parto calves the partero marked ready, oldest birth first. */
+	List<CalfSummary> readyForTransfer();
+
+	/** Marks a Pre-parto calf ready (idempotent). */
+	CalfResponse markReady(UUID id, ReadyRequest request);
+
+	/** Admits a Pre-parto calf into Guachera. */
+	CalfResponse admit(UUID id, AdmissionRequest request);
+
+	/** Registers a death from Pre-parto or Guachera. */
+	CalfResponse die(UUID id, DeathRequest request);
+
+	/** Exits a Guachera calf once the 56 day window elapsed. */
+	CalfResponse exit(UUID id, ExitRequest request);
+
+	/**
+	 * Admits a calf that exited Guachera ({@code EGRESADO_TRANSICION}) into
+	 * Recría; any other state is a conflict.
+	 */
+	CalfResponse admitToRecria(UUID id, String performedBy);
+
+	/**
+	 * Exits a Recría calf. {@code destinationLabel} is the human readable
+	 * destination recorded on the timeline; the destination itself belongs to
+	 * the recría module.
+	 */
+	CalfResponse exitRecria(UUID id, String performedBy, String destinationLabel);
 }

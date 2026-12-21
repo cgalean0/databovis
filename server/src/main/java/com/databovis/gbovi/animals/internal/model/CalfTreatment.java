@@ -3,7 +3,7 @@ package com.databovis.gbovi.animals.internal.model;
 import java.time.LocalTime;
 import java.util.UUID;
 
-import com.databovis.gbovi.animals.internal.enums.Drug;
+import com.databovis.gbovi.animals.enums.Drug;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;

@@ -10,7 +10,7 @@
 
 ## Contexto
 
-El campo tiene una farmacia central que abastece de medicamentos a las áreas Guachera, Preparto, Tambo 1, Tambo 2 y Feedlot. Hoy no hay registro de qué hay en stock, quién pidió qué ni para qué área. La farmacia la administra un encargado que recibe las compras externas, da de alta productos y mantiene el stock. Los veterinarios piden medicamentos para las áreas.
+El campo tiene una farmacia central que abastece de medicamentos a las áreas Guachera, Preparto, Tambo 1, Tambo 2, Feedlot y Recría (se sumó con la feature 020). Hoy no hay registro de qué hay en stock, quién pidió qué ni para qué área. La farmacia la administra un encargado que recibe las compras externas, da de alta productos y mantiene el stock. Los veterinarios piden medicamentos para las áreas.
 
 Es un MVP para mostrar el circuito: sin backend ni login real. El dominio queda detrás de un puerto (`PharmacyRepository`) para reemplazar el adaptador `localStorage` por uno HTTP sin tocar las vistas.
 
@@ -78,7 +78,7 @@ No incluye:
 
 ### Pedidos
 
-- R-10: Solo un `VETERINARIO` crea pedidos. Área destino obligatoria: Guachera, Preparto, Tambo 1, Tambo 2 o Feedlot. Al menos un ítem, cantidad entera > 0, productos activos. El mismo producto repetido se suma en un ítem.
+- R-10: Solo un `VETERINARIO` crea pedidos. Área destino obligatoria: Guachera, Preparto, Tambo 1, Tambo 2, Feedlot o Recría. Al menos un ítem, cantidad entera > 0, productos activos. El mismo producto repetido se suma en un ítem.
 - R-11: Estados y transiciones:
 
 | Desde | Hacia | Quién | Condición |

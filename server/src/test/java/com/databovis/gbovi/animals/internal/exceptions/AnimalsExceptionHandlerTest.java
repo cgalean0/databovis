@@ -24,7 +24,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.databovis.gbovi.animals.CalfStatus;
-import com.databovis.gbovi.animals.internal.dtos.CalfRequest;
+import com.databovis.gbovi.animals.dtos.CalfRequest;
 
 import jakarta.validation.Valid;
 

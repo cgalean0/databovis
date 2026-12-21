@@ -1,4 +1,4 @@
-import { useClinicalLocalStore } from "../../guachera/hooks/useClinicalLocalStore";
+import { useClinicalLocalStore } from "../../../hooks/useClinicalLocalStore";
 import ProtocolosManager from "../components/ProtocolosManager";
 
 export default function ClinicaView() {

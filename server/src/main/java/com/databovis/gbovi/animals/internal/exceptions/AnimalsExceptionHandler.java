@@ -23,7 +23,8 @@ import jakarta.servlet.http.HttpServletRequest;
 /**
  * Translates the animals exceptions to the {@code ApiError} contract.
  *
- * <p>It is scoped to the animals package and ordered first, so it wins over the
+ * <p>It is scoped to the animals package and to the area modules that expose
+ * the core through {@code AnimalsPort} (preparto, guachera, recría) and ordered first, so it wins over the
  * inventory advice, whose catch-all would turn these cases into other codes.
  * There is no handler for a generic {@link Exception}: an unexpected failure is
  * not a client error and must not be disguised as one.
@@ -31,7 +32,8 @@ import jakarta.servlet.http.HttpServletRequest;
  * <p>The timestamp comes from the injected {@link Clock}, so the body is
  * reproducible in tests.
  */
-@RestControllerAdvice(basePackages = "com.databovis.gbovi.animals")
+@RestControllerAdvice(basePackages = { "com.databovis.gbovi.animals", "com.databovis.gbovi.preparto",
+		"com.databovis.gbovi.guachera", "com.databovis.gbovi.recria" })
 @Order(Ordered.HIGHEST_PRECEDENCE)
 public class AnimalsExceptionHandler {
 

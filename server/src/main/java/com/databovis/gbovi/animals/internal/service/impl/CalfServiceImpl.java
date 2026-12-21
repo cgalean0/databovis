@@ -3,8 +3,10 @@ package com.databovis.gbovi.animals.internal.service.impl;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
@@ -12,14 +14,14 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.databovis.gbovi.animals.CalfStatus;
 import com.databovis.gbovi.animals.CalfSummary;
-import com.databovis.gbovi.animals.internal.dtos.AdmissionRequest;
-import com.databovis.gbovi.animals.internal.dtos.CalfEventResponse;
-import com.databovis.gbovi.animals.internal.dtos.CalfRequest;
-import com.databovis.gbovi.animals.internal.dtos.CalfResponse;
-import com.databovis.gbovi.animals.internal.dtos.DeathRequest;
-import com.databovis.gbovi.animals.internal.dtos.ExitRequest;
-import com.databovis.gbovi.animals.internal.dtos.ReadyRequest;
-import com.databovis.gbovi.animals.internal.enums.DeathCategory;
+import com.databovis.gbovi.animals.dtos.AdmissionRequest;
+import com.databovis.gbovi.animals.dtos.CalfEventResponse;
+import com.databovis.gbovi.animals.dtos.CalfRequest;
+import com.databovis.gbovi.animals.dtos.CalfResponse;
+import com.databovis.gbovi.animals.dtos.DeathRequest;
+import com.databovis.gbovi.animals.dtos.ExitRequest;
+import com.databovis.gbovi.animals.dtos.ReadyRequest;
+import com.databovis.gbovi.animals.enums.DeathCategory;
 import com.databovis.gbovi.animals.internal.exceptions.CalfNotFoundException;
 import com.databovis.gbovi.animals.internal.exceptions.DuplicateSenasaException;
 import com.databovis.gbovi.animals.internal.exceptions.InvalidDateException;
@@ -44,6 +46,14 @@ public class CalfServiceImpl implements CalfService {
 
 	private static final long EXIT_WINDOW_DAYS = 56;
 
+	/**
+	 * States whose SENASA may be registered again. A calf that left Guachera
+	 * keeps releasing it as before feature 020 (D-03), even though it is no
+	 * longer terminal.
+	 */
+	private static final Set<CalfStatus> SENASA_RELEASED = EnumSet.of(CalfStatus.MUERTO,
+			CalfStatus.EGRESADO_TRANSICION, CalfStatus.EGRESADO_RECRIA);
+
 	private final CalfRepository repository;
 
 	private final CalfMapper mapper;
@@ -58,7 +68,7 @@ public class CalfServiceImpl implements CalfService {
 
 	@Override
 	public CalfResponse register(CalfRequest request) {
-		if (repository.existsBySenasaIdAndStatusNotIn(request.senasaId(), CalfStatus.terminalStatuses())) {
+		if (repository.existsBySenasaIdAndStatusNotIn(request.senasaId(), SENASA_RELEASED)) {
 			throw new DuplicateSenasaException(request.senasaId());
 		}
 		LocalDateTime now = LocalDateTime.now(clock);
@@ -141,9 +151,10 @@ public class CalfServiceImpl implements CalfService {
 	public CalfResponse die(UUID id, DeathRequest request) {
 		Calf calf = load(id);
 		requireNotTerminal(calf);
-		if (calf.getStatus() != CalfStatus.EN_PREPARTO && calf.getStatus() != CalfStatus.EN_GUACHERA) {
+		if (calf.getStatus() != CalfStatus.EN_PREPARTO && calf.getStatus() != CalfStatus.EN_GUACHERA
+				&& calf.getStatus() != CalfStatus.EN_RECRIA) {
 			throw new InvalidTransitionException(
-					"Sólo un ternero en Pre-parto o Guachera puede registrarse como muerto.");
+					"Sólo un ternero en Pre-parto, Guachera o Recría puede registrarse como muerto.");
 		}
 		validateDeathDate(calf, request.at(), LocalDateTime.now(clock));
 		String normalizedDetail = normalizeOptionalText(request.detail());
@@ -192,6 +203,34 @@ public class CalfServiceImpl implements CalfService {
 		calf.setStatus(CalfStatus.EGRESADO_TRANSICION);
 		calf.setExitedAt(exitAt);
 		calf.addEvent(new CalfEvent(CalfEventType.EXITED, exitAt, request.performedBy(), "Egreso a transición"));
+		return toResponse(repository.save(calf));
+	}
+
+	@Override
+	public CalfResponse admitToRecria(UUID id, String performedBy) {
+		Calf calf = load(id);
+		requireNotTerminal(calf);
+		if (calf.getStatus() != CalfStatus.EGRESADO_TRANSICION) {
+			throw new InvalidTransitionException(
+					"Sólo un ternero egresado de Guachera puede ingresar a Recría.");
+		}
+		LocalDateTime now = LocalDateTime.now(clock);
+		calf.setStatus(CalfStatus.EN_RECRIA);
+		calf.addEvent(new CalfEvent(CalfEventType.RECRIA_ADMITTED, now, performedBy.trim(), "Ingreso a Recría"));
+		return toResponse(repository.save(calf));
+	}
+
+	@Override
+	public CalfResponse exitRecria(UUID id, String performedBy, String destinationLabel) {
+		Calf calf = load(id);
+		requireNotTerminal(calf);
+		if (calf.getStatus() != CalfStatus.EN_RECRIA) {
+			throw new InvalidTransitionException("Sólo un ternero en Recría puede egresar de Recría.");
+		}
+		LocalDateTime now = LocalDateTime.now(clock);
+		calf.setStatus(CalfStatus.EGRESADO_RECRIA);
+		calf.addEvent(new CalfEvent(CalfEventType.RECRIA_EXITED, now, performedBy.trim(),
+				"Egreso de Recría: " + destinationLabel));
 		return toResponse(repository.save(calf));
 	}
 

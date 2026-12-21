@@ -1,5 +1,5 @@
 import { useState, useCallback, useMemo } from "react";
-import type { Ternero, Sexo } from "../../../types";
+import type { Ternero, Sexo, View } from "../../../types";
 import { markReady } from "../../../api/calves";
 import { toTernero } from "../../../api/adapters";
 import type { PrePartoFormData } from "../components/PrePartoForm";
@@ -10,7 +10,7 @@ export interface UsePrePartoStateParams {
   pendingTerneros: Ternero[];
   setPendingTerneros: React.Dispatch<React.SetStateAction<Ternero[]>>;
   currentUser: { email: string; nombre: string } | null;
-  setView: (v: string) => void;
+  setView: (v: View) => void;
   setSelected: (t: Ternero | null) => void;
 }
 

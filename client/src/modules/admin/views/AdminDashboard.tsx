@@ -8,7 +8,7 @@ import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
 } from "recharts";
 
-import type { Ternero, Rol } from "../../../types";
+import type { Ternero, View } from "../../../types";
 import DashboardLayout from "../../../app/components/DashboardLayout";
 import { fmtShort, diasEnGuachera } from "../../../utils/dates";
 import { isDeslechado } from "../../../utils/stages";
@@ -18,8 +18,8 @@ import AdminHealthPanel from "../components/AdminHealthPanel";
 
 interface AdminDashboardProps {
   currentUser: { email: string; nombre: string } | null;
-  onSwitchRole: (rol: Rol) => void;
-  setView: (v: string) => void;
+  onSwitchUser: (email: string) => void;
+  setView: (v: View) => void;
 
   // Navigation
   adminArea: "dashboard" | "preparto" | "guachera" | "feedlot" | "tambo";
@@ -53,7 +53,7 @@ interface AdminDashboardProps {
 
 export default function AdminDashboard({
   currentUser,
-  onSwitchRole,
+  onSwitchUser,
   setView,
   adminArea,
   setAdminArea,
@@ -139,9 +139,8 @@ export default function AdminDashboard({
 
   return (
     <DashboardLayout
-      role="ADMIN"
       menuLabel="administración"
-      onSwitchRole={onSwitchRole}
+      onSwitchUser={onSwitchUser}
       renderNavigation={renderNavigation}
     >
       {/* Main content */}

@@ -15,8 +15,8 @@ import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.ActiveProfiles;
 
 import com.databovis.gbovi.animals.CalfStatus;
-import com.databovis.gbovi.animals.internal.dtos.CalfResponse;
-import com.databovis.gbovi.animals.internal.enums.DeathCategory;
+import com.databovis.gbovi.animals.dtos.CalfResponse;
+import com.databovis.gbovi.animals.enums.DeathCategory;
 import com.databovis.gbovi.animals.internal.repository.CalfRepository;
 import com.databovis.gbovi.animals.internal.service.CalfService;
 

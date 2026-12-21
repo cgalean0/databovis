@@ -12,6 +12,8 @@ export type PrioridadClinica = "ALTA" | "MEDIA" | "BAJA";
 
 export interface TratamientoRecord {
   id: string;
+  /** Area that recorded it; records saved before areas existed have none and count as GUACHERA. */
+  area?: import("./clinicalAreas").ClinicalArea;
   terneroId: string;
   medicamento: string;
   dosis: string;

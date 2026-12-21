@@ -566,3 +566,16 @@ export function adjustAreaStock(
   }
   return applyAreaDelta(state, input.area, input.productId, delta, { type: "AJUSTE", reason, actor }, ctx);
 }
+
+// Order destinations without their own area module (spec 020, S7): any area
+// panel can still order for them.
+const DESTINATIONS_WITHOUT_MODULE: readonly Area[] = ["TAMBO_1", "TAMBO_2", "FEEDLOT"];
+
+/**
+ * Areas an area panel can order for (spec 020, R-10): its own area plus the
+ * destinations without module. Productive areas order independently, so a
+ * panel never orders on behalf of another productive area.
+ */
+export function orderAreasFor(home: Area): Area[] {
+  return [home, ...DESTINATIONS_WITHOUT_MODULE.filter((a) => a !== home)];
+}

@@ -3,7 +3,7 @@ import type { Rol } from "../../../types/ternero.ts";
 // Domain types shaped like the future backend DTOs: string ids, ISO dates,
 // and the acting user stamped on every auditable record.
 
-export const AREAS = ["GUACHERA", "PREPARTO", "TAMBO_1", "TAMBO_2", "FEEDLOT"] as const;
+export const AREAS = ["GUACHERA", "PREPARTO", "TAMBO_1", "TAMBO_2", "FEEDLOT", "RECRIA"] as const;
 export type Area = (typeof AREAS)[number];
 export const AREA_LABELS: Record<Area, string> = {
   GUACHERA: "Guachera",
@@ -11,6 +11,7 @@ export const AREA_LABELS: Record<Area, string> = {
   TAMBO_1: "Tambo 1",
   TAMBO_2: "Tambo 2",
   FEEDLOT: "Feedlot",
+  RECRIA: "Recría",
 };
 
 export const PRESENTATION_TYPES = ["FRASCO", "CAJA", "AMPOLLA", "BLISTER", "BOLSA", "UNIDAD"] as const;

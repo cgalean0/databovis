@@ -1,0 +1,192 @@
+import { useState, type ReactNode } from "react";
+import { Cross, LogOut, PackagePlus, PawPrint, Pill, Stethoscope } from "lucide-react";
+import VetLayout, { type VetNavItem } from "../../../app/components/VetLayout";
+import DeathFormModal from "../../../app/components/DeathFormModal";
+import { useDeathRegistration } from "../../../hooks/useDeathRegistration";
+import type { Usuario } from "../../../types";
+import { formatAnimalId } from "../../../utils/ids";
+import { VetPharmacyOrders } from "../../farmacia";
+import { registerRecriaDeath } from "../adapters/recriaApi.ts";
+import AdmitDialog from "../components/AdmitDialog";
+import AnimalsSection from "../components/AnimalsSection";
+import LiveMessage from "../components/LiveMessage";
+import ReadyToAdmitList from "../components/ReadyToAdmitList";
+import SanidadSection from "../components/SanidadSection";
+import RecriaExitDialog from "../components/RecriaExitDialog";
+import type { ReadyCalf, RecriaCalf } from "../domain/types.ts";
+import { useRecriaArea } from "../hooks/useRecriaArea";
+
+type RecriaSection = "listos" | "animales" | "sanidad" | "farmacia";
+
+const ACTION =
+  "inline-flex min-h-11 items-center gap-2 rounded-lg border px-4 text-sm font-semibold touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+
+interface RecriaVetPanelProps {
+  currentUser: Usuario;
+  onSwitchUser: (email: string) => void;
+  /** Area selector provided by the vet shell when the vet has several areas. */
+  areaSelector?: ReactNode;
+}
+
+/** Vet panel of the Recría area: ready to admit, animals with weighings, death and exit. */
+export default function RecriaVetPanel({ currentUser, onSwitchUser, areaSelector }: RecriaVetPanelProps) {
+  const [section, setSection] = useState<RecriaSection>("listos");
+  const [message, setMessage] = useState<string | null>(null);
+  const [admitting, setAdmitting] = useState<ReadyCalf | null>(null);
+  const [exiting, setExiting] = useState<RecriaCalf | null>(null);
+
+  const area = useRecriaArea();
+  const { refresh } = area;
+
+  const death = useDeathRegistration<RecriaCalf>({
+    performedBy: currentUser.email,
+    register: registerRecriaDeath,
+    onRegistered: async () => {
+      await refresh();
+      setMessage("Baja registrada.");
+    },
+  });
+
+  const navItems: VetNavItem[] = [
+    { id: "listos", label: "Listos para ingresar", icon: PackagePlus, count: area.ready.length },
+    { id: "animales", label: "Animales", icon: PawPrint, count: area.animals.length },
+    { id: "sanidad", label: "Sanidad", icon: Stethoscope },
+    { id: "farmacia", label: "Farmacia", icon: Pill },
+  ];
+
+  const sidebarSummary = (
+    <>
+      <p className="mb-2 px-1 font-mono text-[11px] uppercase tracking-widest text-white/30">Recría</p>
+      <div className="flex items-center justify-between px-1">
+        <span className="text-xs text-white/50">Animales en recría</span>
+        <span className="font-mono text-sm font-bold text-blue-400">{area.animals.length}</span>
+      </div>
+    </>
+  );
+
+  function select(id: string) {
+    setMessage(null);
+    setSection(id as RecriaSection);
+  }
+
+  async function handleAdmitted(calf: ReadyCalf) {
+    await refresh();
+    setAdmitting(null);
+    setMessage(`${calf.caravana || formatAnimalId(calf.senasaId)} ingresó a Recría.`);
+  }
+
+  async function handleExited(calf: RecriaCalf, destinationLabel: string) {
+    await refresh();
+    setExiting(null);
+    setMessage(`${calf.caravana || formatAnimalId(calf.senasaId)} egresó a ${destinationLabel}.`);
+  }
+
+  return (
+    <>
+      <VetLayout
+        menuLabel="veterinaria"
+        panelTitle="Panel Veterinario"
+        userName={currentUser.nombre}
+        navItems={navItems}
+        bottomItemIds={["listos", "animales", "sanidad"]}
+        activeId={section}
+        onSelect={select}
+        onSwitchUser={onSwitchUser}
+        areaSelector={areaSelector}
+        sidebarSummary={sidebarSummary}
+      >
+        <div className="mx-auto max-w-5xl">
+          <LiveMessage message={message} />
+
+          {section === "listos" ? (
+            <section aria-labelledby="recria-ready-title">
+              <h2 id="recria-ready-title" className="mb-3 font-serif text-xl text-foreground">
+                Listos para ingresar
+              </h2>
+              {area.error ? (
+                <p role="alert" className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+                  {area.error}
+                </p>
+              ) : null}
+              <ReadyToAdmitList ready={area.ready} loading={area.loading} onAdmit={setAdmitting} />
+            </section>
+          ) : section === "sanidad" ? (
+            <SanidadSection
+              animals={area.animals}
+              loading={area.loading}
+              error={area.error}
+              responsable={currentUser.email}
+              onMessage={setMessage}
+            />
+          ) : section === "farmacia" ? (
+            <VetPharmacyOrders
+              defaultArea="RECRIA"
+              user={{ email: currentUser.email, nombre: currentUser.nombre, rol: "VETERINARIO" }}
+            />
+          ) : (
+            <AnimalsSection
+              animals={area.animals}
+              loading={area.loading}
+              error={area.error}
+              performedBy={currentUser.email}
+              onWeighed={async (text) => {
+                await refresh();
+                setMessage(text);
+              }}
+              renderActions={(calf) => (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => death.openDeathForm(calf)}
+                    className={`${ACTION} border-red-200 text-red-700 hover:bg-red-50`}
+                  >
+                    <Cross size={15} aria-hidden="true" />
+                    Registrar baja
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setExiting(calf)}
+                    className={`${ACTION} border-border text-foreground hover:bg-muted`}
+                  >
+                    <LogOut size={15} aria-hidden="true" />
+                    Egresar
+                  </button>
+                </>
+              )}
+            />
+          )}
+        </div>
+      </VetLayout>
+
+      {admitting ? (
+        <AdmitDialog
+          calf={admitting}
+          performedBy={currentUser.email}
+          onAdmitted={handleAdmitted}
+          onCancel={() => setAdmitting(null)}
+        />
+      ) : null}
+      {exiting ? (
+        <RecriaExitDialog
+          calf={exiting}
+          performedBy={currentUser.email}
+          onExited={handleExited}
+          onCancel={() => setExiting(null)}
+        />
+      ) : null}
+      {death.deathTarget ? (
+        <DeathFormModal
+          ternero={{
+            id: death.deathTarget.id,
+            senasaId: death.deathTarget.senasaId,
+            caravana: death.deathTarget.caravana ?? undefined,
+          }}
+          saving={death.savingDeath}
+          error={death.deathError}
+          onConfirm={death.confirmDeath}
+          onCancel={death.cancelDeath}
+        />
+      ) : null}
+    </>
+  );
+}

@@ -8,11 +8,11 @@ import java.util.List;
 import java.util.UUID;
 
 import com.databovis.gbovi.animals.CalfStatus;
-import com.databovis.gbovi.animals.internal.enums.BirthType;
-import com.databovis.gbovi.animals.internal.enums.DeathCategory;
-import com.databovis.gbovi.animals.internal.enums.GeneralState;
-import com.databovis.gbovi.animals.internal.enums.MucousColor;
-import com.databovis.gbovi.animals.internal.enums.SuctionReflex;
+import com.databovis.gbovi.animals.enums.BirthType;
+import com.databovis.gbovi.animals.enums.DeathCategory;
+import com.databovis.gbovi.animals.enums.GeneralState;
+import com.databovis.gbovi.animals.enums.MucousColor;
+import com.databovis.gbovi.animals.enums.SuctionReflex;
 
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;

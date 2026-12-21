@@ -11,7 +11,7 @@ import {
   Warehouse,
 } from "lucide-react";
 import DashboardLayout from "../../../app/components/DashboardLayout";
-import type { Rol, Usuario } from "../../../types/ternero";
+import type { Usuario } from "../../../types/ternero";
 import { computeShortages } from "../domain/shortages";
 import { PharmacyProvider, usePharmacy } from "../hooks/PharmacyProvider";
 import { pharmacyRepository } from "../repository";
@@ -43,18 +43,18 @@ const SECTIONS: { id: FarmaciaSection; label: string; icon: typeof Pill }[] = [
 
 interface FarmaciaDashboardProps {
   currentUser: Usuario;
-  onSwitchRole: (rol: Rol) => void;
+  onSwitchUser: (email: string) => void;
 }
 
-export default function FarmaciaDashboard({ currentUser, onSwitchRole }: FarmaciaDashboardProps) {
+export default function FarmaciaDashboard({ currentUser, onSwitchUser }: FarmaciaDashboardProps) {
   return (
     <PharmacyProvider repository={pharmacyRepository} user={currentUser}>
-      <FarmaciaDashboardContent currentUser={currentUser} onSwitchRole={onSwitchRole} />
+      <FarmaciaDashboardContent currentUser={currentUser} onSwitchUser={onSwitchUser} />
     </PharmacyProvider>
   );
 }
 
-function FarmaciaDashboardContent({ currentUser, onSwitchRole }: FarmaciaDashboardProps) {
+function FarmaciaDashboardContent({ currentUser, onSwitchUser }: FarmaciaDashboardProps) {
   const [section, setSection] = useState<FarmaciaSection>("resumen");
   const [openDoc, setOpenDoc] = useState<ShortageDoc | null>(null);
   const [openReport, setOpenReport] = useState<Balance | null>(null);
@@ -134,9 +134,8 @@ function FarmaciaDashboardContent({ currentUser, onSwitchRole }: FarmaciaDashboa
 
   return (
     <DashboardLayout
-      role="ENCARGADO_FARMACIA"
       menuLabel="farmacia"
-      onSwitchRole={(rol) => guarded(() => onSwitchRole(rol))}
+      onSwitchUser={(email) => guarded(() => onSwitchUser(email))}
       renderNavigation={renderNavigation}
     >
       <div className="flex-1 min-w-0 flex flex-col min-h-0">

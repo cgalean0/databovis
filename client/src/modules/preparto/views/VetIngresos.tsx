@@ -10,7 +10,8 @@ interface VetIngresosProps {
   ingresados: Ternero[];
   serverTernerosCount: number;
   onViewDetail: (t: Ternero) => void;
-  onVetAction: (id: string, action: "INGRESADO") => void;
+  /** Admission belongs to the Guachera panel (R-08); omit to hide the action. */
+  onVetAction?: (id: string, action: "INGRESADO") => void;
 }
 
 export default function VetIngresos({
@@ -84,12 +85,14 @@ export default function VetIngresos({
                         >
                           <Eye size={11} /> Ver
                         </button>
-                        <button
-                          onClick={() => onVetAction(t.id, "INGRESADO")}
-                          className="tap-target px-2.5 py-1.5 bg-blue-100 text-blue-700 rounded-lg text-xs font-medium hover:bg-blue-200 transition-all whitespace-nowrap"
-                        >
-                          Ingresar
-                        </button>
+                        {onVetAction ? (
+                          <button
+                            onClick={() => onVetAction(t.id, "INGRESADO")}
+                            className="tap-target px-2.5 py-1.5 bg-blue-100 text-blue-700 rounded-lg text-xs font-medium hover:bg-blue-200 transition-all whitespace-nowrap"
+                          >
+                            Ingresar
+                          </button>
+                        ) : null}
                       </div>
                     </td>
                   </tr>
