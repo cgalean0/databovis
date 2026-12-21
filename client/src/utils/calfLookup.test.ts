@@ -10,45 +10,35 @@ const calves: LookupCalf[] = [
   { id: "d", senasaId: "0000000456", caravana: null, sex: "H" },
 ];
 
-describe("lookupCalves (S7)", () => {
+describe("lookupCalves (S7, by number only)", () => {
   it("asks for at least 3 digits", () => {
-    assert.deepEqual(lookupCalves(calves, "12", "M"), { kind: "too-short" });
+    assert.deepEqual(lookupCalves(calves, "12"), { kind: "too-short" });
   });
 
-  it("asks for the sex before searching", () => {
-    assert.deepEqual(lookupCalves(calves, "0123", null), { kind: "need-sex" });
-  });
-
-  it("finds the one calf whose caravana ends with the digits and has that sex", () => {
-    const result = lookupCalves(calves, "0123", "M");
+  it("finds the one calf whose caravana ends with the digits, without asking the sex", () => {
+    const result = lookupCalves(calves, "0123");
     assert.equal(result.kind, "one");
     assert.equal(result.kind === "one" && result.calf.id, "a");
   });
 
-  it("lists only the matching calves when several end with the digits", () => {
-    const result = lookupCalves(calves, "123", "M");
+  it("lists every calf, of either sex, when several end with the digits", () => {
+    const result = lookupCalves(calves, "123");
     assert.equal(result.kind, "many");
-    assert.deepEqual(result.kind === "many" && result.calves.map((c) => c.id), ["a", "c"]);
+    assert.deepEqual(result.kind === "many" && result.calves.map((c) => c.id), ["a", "b", "c"]);
   });
 
   it("ignores letters and dashes the peón may type", () => {
-    const result = lookupCalves(calves, " a-0123 ", "M");
+    const result = lookupCalves(calves, " a-0123 ");
     assert.equal(result.kind, "one");
   });
 
   it("uses the SENASA id when the calf has no caravana", () => {
-    const result = lookupCalves(calves, "456", "H");
+    const result = lookupCalves(calves, "456");
     assert.equal(result.kind === "one" && result.calf.id, "d");
   });
 
-  it("warns when the digits match but the sex does not", () => {
-    const result = lookupCalves(calves, "1123", "M");
-    assert.equal(result.kind, "sex-mismatch");
-    assert.deepEqual(result.kind === "sex-mismatch" && result.calves.map((c) => c.id), ["b"]);
-  });
-
   it("reports no match", () => {
-    assert.deepEqual(lookupCalves(calves, "999", "H"), { kind: "none", digits: "999" });
+    assert.deepEqual(lookupCalves(calves, "999"), { kind: "none", digits: "999" });
   });
 });
 
@@ -57,8 +47,7 @@ describe("lookupMessage", () => {
     assert.equal(lookupMessage({ kind: "none", digits: "999" }), "No encontramos el ternero …999 en tu área.");
   });
 
-  it("says which sex the calf is registered with", () => {
-    const message = lookupMessage({ kind: "sex-mismatch", digits: "1123", calves: [calves[1]] });
-    assert.equal(message, "El ternero …1123 figura como Hembra. Revisá el sexo.");
+  it("has nothing to say when calves were found", () => {
+    assert.equal(lookupMessage({ kind: "many", digits: "123", calves }), null);
   });
 });

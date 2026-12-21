@@ -1,12 +1,10 @@
 import { useId, useState } from "react";
-import { Check } from "lucide-react";
 import AnimalNumber from "./AnimalNumber";
 import {
   MIN_LOOKUP_DIGITS,
   lookupCalves,
   lookupMessage,
   sexLabel,
-  type CalfSex,
   type LookupCalf,
 } from "../../utils/calfLookup";
 
@@ -25,18 +23,19 @@ interface CalfLookupProps<T extends LookupCalf> {
 const FIELD =
   "mt-1 w-full min-h-12 rounded-lg border bg-background px-3 py-2 font-mono text-lg tracking-widest tabular-nums focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring";
 const LABEL = "font-mono text-xs uppercase tracking-widest text-muted-foreground";
-/** Each sex keeps its color whether picked or not, so it is recognized at a glance; the pick adds a dark border and a check. */
-const SEX_OPTION =
-  "flex min-h-[52px] flex-1 cursor-pointer items-center justify-center gap-2 rounded-[10px] border-2 border-transparent px-3 text-[17px] font-semibold text-foreground touch-manipulation opacity-70 has-[:checked]:border-foreground has-[:checked]:opacity-100 has-[:checked]:shadow-sm has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring";
-const SEX_COLOR: Record<CalfSex, string> = { M: "bg-macho", H: "bg-hembra" };
+/** Sex tag on each card, in the sex's own color, so repeated numbers are told apart at a glance. */
+const SEX_TAG = "mt-1 rounded-md px-2 py-0.5 text-sm font-semibold text-foreground";
+function sexTagColor(sex: string | null): string {
+  return sex === "M" ? "bg-macho" : sex === "H" ? "bg-hembra" : "bg-muted";
+}
 const CANDIDATE =
   "flex min-h-12 w-full items-center justify-between gap-3 rounded-lg border px-3 py-2 text-left touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 
 /**
  * "Número del ternero" (spec 023 S7): the peón types the last digits of the
- * caravana and picks Macho/Hembra; one match is shown to confirm, several are
- * listed, and a wrong number or sex is explained.
+ * caravana; one match is shown to confirm, several are listed with their sex
+ * so the peón picks the right one, and an unknown number is explained.
  */
 export default function CalfLookup<T extends LookupCalf>({
   calves,
@@ -51,20 +50,14 @@ export default function CalfLookup<T extends LookupCalf>({
   const hintId = `${uid}-hint`;
   const errorId = `${uid}-error`;
   const [digits, setDigits] = useState("");
-  const [sex, setSex] = useState<CalfSex | null>(null);
 
   const selected = calves.find((calf) => calf.id === selectedId) ?? null;
-  const result = lookupCalves(calves, digits, sex);
+  const result = lookupCalves(calves, digits);
   const message = lookupMessage(result);
   const candidates = result.kind === "one" ? [result.calf] : result.kind === "many" ? result.calves : [];
 
   function changeDigits(value: string) {
     setDigits(value);
-    if (selectedId) onSelect("");
-  }
-
-  function changeSex(value: CalfSex) {
-    setSex(value);
     if (selectedId) onSelect("");
   }
 
@@ -93,34 +86,14 @@ export default function CalfLookup<T extends LookupCalf>({
         </p>
       </div>
 
-      <fieldset className="min-w-0">
-        <legend className={LABEL}>Sexo</legend>
-        <div className="mt-1 flex gap-2">
-          {(["M", "H"] as const).map((value) => (
-            <label key={value} className={`${SEX_OPTION} ${SEX_COLOR[value]}`}>
-              <input
-                type="radio"
-                name={`${uid}-sex`}
-                value={value}
-                checked={sex === value}
-                onChange={() => changeSex(value)}
-                className="sr-only"
-              />
-              {sex === value ? <Check size={18} aria-hidden="true" /> : null}
-              {sexLabel(value)}
-            </label>
-          ))}
-        </div>
-      </fieldset>
-
       <div aria-live="polite">
         {loading && calves.length === 0 ? (
           <p className="text-sm text-muted-foreground">Cargando terneros…</p>
         ) : selected ? (
           <div className="flex items-center justify-between gap-3 rounded-lg border border-primary bg-primary/5 px-3 py-2">
-            <p className="min-w-0">
-              <AnimalNumber animal={selected} className="block" />
-              <span className="text-sm text-muted-foreground">{sexLabel(selected.sex)} · elegido</span>
+            <p className="flex min-w-0 flex-col items-start">
+              <AnimalNumber animal={selected} />
+              <span className={`${SEX_TAG} ${sexTagColor(selected.sex)}`}>{sexLabel(selected.sex)}</span>
             </p>
             <button
               type="button"
@@ -142,9 +115,9 @@ export default function CalfLookup<T extends LookupCalf>({
                 onClick={() => onSelect(calf.id)}
                 className={`${CANDIDATE} border-border bg-card hover:bg-muted`}
               >
-                <span className="min-w-0">
-                  <AnimalNumber animal={calf} className="block" />
-                  <span className="text-sm text-muted-foreground">{sexLabel(calf.sex)}</span>
+                <span className="flex min-w-0 flex-col items-start">
+                  <AnimalNumber animal={calf} />
+                  <span className={`${SEX_TAG} ${sexTagColor(calf.sex)}`}>{sexLabel(calf.sex)}</span>
                 </span>
                 <span className="text-sm font-semibold text-primary">{candidates.length === 1 ? "Sí, es este" : "Elegir"}</span>
               </button>
