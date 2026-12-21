@@ -57,7 +57,7 @@ export default function DashboardLayout({
             {navigation}
           </SheetContent>
         </Sheet>
-        <div className={isDesktop ? "contents" : "min-w-0 flex-1 max-sm:[&_span]:hidden max-sm:[&_button]:px-1 max-[380px]:[&_button]:text-[11px] max-sm:[&>nav>div]:px-0"}>
+        <div className={isDesktop ? "contents" : `min-w-0 flex-1 ${burgerMenu ? "" : "pl-3 "}max-sm:[&_span]:hidden max-sm:[&_button]:px-1 max-[380px]:[&_button]:text-[11px] max-sm:[&>nav>div]:px-0`}>
           <RoleSwitcher onChange={onSwitchUser} />
         </div>
       </div>

@@ -11,6 +11,7 @@ import AdmissionDialog from "../components/AdmissionDialog";
 import type { UseTransferQueueReturn } from "../hooks/useTransferQueue";
 import { animalNumber, formatAnimalId } from "../../../utils/ids";
 import { Pagination, usePagination } from "../../../components/ui/Pagination";
+import { TRANSFER_PAGE_SIZE } from "../domain/distribution";
 
 interface GuacheraTransferQueueProps {
   queue: UseTransferQueueReturn;
@@ -53,7 +54,7 @@ export default function GuacheraTransferQueue({
 }: GuacheraTransferQueueProps) {
   const { calves, loading, error, refresh, open, dialogOpen } = queue;
   // One page of the queue at a time (spec 023 S6); counts keep the whole queue.
-  const queuePage = usePagination(calves);
+  const queuePage = usePagination(calves, TRANSFER_PAGE_SIZE);
 
   return (
     <div className="max-w-4xl mx-auto">

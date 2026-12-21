@@ -7,8 +7,6 @@ import {
   FileText,
   Heart,
   Home,
-  ListChecks,
-  Milk,
   Pill,
   Siren,
   type LucideIcon,
@@ -26,25 +24,26 @@ import HistorialClinico from "../components/HistorialClinico";
 import MilkTemperatureCard from "../components/MilkTemperatureCard";
 import { useFeedingDelays } from "../hooks/useMilk";
 import { computeMilkOrder } from "../domain/milkOrder";
+import type { ZoneId } from "../domain/distribution";
 import GuacheraOverview from "./GuacheraOverview";
-import GuacheraLitros from "./GuacheraLitros";
+import MilkOrderCards from "../components/MilkOrderCards";
 import GuacheraReportes from "./GuacheraReportes";
 import GuacheraPens from "./GuacheraPens";
+import GuacheraZoneTreatments from "./GuacheraZoneTreatments";
 
 type GuacheraSection =
   | "guachera"
-  | "tratamientos-hoy"
   | "corrales"
   | "historial-clinico"
   | "clinica"
-  | "litros"
+  | "zona"
   | "exportar"
   | "alertas-peones"
   | "reportes"
   | "farmacia";
 type GuacheraView = "litros" | "exportar" | "panel" | "gestion-etapas";
 
-const BOTTOM_ITEMS: string[] = ["alertas-peones", "guachera", "historial-clinico", "clinica", "litros"];
+const BOTTOM_ITEMS: string[] = ["alertas-peones", "guachera", "historial-clinico", "clinica", "corrales"];
 
 interface ComingSoonProps {
   icon: LucideIcon;
@@ -86,6 +85,8 @@ export default function GuacheraVetPanel({
   // The overview still asks to switch views; the panel shows the overview for all of them.
   const [, setView] = useState<GuacheraView>("panel");
   const [overviewView, setOverviewView] = useState<"etapa" | "semana">("etapa");
+  // Distribution card opened from the overview (feature 026 S1).
+  const [zone, setZone] = useState<ZoneId>("JAULAS");
 
   const area = useGuacheraArea(currentUser);
   const { ingresados, refresh } = area;
@@ -105,11 +106,9 @@ export default function GuacheraVetPanel({
   const navItems: VetNavItem[] = [
     { id: "alertas-peones", label: "Alertas", icon: Siren, count: peonAlerts.alerts.length },
     { id: "guachera", label: "Guachera", icon: Home, count: ingresados.length },
-    { id: "tratamientos-hoy", label: "Tratamientos de hoy", icon: ListChecks },
     { id: "corrales", label: "Corrales", icon: Fence, count: area.pens.pens.length },
     { id: "historial-clinico", label: "Animales", icon: Heart },
     { id: "clinica", label: "Clínica", icon: Cross },
-    { id: "litros", label: "Leche", icon: Milk },
     { id: "farmacia", label: "Farmacia", icon: Pill },
     { id: "exportar", label: "Exportar datos", icon: Download },
     { id: "reportes", label: "Reportes", icon: FileText, coming: true },
@@ -135,7 +134,7 @@ export default function GuacheraVetPanel({
         userName={currentUser.nombre}
         navItems={navItems}
         bottomItemIds={BOTTOM_ITEMS}
-        activeId={section}
+        activeId={section === "zona" ? "guachera" : section}
         onSelect={(id) => {
           setAlertMessage(null);
           setFocusCalfId(null);
@@ -199,18 +198,13 @@ export default function GuacheraVetPanel({
           />
         ) : null}
 
-        {section === "tratamientos-hoy" ? (
-          <TodayTreatmentsView area="GUACHERA" performedBy={currentUser.email} />
-        ) : null}
-
         {section === "guachera" ? (
           <>
             <TodayTreatmentsCard
               area="GUACHERA"
               performedBy={currentUser.email}
-              onSeeAll={() => setSection("tratamientos-hoy")}
+              onSeeAll={() => setSection("clinica")}
             />
-            <MilkTemperatureCard performedBy={currentUser.email} />
           <GuacheraOverview
             ingresados={ingresados}
             jaulasOcupadas={area.jaulasOcupadas}
@@ -223,10 +217,28 @@ export default function GuacheraVetPanel({
             setGuacheraOverviewView={setOverviewView}
             setGuacheraView={setView}
             transferQueue={area.transferQueue}
+            pens={area.pens.pens}
+            onOpenZone={(id) => {
+              setZone(id);
+              setSection("zona");
+            }}
             currentUser={currentUser}
             onRefresh={refresh}
           />
+            {/* Milk goes last, after the distribution (feature 026 S3). */}
+            <MilkOrderCards order={milkOrder} />
+            <MilkTemperatureCard performedBy={currentUser.email} />
           </>
+        ) : null}
+
+        {section === "zona" ? (
+          <GuacheraZoneTreatments
+            zone={zone}
+            calves={ingresados}
+            pens={area.pens.pens}
+            performedBy={currentUser.email}
+            onBack={() => setSection("guachera")}
+          />
         ) : null}
 
         {section === "corrales" ? (
@@ -246,16 +258,12 @@ export default function GuacheraVetPanel({
           />
         ) : null}
 
-        {section === "clinica" ? <ClinicaView /> : null}
-
-        {section === "litros" ? (
-          <GuacheraLitros
-            order={milkOrder}
-            delays={feeding.delays}
-            savingId={feeding.savingId}
-            error={feeding.error}
-            onSetDelay={feeding.setDelay}
-          />
+        {section === "clinica" ? (
+          // Today's doses live in Clínica, next to the protocols (feature 026 S7).
+          <div className="space-y-8">
+            <TodayTreatmentsView area="GUACHERA" performedBy={currentUser.email} />
+            <ClinicaView />
+          </div>
         ) : null}
 
         {section === "exportar" ? (

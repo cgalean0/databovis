@@ -7,20 +7,30 @@ import {
   formatDueTime,
   groupByCalf,
   itemSubtitle,
+  onlyCalves,
   type TodayArea,
 } from "../domain/today.ts";
 
 interface TodayTreatmentsViewProps {
   area: TodayArea;
   performedBy: string;
+  /** Only these calves' doses, e.g. a distribution zone (feature 026 S1). */
+  calfIds?: readonly string[];
+  title?: string;
 }
 
 /** Detailed to-do list of today's doses, by calf, with "Dada" per dose. */
-export default function TodayTreatmentsView({ area, performedBy }: TodayTreatmentsViewProps) {
-  const { items, loading, error, savingIds, actionError, lastGiven, refresh, markGiven } = useTodayTreatments(
+export default function TodayTreatmentsView({
+  area,
+  performedBy,
+  calfIds,
+  title = "Tratamientos de hoy",
+}: TodayTreatmentsViewProps) {
+  const { items: allItems, loading, error, savingIds, actionError, lastGiven, refresh, markGiven } = useTodayTreatments(
     area,
     performedBy,
   );
+  const items = onlyCalves(allItems, calfIds);
   const counts = countToday(items);
   const groups = groupByCalf(items);
 
@@ -29,7 +39,7 @@ export default function TodayTreatmentsView({ area, performedBy }: TodayTreatmen
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 id="today-view-title" className="font-serif text-xl text-foreground">
-            Tratamientos de hoy
+            {title}
           </h2>
           {!loading && !error ? (
             <p className="text-sm text-muted-foreground">

@@ -7,6 +7,8 @@ import { StageBadge } from "../../../components/ui/display";
 import GuacheraTransferQueue from "./GuacheraTransferQueue";
 import { UseTransferQueueReturn } from "../hooks/useTransferQueue";
 import { cn } from "../../../app/components/ui/utils";
+import { DISTRIBUTION_ZONES, calvesInZone, type DistributionZone, type ZoneId } from "../domain/distribution";
+import type { GuacheraPen } from "../domain/pens";
 
 interface GuacheraOverviewProps {
   ingresados: Ternero[];
@@ -23,6 +25,10 @@ interface GuacheraOverviewProps {
     v: "panel" | "litros" | "exportar",
   ) => void;
   transferQueue: UseTransferQueueReturn;
+  /** Guachera pens: "Transición" and "Corrales machos" count their calves (feature 026 S1). */
+  pens: readonly GuacheraPen[];
+  /** Opens the treatments screen of a distribution zone (feature 026 S1). */
+  onOpenZone: (zone: ZoneId) => void;
   currentUser: { email: string; nombre: string } | null;
   /** Reloads the calves from the server; without it there is no refresh button. */
   onRefresh?: () => void | Promise<void>;
@@ -42,20 +48,28 @@ const toneByPct = (pct: number): Tone =>
 
 function StageCard({
   etapa,
+  label,
   count,
   info,
   tone,
+  onOpen,
 }: {
   etapa: Etapa;
+  label: string;
   count: number;
   info?: string;
   tone: Tone;
+  /** Opens the zone's treatments screen (feature 026 S1). */
+  onOpen: () => void;
 }) {
   const empty = count === 0;
   return (
-    <div
+    <button
+      type="button"
+      onClick={onOpen}
+      aria-label={`${label}: ${count} animales. Ver tratamientos de la zona`}
       className={cn(
-        "grid items-center gap-x-3 rounded-2xl border px-4",
+        "grid w-full items-center gap-x-3 rounded-2xl border px-4 text-left touch-manipulation hover:border-[#1f5d42] focus-visible:outline-2 focus-visible:outline-[#1f5d42]",
         "md:grid-cols-[1fr_auto] md:gap-y-2.5 md:rounded-xl md:py-3.5",
         empty
           ? // celular, vacía: una sola fila [badge | info | número]
@@ -65,7 +79,7 @@ function StageCard({
       )}
     >
       <div className="col-start-1 row-start-1 justify-self-start">
-        <StageBadge etapa={etapa} />
+        <StageBadge etapa={etapa} label={label} />
       </div>
 
       {info && (
@@ -92,7 +106,7 @@ function StageCard({
       >
         {count}
       </span>
-    </div>
+    </button>
   );
 }
 
@@ -115,50 +129,42 @@ function StageGroup({
           {total}
         </span>
       </div>
-      <div className="grid grid-cols-1 gap-2 md:grid-cols-3 md:gap-4">
+      <div className="grid grid-cols-1 gap-2 md:grid-cols-2 md:gap-4">
         {children}
       </div>
     </div>
   );
 }
 
-// --- textos y colores (misma lógica que tenías) ---
-function infoHembra(
-  stage: "JAULAS" | "TRANSICION" | "DESLECHADA",
+/** Text and tone under each zone card. */
+function zoneInfo(
+  zone: DistributionZone,
   n: number,
-  capacity: number | null,
+  pens: readonly GuacheraPen[],
+  jaulasCapacidad: number,
 ): { info: string; tone: Tone } {
-  if (stage === "JAULAS" && capacity) {
-    const pct = n / capacity;
-    const libres = capacity - n;
+  if (zone.id === "JAULAS" && jaulasCapacidad > 0) {
+    const pct = n / jaulasCapacidad;
+    const libres = jaulasCapacidad - n;
     return {
       tone: toneByPct(pct),
-      info: `${pct >= 1 ? "Sin espacios libres" : `${libres} libre${libres !== 1 ? "s" : ""}`} · ${n}/${capacity}`,
+      info: `${pct >= 1 ? "Sin espacios libres" : `${libres} libre${libres !== 1 ? "s" : ""}`} · ${n}/${jaulasCapacidad}`,
     };
   }
-  if (stage === "DESLECHADA")
-    return { tone: "ok", info: n > 0 ? "Listas para salir" : "Sin animales" };
-  return { tone: "warn", info: n > 0 ? "Próximo cambio" : "Sin animales" };
+  if ("penKind" in zone.source) {
+    const kind = zone.source.penKind;
+    const count = pens.filter((p) => p.kind === kind).length;
+    return { tone: "ok", info: `${count} corral${count !== 1 ? "es" : ""}` };
+  }
+  return { tone: "ok", info: n > 0 ? "En crecimiento" : "Sin animales" };
 }
 
-function infoMacho(
-  stage: "RECIBIDOR" | "CORRAL" | "DESLECHADO",
-  n: number,
-  corralCount: number,
-  capacity: number | null,
-  porGrupo: number,
-): { info?: string; tone: Tone } {
-  if (stage === "CORRAL")
-    return capacity
-      ? {
-          tone: toneByPct(corralCount / capacity),
-          info: `${corralCount}/${capacity} disp`,
-        }
-      : { tone: "ok" };
-  if (stage === "RECIBIDOR")
-    return { tone: "ok", info: n > 0 ? "En crecimiento" : "Sin animales" };
-  return { tone: "ok", info: n > 0 ? "Listos para salir" : "Sin animales" };
-}
+const ZONE_BADGE: Record<ZoneId, Etapa> = {
+  JAULAS: "JAULAS",
+  TRANSICION: "TRANSICION",
+  RECIBIDOR: "RECIBIDOR",
+  CORRALES_MACHOS: "CORRAL",
+};
 
 export default function GuacheraOverview({
   ingresados,
@@ -172,12 +178,14 @@ export default function GuacheraOverview({
   setGuacheraOverviewView,
   setGuacheraView,
   transferQueue,
+  pens,
+  onOpenZone,
   currentUser,
   onRefresh,
 }: GuacheraOverviewProps) {
   const todayLabel = new Date().toLocaleDateString("es-AR", { weekday: "long", day: "numeric", month: "long" });
   return (
-    <div className="max-w-5xl mx-auto pb-[calc(var(--vet-bottom-nav-height,60px)+env(safe-area-inset-bottom,0px)+16px)] xl:pb-0">
+    <div className="max-w-5xl mx-auto">
       {/* Header */}
       <div className="mb-5 flex items-end justify-between gap-4">
         <div>
@@ -336,77 +344,32 @@ export default function GuacheraOverview({
       {guacheraOverviewView === "etapa" ? (
         /* ── VISTA POR ETAPA ── */
         <>
-          {/* HEMBRAS summary */}
-          {(() => {
-            const hembras = ingresados.filter((t) => t.sexo === "H");
+          {(["H", "M"] as const).map((sex) => {
+            const total = ingresados.filter((t) => t.sexo === sex).length;
             return (
               <StageGroup
-                label={`Hembras (${ingresados.filter((t) => t.sexo === "H").length} animales)`}
-                total={ingresados.filter((t) => t.sexo === "H").length}
+                key={sex}
+                label={`${sex === "H" ? "Hembras" : "Machos"} (${total} animales)`}
+                total={total}
               >
-                {(["JAULAS", "TRANSICION", "DESLECHADA"] as const).map(
-                  (stage) => {
-                    const n = ingresados.filter(
-                      (t) => t.sexo === "H" && t.etapaActual === stage,
-                    ).length;
-                    const { info, tone } = infoHembra(
-                      stage,
-                      n,
-                      stage === "JAULAS" ? jaulasCapacidad : null,
-                    );
-                    return (
-                      <StageCard
-                        key={stage}
-                        etapa={stage}
-                        count={n}
-                        info={info}
-                        tone={tone}
-                      />
-                    );
-                  },
-                )}
+                {DISTRIBUTION_ZONES.filter((z) => z.sex === sex).map((zone) => {
+                  const n = calvesInZone(zone.id, ingresados, pens).length;
+                  const { info, tone } = zoneInfo(zone, n, pens, jaulasCapacidad);
+                  return (
+                    <StageCard
+                      key={zone.id}
+                      etapa={ZONE_BADGE[zone.id]}
+                      label={zone.label}
+                      count={n}
+                      info={info}
+                      tone={tone}
+                      onOpen={() => onOpenZone(zone.id)}
+                    />
+                  );
+                })}
               </StageGroup>
             );
-          })()}
-
-          {/* MACHOS summary */}
-          {(() => {
-            const machos = ingresados.filter((t) => t.sexo === "M");
-            return (
-              <StageGroup
-                label={`Machos (${ingresados.filter((t) => t.sexo === "M").length} animales)`}
-                total={ingresados.filter((t) => t.sexo === "M").length}
-              >
-                {(["RECIBIDOR", "CORRAL", "DESLECHADO"] as const).map(
-                  (stage) => {
-                    const n = ingresados.filter(
-                      (t) => t.sexo === "M" && t.etapaActual === stage,
-                    ).length;
-                    const corralCount =
-                      corralesTernerosPorGrupo > 0
-                        ? Math.ceil(n / corralesTernerosPorGrupo)
-                        : 0;
-                    const { info, tone } = infoMacho(
-                      stage,
-                      n,
-                      corralCount,
-                      stage === "CORRAL" ? corralesCapacidad : null,
-                      corralesTernerosPorGrupo,
-                    );
-                    return (
-                      <StageCard
-                        key={stage}
-                        etapa={stage}
-                        count={n}
-                        info={info}
-                        tone={tone}
-                      />
-                    );
-                  },
-                )}
-              </StageGroup>
-            );
-          })()}
+          })}
         </>
       ) : (
         /* ── VISTA POR SEMANA ── */

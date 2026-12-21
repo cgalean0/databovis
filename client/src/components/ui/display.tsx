@@ -47,14 +47,14 @@ export function EstadoText({ estado }: { estado: EstadoGeneral }) {
   return <span className={`font-semibold ${cls[estado]}`}>{estado}</span>;
 }
 
-export function StageBadge({ etapa }: { etapa: EtapaGuachera }) {
+export function StageBadge({ etapa, label }: { etapa: EtapaGuachera; label?: string }) {
   const meta = STAGE_META[etapa];
   if (!meta) return null;
   return (
     <span
       className={`inline-block font-mono text-xs font-semibold tracking-widest px-2 py-0.5 rounded border ${meta.cls}`}
     >
-      {meta.label}
+      {label ?? meta.label}
     </span>
   );
 }
