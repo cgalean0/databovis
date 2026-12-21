@@ -8,7 +8,8 @@ La entrega pagina listas de animales de 20 en 20, permite buscar por los último
 
 ## Hallazgos
 
-- [ ] **023-01 · Alta — El reporte de traspaso presenta datos faltantes como ceros.**
+- [x] **023-01 · Alta — El reporte de traspaso presenta datos faltantes como ceros.**
+  > Corregido en `f56382dd`: los resúmenes traen calostrado y egreso; con el caso de la ficha da 1 egreso, 60 días y 1 de 1. Falta revisar la impresión en navegador.
 
   El panel de Administración y el reporte imprimible reciben los listados de Guachera. El resumen de la API no contiene `exitedAt` ni `colostrumGiven`. Al convertirlo, el adaptador deja la fecha de egreso vacía y el calostrado en falso. El cálculo interpreta esos valores como hechos.
 

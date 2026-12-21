@@ -1,9 +1,11 @@
+import { formatAnimalId } from "../../../utils/ids";
 import { useCallback, useEffect, useId, useState, type FormEvent } from "react";
 import { CheckCheck } from "lucide-react";
 import { changeIdentification } from "../../../api/calves";
 import { describeError, listArrivals, receiveArrivals } from "../adapters/recriaApi.ts";
 import { calfName, receivePlan, type ArrivalGroup, type CalfDecision } from "../domain/receive.ts";
 import type { Pen } from "../domain/types.ts";
+import { Pagination, usePagination } from "../../../components/ui/Pagination";
 import { ALERT, FIELD, LABEL, PRIMARY } from "./formStyles";
 import PenSelect from "./PenSelect";
 
@@ -99,6 +101,8 @@ function GroupCard({
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const plan = receivePlan(group, decisions, penId);
+  // Long groups are paged; decisions are kept by calf id, so every page counts in the plan.
+  const pg = usePagination(group.calves);
   const title = group.groupId
     ? `Grupo de ${group.calves.length} ${group.calves.length === 1 ? "animal" : "animales"}`
     : "Enviados de a uno";
@@ -154,7 +158,7 @@ function GroupCard({
         {sent ? <p className="text-sm text-muted-foreground">{sent}</p> : null}
       </header>
       <ul className="divide-y divide-border rounded-lg border border-border">
-        {group.calves.map((calf) => {
+        {pg.items.map((calf) => {
           const decision = decisions[calf.id] ?? { accept: true, reason: "" };
           return (
             <li key={calf.id} className="space-y-2 p-3">
@@ -193,7 +197,7 @@ function GroupCard({
               {decision.accept ? (
                 <fieldset className="space-y-2">
                   <legend className={LABEL}>
-                    Identificación: caravana {calf.caravana || "—"} · botón {calf.senasaId}
+                    Identificación: caravana {formatAnimalId(calf.caravana)} · botón {formatAnimalId(calf.senasaId)}
                   </legend>
                   <div className="flex flex-wrap gap-2">
                     <label
@@ -271,6 +275,7 @@ function GroupCard({
           );
         })}
       </ul>
+      <Pagination page={pg} onPageChange={pg.setPage} label="animales del grupo" />
       {plan.accepted.length > 0 ? (
         <PenSelect id={`${uid}-pen`} label="Corral de destino" pens={pens} value={penId} onChange={setPenId} />
       ) : null}

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import {
+  Clock,
   Activity,
   AlertTriangle,
   Calendar,
@@ -14,6 +15,7 @@ import {
   Stethoscope,
   Syringe,
 } from "lucide-react";
+import { ADD_EVENT_OPTIONS, type AddEventKind } from "../domain/addEvents";
 import type { EtapaGuachera, Ternero } from "../../../types";
 import type {
   AnimalLocalEdits,
@@ -27,7 +29,7 @@ import type {
 } from "../../../app/data/clinicalTypes";
 import { StageBadge, StatusPill } from "../../../components/ui/display";
 import { diasEnGuachera } from "../../../utils/dates";
-import { formatAnimalId, isBackendId } from "../../../utils/ids";
+import { animalNumber, formatAnimalId, isBackendId } from "../../../utils/ids";
 import {
   getSemanaActual,
   STAGE_META,
@@ -35,6 +37,13 @@ import {
 } from "../../../utils/stages";
 import type { ExitReadiness } from "../hooks/useGuacheraState";
 import type { ClinicalEditTarget } from "./ClinicalEventModal";
+
+const ADD_EVENT_ICON: Record<AddEventKind, typeof Pill> = {
+  tratamiento: Pill,
+  pesaje: Scale,
+  evaluacion: Stethoscope,
+  atraso: Clock,
+};
 
 interface AnimalExpandedDetailProps {
   ternero: Ternero;
@@ -46,7 +55,7 @@ interface AnimalExpandedDetailProps {
   onOpenExit: (t: Ternero) => void;
   onRequestDeath: (t: Ternero) => void;
   onSaveAnimalEdits: (terneroId: string, edits: AnimalLocalEdits) => void;
-  onOpenCreateEvent: (tipo: EventoTipo) => void;
+  onOpenCreateEvent: (tipo: AddEventKind) => void;
   onOpenEditEvent: (target: ClinicalEditTarget) => void;
   onQuickEval: () => void;
 }
@@ -363,10 +372,8 @@ export default function AnimalExpandedDetail({
             <span className="font-bold text-xs text-muted-foreground">
               Caravana
             </span>
-            <span className="font-mono font-bold">
-              {ternero.caravana
-                ? formatAnimalId(ternero.caravana)
-                : formatAnimalId(ternero.senasaId)}
+            <span className="font-mono text-[32px] leading-none font-bold tabular-nums whitespace-nowrap text-foreground">
+              {animalNumber(ternero)}
             </span>
             <div className="flex gap-2">
               {ternero.etapaActual && (
@@ -386,7 +393,7 @@ export default function AnimalExpandedDetail({
               label="Botón"
               value={
                 ternero.botonIdentificatorio
-                  ? ternero.botonIdentificatorio
+                  ? formatAnimalId(ternero.botonIdentificatorio)
                   : ""
               }
             />
@@ -451,13 +458,7 @@ export default function AnimalExpandedDetail({
                       role="menu"
                       className="absolute left-0 mt-1 w-48 rounded-xl border border-border bg-card shadow-lg p-1.5 z-30 space-y-0.5"
                     >
-                      {(
-                        [
-                          ["tratamiento", "Tratamiento / Protocolo", Pill],
-                          ["pesaje", "Pesaje", Scale],
-                          ["evaluacion", "Evaluación", Stethoscope],
-                        ] as const
-                      ).map(([key, label, Icon]) => (
+                      {ADD_EVENT_OPTIONS.map(({ kind: key, label }) => [key, label, ADD_EVENT_ICON[key]] as const).map(([key, label, Icon]) => (
                         <button
                           key={key}
                           type="button"
@@ -529,7 +530,7 @@ export default function AnimalExpandedDetail({
               Editar datos del animal (estado local)
             </p>
             <span className="font-mono text-[11px] text-muted-foreground">
-              Botón: {ternero.senasaId || "—"}
+              Botón: {formatAnimalId(ternero.senasaId)}
             </span>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">

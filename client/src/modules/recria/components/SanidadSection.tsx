@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import { useClinicalLocalStore } from "../../../hooks/useClinicalLocalStore";
-import { formatAnimalId } from "../../../utils/ids";
+import { useStaff } from "../../usuarios";
+import { animalNumber } from "../../../utils/ids";
 import type { RecriaCalf } from "../domain/types.ts";
 import RecriaAnimalList from "./RecriaAnimalList";
 import TreatmentForm from "./TreatmentForm";
@@ -17,7 +18,8 @@ interface SanidadSectionProps {
 
 /** Vet "Sanidad": treatments and protocols for Recría animals, recorded with area RECRIA. */
 export default function SanidadSection({ animals, loading, error, responsable, onMessage }: SanidadSectionProps) {
-  const store = useClinicalLocalStore();
+  const actingEmail = useStaff().current.email;
+  const store = useClinicalLocalStore(actingEmail);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const selected = animals.find((c) => c.id === selectedId) ?? null;
@@ -54,7 +56,7 @@ export default function SanidadSection({ animals, loading, error, responsable, o
               tabIndex={-1}
               className="font-serif text-xl text-foreground text-balance focus:outline-none"
             >
-              Sanidad de {selected.caravana || formatAnimalId(selected.senasaId)}
+              Sanidad de {animalNumber(selected)}
             </h2>
             <div className="rounded-xl border border-border bg-card p-4">
               <h3 className="mb-3 font-semibold text-foreground">Registrar tratamiento</h3>

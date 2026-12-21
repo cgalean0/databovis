@@ -4,3 +4,4 @@ export { default as PeonAlertsSection } from "./views/PeonAlertsSection";
 export { default as AlertInbox } from "./components/AlertInbox";
 export { useOpenAlerts } from "./hooks/useOpenAlerts";
 export type { Alert, AlertArea } from "./domain/types";
+export { default as AlertForm } from "./components/AlertForm";

@@ -88,6 +88,9 @@
   --font-sans: "Inter", system-ui, sans-serif;
   --font-serif: "DM Serif Display", Georgia, serif;
   --font-mono: "DM Mono", "Courier New", monospace;
+  /* Sex colors: the field staff tells Macho from Hembra by color at a glance. */
+  --color-macho: #B0B0FF;
+  --color-hembra: #FF92E4;
 }
 
 @theme inline {

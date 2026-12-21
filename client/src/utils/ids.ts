@@ -23,3 +23,18 @@ export function formatAnimalId(value?: string | null): string {
   if (!value) return "—";
   return value.replace(/^0+(?=\d{4,})/, "");
 }
+
+interface AnimalIdentifiers {
+  caravana?: string | null;
+  senasaId?: string | null;
+}
+
+/** The number shown for an animal: its caravana, else its button, always through formatAnimalId. */
+export function animalNumber({ caravana, senasaId }: AnimalIdentifiers): string {
+  return formatAnimalId(caravana?.trim() || senasaId?.trim() || null);
+}
+
+/** Which identifier animalNumber shows, for the small label above it. */
+export function animalNumberKind({ caravana }: AnimalIdentifiers): "Caravana" | "Botón" {
+  return caravana?.trim() ? "Caravana" : "Botón";
+}

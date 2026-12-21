@@ -8,7 +8,8 @@ La entrega incorpora 12 corrales, asignaciones y traslados de animales, dietas, 
 
 ## Defecto reproducido
 
-- [ ] **021-01 · Alta — Una muerte registrada por la ruta general no descuenta al animal del corral (R-04 / AC-07).**
+- [x] **021-01 · Alta — Una muerte registrada por la ruta general no descuenta al animal del corral (R-04 / AC-07).**
+  > Corregido en `02bb17a4`: la ruta general también cierra la estadía; prueba de ambas rutas en RecriaPensIntegrationTest.
 
 El sistema acepta la baja, pero deja abierta la estadía en Recría. El corral sigue contando al animal y, si tiene una dieta asignada, incluye su ración. La ruta específica de Recría sí cierra la estadía.
 

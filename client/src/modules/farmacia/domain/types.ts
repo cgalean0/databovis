@@ -297,6 +297,12 @@ export interface Balance {
 export interface BalanceCountInput {
   productId: string;
   counted: number | null;
+  /**
+   * The count this tab saw when the sheet loaded (finding 019-01). When given and
+   * another tab saved something else meanwhile, the save is refused instead of
+   * overwriting it.
+   */
+  previous?: number | null;
 }
 
 export interface PharmacyCounters {

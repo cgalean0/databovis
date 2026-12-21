@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { ClipboardList, FileDown, FileText, Save, Scale, Trash2 } from "lucide-react";
 import { usePharmacy } from "../hooks/PharmacyProvider";
-import { balanceToCsv, openBalanceOf } from "../domain/balances";
+import { balanceToCsv, countsToSave, openBalanceOf } from "../domain/balances";
+import { PharmacyError } from "../domain/rules";
 import type { Balance } from "../domain/types";
 import { downloadText } from "../utils/download";
 import { formatDateTime } from "../utils/format";
@@ -113,6 +114,10 @@ function CountSheet({ balance, onClosed }: { balance: Balance; onClosed: (balanc
   const [draft, setDraft] = useState<Record<string, string>>(() =>
     Object.fromEntries(balance.lines.map((l) => [l.productId, l.counted === null ? "" : String(l.counted)])),
   );
+  // What this tab saw when it loaded (or last saved): only lines changed since then are sent (finding 019-01).
+  const [baseline, setBaseline] = useState<Record<string, number | null>>(() =>
+    Object.fromEntries(balance.lines.map((l) => [l.productId, l.counted])),
+  );
   const [dirty, setDirty] = useState(false);
   // Lets the dashboard and the browser warn before leaving with unsaved counts.
   useEffect(() => {
@@ -137,14 +142,30 @@ function CountSheet({ balance, onClosed }: { balance: Balance; onClosed: (balanc
     return !onlyPending || draft[l.productId].trim() === "";
   });
 
-  const saveCounts = () =>
-    run((repo, actor) =>
-      repo.saveBalanceCounts(
-        balance.id,
-        balance.lines.map((l) => ({ productId: l.productId, counted: countedOf(l.productId) })),
-        actor,
+  const saveCounts = async () => {
+    const changes = countsToSave(balance.lines, draft, baseline);
+    let saved: Balance;
+    try {
+      saved = await run((repo, actor) => repo.saveBalanceCounts(balance.id, changes, actor));
+    } catch (e) {
+      // Another tab saved that line: the message shows its value; once seen, saving again keeps ours.
+      const field = e instanceof PharmacyError ? e.field : undefined;
+      const productId = field?.startsWith("count.") ? field.slice("count.".length) : null;
+      const stored = productId ? openBalanceOf(state)?.lines.find((l) => l.productId === productId) : undefined;
+      if (productId && stored) setBaseline((current) => ({ ...current, [productId]: stored.counted }));
+      throw e;
+    }
+    // The baseline moves to what is stored now, and lines this tab did not touch show it too,
+    // so the user never overwrites a count from another tab without having seen it.
+    const sent = new Set(changes.map((c) => c.productId));
+    setBaseline(Object.fromEntries(saved.lines.map((l) => [l.productId, l.counted])));
+    setDraft((current) =>
+      Object.fromEntries(
+        saved.lines.map((l) => [l.productId, sent.has(l.productId) ? current[l.productId] : l.counted === null ? "" : String(l.counted)]),
       ),
     );
+    return saved;
+  };
 
   const save = async () => {
     const saved = await submit(saveCounts);

@@ -184,6 +184,27 @@ class GuacheraPensIntegrationTest {
 	}
 
 	@Test
+	void s2_generalRoutes_deathAndExit_alsoFreeThePen() throws Exception {
+		// Finding 024-03: every accepted exit frees the slot, whichever route the client used.
+		String pen = penId(createPen("MACHOS", "Corral A"));
+		String dead = calfInGuachera("M");
+		String exited = calfInGuachera("M");
+		assign(dead, pen).andExpect(status().isOk());
+		assign(exited, pen).andExpect(status().isOk());
+		mvc.perform(post("/api/v1/calves/{id}/death", dead).contentType(APPLICATION_JSON)
+				.content("{\"at\":\"" + NOW + "\",\"category\":\"DIARREA\",\"performedBy\":\"" + VET + "\"}"))
+				.andExpect(status().isOk());
+		mvc.perform(get("/api/v1/guachera/pens")).andExpect(jsonPath("$[0].animals").value(1));
+		clock.set(NOW.plusDays(57));
+		mvc.perform(post("/api/v1/calves/{id}/exit", exited).contentType(APPLICATION_JSON)
+				.content("{\"performedBy\":\"" + VET + "\"}")).andExpect(status().isOk());
+		mvc.perform(get("/api/v1/guachera/pens")).andExpect(jsonPath("$[0].animals").value(0))
+				.andExpect(jsonPath("$[0].calfIds", hasSize(0)));
+		// The move log stays: the history is not erased.
+		mvc.perform(get("/api/v1/guachera/calves/{id}/pen-moves", dead)).andExpect(jsonPath("$", hasSize(1)));
+	}
+
+	@Test
 	void invalidBodies_areBadRequest_withTheApiErrorShape() throws Exception {
 		mvc.perform(post("/api/v1/guachera/pens").contentType(APPLICATION_JSON).content("{nope"))
 				.andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").value("La solicitud no es válida."))

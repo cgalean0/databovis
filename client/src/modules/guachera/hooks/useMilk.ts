@@ -70,6 +70,9 @@ export function useFeedingDelays(performedBy: string) {
   return { delays, error, savingId, setDelay, refresh, clearError: () => setError(null) };
 }
 
+/** What useFeedingDelays returns; panels pass it down so every screen shares one set of delays. */
+export type FeedingDelays = ReturnType<typeof useFeedingDelays>;
+
 /** Today's milk records (temperature, hour, Brix per toma) from the server. */
 export function useMilkRecords(performedBy: string, date: string = localDateIso()) {
   const [records, setRecords] = useState<Partial<Record<Toma, MilkRecord>>>({});

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   adjustAreaStock,
+  areaMovementsOf,
   areaStockOf,
   createOrder,
   createProduct,
@@ -211,5 +212,18 @@ describe("RECRIA area", () => {
     const { AREAS, AREA_LABELS } = await import("./types.ts");
     assert.equal(AREA_LABELS.RECRIA, "Recría");
     assert.deepEqual([...AREAS], ["GUACHERA", "PREPARTO", "TAMBO_1", "TAMBO_2", "FEEDLOT", "RECRIA"]);
+  });
+});
+
+describe("areaMovementsOf (feature 026 S12)", () => {
+  const move = (id: string, area: "GUACHERA" | "RECRIA") =>
+    ({ id, area, productId: "p", productName: "P", type: "CONSUMO", quantity: -1, at: "2026-12-21T10:00:00", by: "v" }) as never;
+
+  it("lists every movement of the area, newest first, so older ones are reached by page", () => {
+    const movements = Array.from({ length: 12 }, (_, i) => move(`g${i + 1}`, "GUACHERA"));
+    const list = areaMovementsOf([...movements, move("r1", "RECRIA")], "GUACHERA");
+    assert.equal(list.length, 12);
+    assert.deepEqual(list.slice(0, 2).map((m: { id: string }) => m.id), ["g12", "g11"]);
+    assert.equal((list.at(-1) as { id: string }).id, "g1");
   });
 });

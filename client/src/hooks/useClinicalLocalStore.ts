@@ -196,6 +196,38 @@ export function mergeAnimalEdits(ternero: Ternero, edits: AnimalLocalEdits): Ter
   return merged;
 }
 
+export const PROTOCOLOS_KEY = STORAGE_KEYS.protocolos;
+
+type ProtocolStorage = Pick<Storage, "getItem" | "setItem">;
+
+/**
+ * Saves a protocol in storage at once (feature 026 S10): the screen that saves it may close
+ * right after, and another screen may have saved its own protocols meanwhile, so it starts
+ * from what is stored, not from this screen's copy. Returns the stored list.
+ */
+export function saveProtocolo(
+  protocolo: ProtocoloSanitario,
+  storage: ProtocolStorage | undefined = typeof window === "undefined" ? undefined : window.localStorage,
+): ProtocoloSanitario[] {
+  let current: ProtocoloSanitario[] = SEED_PROTOCOLOS;
+  try {
+    const raw = storage?.getItem(PROTOCOLOS_KEY);
+    const parsed: unknown = raw ? JSON.parse(raw) : null;
+    if (isProtocolosArray(parsed)) current = parsed;
+  } catch {
+    // Unreadable storage: start from the seed, as on first load.
+  }
+  const next = current.some((p) => p.id === protocolo.id)
+    ? current.map((p) => (p.id === protocolo.id ? protocolo : p))
+    : [...current, protocolo];
+  try {
+    storage?.setItem(PROTOCOLOS_KEY, JSON.stringify(next));
+  } catch {
+    // Ignore storage quota / private mode failures without breaking UI.
+  }
+  return next;
+}
+
 export function nextClinicalId(prefix = "EVT"): string {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
 }
@@ -374,22 +406,27 @@ export class TreatmentStore {
     return cache;
   }
 
-  /** Creates each record on the server, in order; rethrows the server's error at the first failure. */
-  async add(calfId: string, records: TratamientoRecord[], area: ClinicalArea): Promise<void> {
+  /**
+   * Creates each record on the server, in order; rethrows the server's error at the first failure.
+   * `performedBy` is the acting user's email: the server checks it against the staff directory,
+   * while `responsable` stays the name shown in the history.
+   */
+  async add(calfId: string, records: TratamientoRecord[], area: ClinicalArea, performedBy: string): Promise<void> {
     for (const record of stampArea(records, area)) {
-      const saved = await this.api.create(recordToCreateRequest({ ...record, terneroId: calfId }, area));
+      const saved = await this.api.create({ ...recordToCreateRequest({ ...record, terneroId: calfId }, area), performedBy });
       this.put(this.cacheFor(area).byCalf, treatmentToRecord(saved));
       this.emit();
     }
   }
 
-  async update(updated: TratamientoRecord): Promise<void> {
+  /** Saves an edit; `performedBy` is the acting user's email, whoever created the treatment. */
+  async update(updated: TratamientoRecord, performedBy: string): Promise<void> {
     const area = updated.area ?? DEFAULT_CLINICAL_AREA;
     const cache = this.cacheFor(area);
     const current = cache.byCalf.get(updated.terneroId)?.find((r) => r.id === updated.id);
     if (!current) throw new Error("El tratamiento todavía no se sincronizó con el servidor. Probá de nuevo en unos segundos.");
     const knownDrugIds = new Set((current.medicamentos ?? []).map((m) => m.id));
-    const saved = await this.api.update(updated.id, recordToUpdateRequest(updated, knownDrugIds));
+    const saved = await this.api.update(updated.id, { ...recordToUpdateRequest(updated, knownDrugIds), performedBy });
     this.put(cache.byCalf, treatmentToRecord(saved));
     this.emit();
   }
@@ -410,7 +447,11 @@ export function syncTreatments(area: ClinicalArea): Promise<void> {
   return treatmentStore.ensureLoaded(area);
 }
 
-export function useClinicalLocalStore() {
+/**
+ * `actingEmail` is the active user's email: the server authorizes treatment writes by the
+ * author's email (spec 024 S8), so it goes as author; the shown name stays in `responsable`.
+ */
+export function useClinicalLocalStore(actingEmail: string) {
   const [clinicaByTernero, setClinicaByTernero] = useState<Record<string, ClinicalAnimalData>>(() =>
     readStorage(STORAGE_KEYS.clinica, {}, isClinicaMap)
   );
@@ -482,16 +523,16 @@ export function useClinicalLocalStore() {
   const addTratamientos = useCallback(
     async (terneroId: string, records: TratamientoRecord[], area: ClinicalArea = DEFAULT_CLINICAL_AREA): Promise<void> => {
       if (records.length === 0) return;
-      await treatmentStore.add(terneroId, records, area);
+      await treatmentStore.add(terneroId, records, area, actingEmail);
     },
-    []
+    [actingEmail]
   );
 
   const updateTratamiento = useCallback(
     async (terneroId: string, updated: TratamientoRecord): Promise<void> => {
-      await treatmentStore.update({ ...updated, terneroId });
+      await treatmentStore.update({ ...updated, terneroId }, actingEmail);
     },
-    []
+    [actingEmail]
   );
 
   const addVacuna = useCallback(
@@ -546,10 +587,7 @@ export function useClinicalLocalStore() {
   );
 
   const upsertProtocolo = useCallback((protocolo: ProtocoloSanitario) => {
-    setProtocolos((prev) => {
-      const exists = prev.some((p) => p.id === protocolo.id);
-      return exists ? prev.map((p) => (p.id === protocolo.id ? protocolo : p)) : [...prev, protocolo];
-    });
+    setProtocolos(saveProtocolo(protocolo));
   }, []);
 
   const deleteProtocolo = useCallback((protocoloId: string) => {

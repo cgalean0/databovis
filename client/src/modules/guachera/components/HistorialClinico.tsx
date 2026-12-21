@@ -22,7 +22,7 @@ import type {
 } from "../../../app/data/clinicalTypes";
 import { StageBadge, StatusPill } from "../../../components/ui/display";
 import { diasEnGuachera } from "../../../utils/dates";
-import { formatAnimalId } from "../../../utils/ids";
+import { animalNumber } from "../../../utils/ids";
 import {
   formatDayMonth,
   getActiveTratamiento,
@@ -34,6 +34,7 @@ import {
   nextClinicalId,
   useClinicalLocalStore,
 } from "../../../hooks/useClinicalLocalStore";
+import { useStaff } from "../../usuarios";
 import ClinicalEventModal, {
   type ClinicalEditTarget,
 } from "./ClinicalEventModal";
@@ -44,6 +45,9 @@ import AnimalExpandedDetail, {
 import { MobileAnimalDetail, MobileAnimalEvents } from "./MobileAnimalDetail";
 import { TratamientoScreenMobile } from "./TratamientoScreenMobile";
 import TabletAnimalDetail from "./TabletAnimalDetail";
+import FeedingDelayDialog from "./FeedingDelayDialog";
+import type { AddEventKind } from "../domain/addEvents";
+import type { FeedingDelays } from "../hooks/useMilk";
 
 type MobileFilter = "todos" | "M" | "H" | "tratamiento";
 
@@ -68,6 +72,8 @@ interface HistorialClinicoProps {
   clearExitError?: () => void;
   onRequestDeath?: (t: Ternero) => void;
   setServerTerneros?: React.Dispatch<React.SetStateAction<Ternero[]>>;
+  /** The panel's feeding delays, so a delay set here updates the milk order (feature 026 S6). */
+  feedingDelays?: FeedingDelays;
 }
 
 export default function HistorialClinico({
@@ -83,8 +89,10 @@ export default function HistorialClinico({
   clearExitError = () => {},
   onRequestDeath = () => {},
   setServerTerneros,
+  feedingDelays,
 }: HistorialClinicoProps) {
-  const store = useClinicalLocalStore();
+  const actingEmail = useStaff().current.email;
+  const store = useClinicalLocalStore(actingEmail);
   // Spec 024 S4: treatments applied to a group come from the server and show in each animal's history.
   const [groupEvents, setGroupEvents] = useState<GroupEvent[]>([]);
   useEffect(() => {
@@ -221,7 +229,7 @@ export default function HistorialClinico({
   async function handleExitConfirm(id: string): Promise<boolean> {
     const ok = await onExit(id);
     if (ok) {
-      const label = exitTarget?.caravana || exitTarget?.senasaId || id;
+      const label = exitTarget ? animalNumber(exitTarget) : id;
       setExitSuccess(`Ternero egresado: ${label}.`);
       setExpandedId((prev) => (prev === id ? null : prev));
     }
@@ -240,7 +248,14 @@ export default function HistorialClinico({
     }
   }
 
-  function openCreateEvent(terneroId: string, tipo: EventoTipo) {
+  // Calf whose feeding delay dialog is open (feature 026 S6).
+  const [delayCalfId, setDelayCalfId] = useState<string | null>(null);
+
+  function openCreateEvent(terneroId: string, tipo: AddEventKind) {
+    if (tipo === "atraso") {
+      setDelayCalfId(terneroId);
+      return;
+    }
     setEditTarget(null);
     setEventModalTargetId(terneroId);
     setEventModalMode(tipo);
@@ -316,6 +331,18 @@ export default function HistorialClinico({
           onClearError={clearExitError}
         />
       )}
+
+      {feedingDelays && delayCalfId ? (
+        <FeedingDelayDialog
+          open
+          target={animalNumber(animales.find((t) => t.id === delayCalfId) ?? {})}
+          initialWeeks={feedingDelays.delays[delayCalfId] ?? 0}
+          saving={feedingDelays.savingId === delayCalfId}
+          error={feedingDelays.error}
+          onSave={(weeks) => feedingDelays.setDelay(delayCalfId, weeks)}
+          onClose={() => setDelayCalfId(null)}
+        />
+      ) : null}
 
       {eventModalTargetId && (
         <ClinicalEventModal
@@ -492,10 +519,8 @@ export default function HistorialClinico({
                             <span className="font-bold text-muted-foreground text-[10px]">
                               Caravana
                             </span>
-                            <span className="font-mono text-base font-extrabold text-foreground tabular-nums">
-                              {t.caravana
-                                ? formatAnimalId(t.caravana)
-                                : formatAnimalId(t.senasaId)}
+                            <span className="font-mono text-[32px] leading-none font-bold tabular-nums whitespace-nowrap text-foreground">
+                              {animalNumber(t)}
                             </span>
                           </div>
                           <span
@@ -844,11 +869,7 @@ export default function HistorialClinico({
                                       onOpenExit={openExit}
                                       onRequestDeath={onRequestDeath}
                                       onSaveAnimalEdits={handleSaveAnimalEdits}
-                                      onOpenCreateEvent={(tipo) => {
-                                        setEditTarget(null);
-                                        setEventModalTargetId(t.id);
-                                        setEventModalMode(tipo);
-                                      }}
+                                      onOpenCreateEvent={(tipo) => openCreateEvent(t.id, tipo)}
                                       onOpenEditEvent={(target) => {
                                         setEventModalMode(null);
                                         setEventModalTargetId(t.id);
@@ -901,10 +922,8 @@ export default function HistorialClinico({
                                     <p className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
                                       Caravana
                                     </p>
-                                    <p className="font-mono text-[clamp(1.5rem,7vw,2rem)] whitespace-nowrap font-extrabold leading-tight tracking-tight text-foreground">
-                                      {t.caravana
-                                        ? formatAnimalId(t.caravana)
-                                        : formatAnimalId(t.senasaId)}
+                                    <p className="font-mono text-[32px] leading-none font-bold tabular-nums whitespace-nowrap text-foreground">
+                                      {animalNumber(t)}
                                     </p>
                                   </div>
                                   <div className="flex shrink-0 items-center gap-1.5 pt-1">
@@ -1014,10 +1033,8 @@ function FragmentRow({
               className={`w-2.5 h-2.5 rounded-full flex-shrink-0 ${healthDot}`}
             />
             <div>
-              <p className="font-semibold text-foreground text-sm">
-                {ternero.caravana
-                  ? formatAnimalId(ternero.caravana)
-                  : formatAnimalId(ternero.senasaId)}
+              <p className="font-mono text-[32px] leading-none font-bold tabular-nums whitespace-nowrap text-foreground">
+                {animalNumber(ternero)}
               </p>
             </div>
           </div>

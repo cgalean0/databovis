@@ -101,18 +101,4 @@ class CalfAlert {
 		this.reportedAt = reportedAt;
 		this.status = AlertStatus.ABIERTA;
 	}
-
-	void markSeen(String by, LocalDateTime at) {
-		this.status = AlertStatus.VISTA;
-		this.seenBy = by;
-		this.seenAt = at;
-	}
-
-	void close(String by, LocalDateTime at, String closingNote) {
-		this.status = AlertStatus.CERRADA;
-		this.openCalfId = null;
-		this.closedBy = by;
-		this.closedAt = at;
-		this.closingNote = closingNote;
-	}
 }

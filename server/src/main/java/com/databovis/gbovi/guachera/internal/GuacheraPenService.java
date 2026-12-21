@@ -1,5 +1,8 @@
 package com.databovis.gbovi.guachera.internal;
 
+import org.springframework.context.event.EventListener;
+import com.databovis.gbovi.animals.CalfDied;
+import com.databovis.gbovi.animals.CalfExitedGuachera;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -116,7 +119,17 @@ class GuacheraPenService {
 				.toList();
 	}
 
-	/** S2: a calf that leaves guachera (exit or death) leaves its pen; the move log stays. */
+	@EventListener
+	void onCalfDied(CalfDied event) {
+		release(event.calfId());
+	}
+
+	@EventListener
+	void onCalfExitedGuachera(CalfExitedGuachera event) {
+		release(event.calfId());
+	}
+
+	/** S2: a calf that leaves guachera (exit or death, any route) leaves its pen; the move log stays. */
 	void release(UUID calfId) {
 		members.findById(calfId).ifPresent(members::delete);
 		returns.clear(calfId);

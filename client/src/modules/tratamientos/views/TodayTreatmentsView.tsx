@@ -1,3 +1,4 @@
+import { animalNumber } from "../../../utils/ids";
 import { Check, RefreshCw } from "lucide-react";
 import { useTodayTreatments } from "../hooks/useTodayTreatments.ts";
 import {
@@ -6,20 +7,30 @@ import {
   formatDueTime,
   groupByCalf,
   itemSubtitle,
+  onlyCalves,
   type TodayArea,
 } from "../domain/today.ts";
 
 interface TodayTreatmentsViewProps {
   area: TodayArea;
   performedBy: string;
+  /** Only these calves' doses, e.g. a distribution zone (feature 026 S1). */
+  calfIds?: readonly string[];
+  title?: string;
 }
 
 /** Detailed to-do list of today's doses, by calf, with "Dada" per dose. */
-export default function TodayTreatmentsView({ area, performedBy }: TodayTreatmentsViewProps) {
-  const { items, loading, error, savingIds, actionError, lastGiven, refresh, markGiven } = useTodayTreatments(
+export default function TodayTreatmentsView({
+  area,
+  performedBy,
+  calfIds,
+  title = "Tratamientos de hoy",
+}: TodayTreatmentsViewProps) {
+  const { items: allItems, loading, error, savingIds, actionError, lastGiven, refresh, markGiven } = useTodayTreatments(
     area,
     performedBy,
   );
+  const items = onlyCalves(allItems, calfIds);
   const counts = countToday(items);
   const groups = groupByCalf(items);
 
@@ -28,7 +39,7 @@ export default function TodayTreatmentsView({ area, performedBy }: TodayTreatmen
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 id="today-view-title" className="font-serif text-xl text-foreground">
-            Tratamientos de hoy
+            {title}
           </h2>
           {!loading && !error ? (
             <p className="text-sm text-muted-foreground">
@@ -76,7 +87,10 @@ export default function TodayTreatmentsView({ area, performedBy }: TodayTreatmen
         <div className="space-y-4">
           {groups.map((group) => (
             <article key={group.calfId} className="rounded-xl border border-border bg-card p-4">
-              <h3 className="mb-2 text-base font-semibold text-foreground">{group.label}</h3>
+              <h3 className="mb-2">
+                <span className="block font-mono text-xs uppercase tracking-widest text-muted-foreground">Ternero</span>
+                <span className="font-mono text-[32px] leading-none font-bold tabular-nums whitespace-nowrap text-foreground">{animalNumber(group.doses[0])}</span>
+              </h3>
               <ul className="divide-y divide-border">
                 {group.doses.map((item) => {
                   const saving = savingIds.includes(item.doseId);

@@ -1,6 +1,6 @@
 import { useState, useCallback, useMemo } from "react";
 import type { Ternero, Sexo, View } from "../../../types";
-import { markReady } from "../../../api/calves";
+import { ApiRequestError, markReady } from "../../../api/calves";
 import { toTernero } from "../../../api/adapters";
 import type { PrePartoFormData } from "../components/PrePartoForm";
 
@@ -12,6 +12,8 @@ export interface UsePrePartoStateParams {
   currentUser: { email: string; nombre: string } | null;
   setView: (v: View) => void;
   setSelected: (t: Ternero | null) => void;
+  /** Called when the server says the calf already left preparto, so the list can reload. */
+  onLeftPreparto?: () => void | Promise<void>;
 }
 
 export function usePrePartoState({
@@ -22,6 +24,7 @@ export function usePrePartoState({
   currentUser,
   setView,
   setSelected,
+  onLeftPreparto,
 }: UsePrePartoStateParams) {
   const [editingTernero, setEditingTernero] = useState<Ternero | null>(null);
   const [offline, setOffline] = useState(false);
@@ -104,11 +107,17 @@ export function usePrePartoState({
           setServerTerneros((prev) =>
             prev.map((t) => (t.id === id ? ternero : t))
           );
-        } catch {
+        } catch (error) {
           // Do not show "Listo" without persistence: leave state untouched.
-          window.alert(
-            "No se pudo marcar el ternero como listo. Verificá la conexión e intentá de nuevo."
-          );
+          if (error instanceof ApiRequestError && error.status === 409) {
+            // The calf already left preparto (e.g. guachera admitted it): say so, not "check the connection".
+            window.alert(error.message);
+            await onLeftPreparto?.();
+          } else {
+            window.alert(
+              "No se pudo marcar el ternero como listo. Verificá la conexión e intentá de nuevo."
+            );
+          }
         } finally {
           setSyncing(false);
         }
@@ -124,7 +133,7 @@ export function usePrePartoState({
         )
       );
     },
-    [serverTerneros, currentUser?.email, setServerTerneros, setPendingTerneros]
+    [serverTerneros, currentUser?.email, setServerTerneros, setPendingTerneros, onLeftPreparto]
   );
 
   const handleFormSave = useCallback(

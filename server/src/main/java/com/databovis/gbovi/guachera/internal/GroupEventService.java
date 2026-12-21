@@ -71,10 +71,11 @@ class GroupEventService {
 				throw new PenConflictException(label(calf) + ": el ternero ya está deslechado.");
 			}
 		}
+		boolean underAge = Boolean.TRUE.equals(request.confirmUnderAge());
 		if (request.type() == GroupEventType.EGRESAR) {
 			// Check every calf first, so one that cannot exit stops the group before any exit.
 			for (CalfSummary calf : calves) {
-				animals.exitBlocker(calf.id(), at).ifPresent(reason -> {
+				(underAge ? animals.exitBlockerUnderAge(calf.id(), at) : animals.exitBlocker(calf.id(), at)).ifPresent(reason -> {
 					throw new PenConflictException(label(calf) + ": " + reason);
 				});
 			}
@@ -90,7 +91,7 @@ class GroupEventService {
 		if (request.type() == GroupEventType.EGRESAR) {
 			// The group event is the transfer group recría receives (S5).
 			for (CalfSummary calf : calves) {
-				guachera.exit(calf.id(), new ExitRequest(at, by), saved.getId());
+				guachera.exit(calf.id(), new ExitRequest(at, by), saved.getId(), underAge);
 			}
 		}
 		return GroupEventResponse.of(saved);

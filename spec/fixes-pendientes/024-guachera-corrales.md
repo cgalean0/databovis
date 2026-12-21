@@ -6,7 +6,8 @@ La entrega permite gestionar corrales de hasta 12 animales, aplicar eventos en g
 
 ## Tratamientos
 
-- [ ] **024-01 · Alta — Editar observaciones altera las dosis pendientes.** Crear un tratamiento de prueba con tres horarios y marcar solamente la segunda dosis como dada. Actualizar las observaciones, manteniendo el ID del medicamento, la frecuencia y la duración.
+- [x] **024-01 · Alta — Editar observaciones altera las dosis pendientes.** Crear un tratamiento de prueba con tres horarios y marcar solamente la segunda dosis como dada. Actualizar las observaciones, manteniendo el ID del medicamento, la frecuencia y la duración.
+  > Corregido en `d86e9893`: con el caso de la ficha, editar observaciones deja las tres dosis igual.
 
   | Horario | Antes de editar | Después de editar |
   | --- | --- | --- |
@@ -18,13 +19,15 @@ La entrega permite gestionar corrales de hasta 12 animales, aplicar eventos en g
 
   **Criterio de cierre:** editar únicamente observaciones no cambia horarios, numeración ni estado de ninguna dosis, incluso si se registraron fuera de orden.
 
-- [ ] **024-02 · Alta — La ficha de Guachera envía el nombre del veterinario en lugar de su correo.** El alta manual y el protocolo usan el nombre visible como responsable. El adaptador lo envía como `performedBy` y el servidor consulta el directorio por correo. Con el nombre del veterinario de prueba, `POST /api/v1/treatments` devolvió 403: «Solo un veterinario puede registrar tratamientos.».
+- [x] **024-02 · Alta — La ficha de Guachera envía el nombre del veterinario en lugar de su correo.** El alta manual y el protocolo usan el nombre visible como responsable. El adaptador lo envía como `performedBy` y el servidor consulta el directorio por correo. Con el nombre del veterinario de prueba, `POST /api/v1/treatments` devolvió 403: «Solo un veterinario puede registrar tratamientos.».
+  > Corregido en `cd8c4a62`; repetido en navegador: el alta por protocolo envía `veterinario@campo.com` y responde 201. El rechazo de otros roles sigue cubierto por las pruebas del servidor.
 
   **Criterio de cierre:** comprobar el alta manual y por protocolo desde la ficha, verificar el autor guardado y conservar el rechazo de roles no autorizados. Revisar por separado la importación de registros antiguos con nombres. [Panel](https://github.com/cgalean0/databovis/blob/2ebae57/client/src/modules/guachera/views/GuacheraVetPanel.tsx#L150-L154) · [Formulario](https://github.com/cgalean0/databovis/blob/2ebae57/client/src/modules/guachera/components/ClinicalEventModal.tsx#L388-L403) · [Petición](https://github.com/cgalean0/databovis/blob/2ebae57/client/src/api/treatments.ts#L266-L282) · [Validación](https://github.com/cgalean0/databovis/blob/2ebae57/server/src/main/java/com/databovis/gbovi/treatments/internal/TreatmentAccess.java#L19-L25).
 
 ## Ocupación y alimentación
 
-- [ ] **024-03 · Alta — Las rutas generales de baja y egreso dejan al animal en el corral y conservan el atraso de alimentación.** Asignar un animal a un corral y registrar un atraso. En casos separados, usar `POST /api/v1/calves/{id}/death` o `POST /api/v1/calves/{id}/exit`. Tras cada operación, el conteo y el listado de atrasos conservaron una entrada en lugar de cero.
+- [x] **024-03 · Alta — Las rutas generales de baja y egreso dejan al animal en el corral y conservan el atraso de alimentación.** Asignar un animal a un corral y registrar un atraso. En casos separados, usar `POST /api/v1/calves/{id}/death` o `POST /api/v1/calves/{id}/exit`. Tras cada operación, el conteo y el listado de atrasos conservaron una entrada en lugar de cero.
+  > Corregido en `02bb17a4`: las cuatro combinaciones (baja/egreso × ruta general/específica) liberan la plaza y el atraso; el historial de movimientos queda.
 
   El cliente usa la ruta general para la **baja** y la específica de Guachera para el **egreso**. Las dos rutas específicas sí liberan el lugar. [Registro de baja](https://github.com/cgalean0/databovis/blob/2ebae57/client/src/api/calves.ts#L163-L185) · [Servicio de Guachera](https://github.com/cgalean0/databovis/blob/2ebae57/server/src/main/java/com/databovis/gbovi/guachera/internal/GuacheraService.java#L55-L69) · [Liberación](https://github.com/cgalean0/databovis/blob/2ebae57/server/src/main/java/com/databovis/gbovi/guachera/internal/GuacheraPenService.java#L119-L124).
 

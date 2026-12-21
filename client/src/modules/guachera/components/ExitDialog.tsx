@@ -1,3 +1,4 @@
+import { formatAnimalId } from "../../../utils/ids";
 import { useEffect, useRef } from "react";
 import { AlertTriangle, CheckCircle2, Loader2, LogOut } from "lucide-react";
 import type { Ternero } from "../../../types";
@@ -70,7 +71,7 @@ export default function ExitDialog({
   }
 
   const sexLabel = ternero.sexo === "M" ? "Macho" : "Hembra";
-  const identity = ternero.senasaId || ternero.botonIdentificatorio || "—";
+  const identity = formatAnimalId(ternero.senasaId || ternero.botonIdentificatorio);
 
   return (
     <Dialog

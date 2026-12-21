@@ -98,7 +98,7 @@ export default function ReadingForm({ penId, penName, performedBy, onSaved }: Re
           {serverError}
         </p>
       ) : null}
-      <button type="submit" disabled={saving} className={PRIMARY}>
+      <button type="submit" disabled={saving} className={`${PRIMARY} min-h-14 w-full justify-center text-[17px]`}>
         <ClipboardCheck size={15} aria-hidden="true" />
         {saving ? "Registrando…" : "Registrar lectura"}
       </button>

@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
 import { ClipboardCheck, PackageMinus, ShoppingCart } from "lucide-react";
 import { usePharmacy } from "../hooks/PharmacyProvider";
-import { areaStockOf, listAreaStock } from "../domain/rules";
+import { areaMovementsOf, areaStockOf, listAreaStock } from "../domain/rules";
+import { Pagination, usePagination } from "../../../components/ui/Pagination";
 import {
   AREA_LABELS,
   AREA_MOVEMENT_TYPE_LABELS,
@@ -21,10 +22,12 @@ interface AreaStockPanelProps {
   readOnly?: boolean;
   /** Shown in the empty state so the vet can jump to the order tab. */
   onOrder?: () => void;
+  /** Rows per page for the stock and the movements; without it, all stock and the last 10 movements. */
+  pageSize?: number;
 }
 
 /** Stock an area holds plus its latest movements. */
-export default function AreaStockPanel({ area, readOnly, onOrder }: AreaStockPanelProps) {
+export default function AreaStockPanel({ area, readOnly, onOrder, pageSize }: AreaStockPanelProps) {
   const { state } = usePharmacy();
   const [query, setQuery] = useState("");
   const [consuming, setConsuming] = useState<Product | null>(null);
@@ -38,10 +41,13 @@ export default function AreaStockPanel({ area, readOnly, onOrder }: AreaStockPan
     );
   }, [state, area, query]);
   const hasStock = state ? listAreaStock(state, area).length > 0 : false;
-  const movements = useMemo(
-    () => (state?.areaMovements ?? []).filter((m) => m.area === area).slice(-RECENT_MOVEMENTS).reverse(),
-    [state, area],
-  );
+  const movements = useMemo(() => {
+    const all = areaMovementsOf(state?.areaMovements ?? [], area);
+    return pageSize ? all : all.slice(0, RECENT_MOVEMENTS);
+  }, [state, area, pageSize]);
+  // Feature 026 S12: with a page size both lists go by pages (5 in Guachera).
+  const stockPage = usePagination(rows, pageSize ?? Math.max(1, rows.length));
+  const movesPage = usePagination(movements, pageSize ?? Math.max(1, movements.length));
 
   return (
     <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]">
@@ -64,8 +70,9 @@ export default function AreaStockPanel({ area, readOnly, onOrder }: AreaStockPan
             {rows.length === 0 ? (
               <EmptyState>No hay medicamentos que coincidan.</EmptyState>
             ) : (
+              <>
               <ul className="space-y-2">
-                {rows.map(({ product, quantity }) => (
+                {stockPage.items.map(({ product, quantity }) => (
                   <li key={product.id} className="flex flex-wrap items-center gap-3 bg-card border border-border rounded-xl px-3 py-2.5">
                     <div className="min-w-0 flex-1">
                       <p className="font-semibold text-foreground">{product.name}</p>
@@ -100,6 +107,8 @@ export default function AreaStockPanel({ area, readOnly, onOrder }: AreaStockPan
                   </li>
                 ))}
               </ul>
+              <Pagination page={stockPage} onPageChange={stockPage.setPage} label={`stock de ${AREA_LABELS[area]}`} />
+              </>
             )}
           </>
         )}
@@ -112,11 +121,14 @@ export default function AreaStockPanel({ area, readOnly, onOrder }: AreaStockPan
         {movements.length === 0 ? (
           <EmptyState>Sin movimientos todavía.</EmptyState>
         ) : (
-          <ol className="divide-y divide-border rounded-xl border border-border bg-card">
-            {movements.map((m) => (
-              <AreaMovementRow key={m.id} movement={m} />
-            ))}
-          </ol>
+          <>
+            <ol className="divide-y divide-border rounded-xl border border-border bg-card">
+              {movesPage.items.map((m) => (
+                <AreaMovementRow key={m.id} movement={m} />
+              ))}
+            </ol>
+            <Pagination page={movesPage} onPageChange={movesPage.setPage} label="últimos movimientos" />
+          </>
         )}
       </section>
 

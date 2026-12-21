@@ -5,6 +5,7 @@
 
 import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import {
+  Clock,
   Activity,
   AlertTriangle,
   Check,
@@ -18,6 +19,7 @@ import {
   Stethoscope,
   Syringe,
 } from "lucide-react";
+import { ADD_EVENT_OPTIONS, type AddEventKind } from "../domain/addEvents";
 import type { EtapaGuachera, Ternero } from "../../../types";
 import type {
   AnimalLocalEdits,
@@ -30,7 +32,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "../../../app/components/ui/sheet";
-import { formatAnimalId, isBackendId } from "../../../utils/ids";
+import { animalNumber, formatAnimalId, isBackendId } from "../../../utils/ids";
 import { STAGE_META, STAGE_ORDER } from "../../../utils/stages";
 import { getHealthBadge, getLatestPeso } from "./AnimalExpandedDetail";
 import type { ClinicalEditTarget } from "./ClinicalEventModal";
@@ -44,6 +46,13 @@ import {
   isActiveTratamiento,
   type MobileEvent,
 } from "../../../utils/mobileClinical";
+
+const ADD_EVENT_ICON: Record<AddEventKind, typeof Pill> = {
+  tratamiento: Pill,
+  pesaje: Scale,
+  evaluacion: Stethoscope,
+  atraso: Clock,
+};
 
 // ── Shared bits ─────────────────────────────────────────────────
 
@@ -253,7 +262,7 @@ interface MobileAnimalDetailProps {
   onOpenExit: (t: Ternero) => void;
   onRequestDeath: (t: Ternero) => void;
   onSaveAnimalEdits: (terneroId: string, edits: AnimalLocalEdits) => void;
-  onOpenCreateEvent: (tipo: EventoTipo) => void;
+  onOpenCreateEvent: (tipo: AddEventKind) => void;
   onOpenEditEvent: (target: ClinicalEditTarget) => void;
   onOpenAllEvents: () => void;
   onOpenTratamientos?: () => void;
@@ -286,9 +295,7 @@ export function MobileAnimalDetail({
   const events = useMemo(() => buildMobileEvents(data, ternero), [data, ternero]);
   const latestEvents = events.slice(0, 2);
 
-  const caravanaLabel = ternero.caravana
-    ? formatAnimalId(ternero.caravana)
-    : formatAnimalId(ternero.senasaId);
+  const caravanaLabel = animalNumber(ternero);
 
   return (
     <div className="flex-1 min-h-0 flex flex-col bg-background">
@@ -299,7 +306,7 @@ export function MobileAnimalDetail({
           {/* ── Identidad ── */}
           <div>
             <SectionLabel>Caravana</SectionLabel>
-            <p className="text-[40px] font-extrabold font-mono leading-none tracking-tight text-foreground">
+            <p className="font-mono text-[32px] leading-none font-bold tabular-nums whitespace-nowrap text-foreground">
               {caravanaLabel}
             </p>
             <div className="mt-3 flex flex-wrap items-center gap-1.5">
@@ -363,9 +370,7 @@ export function MobileAnimalDetail({
               <InfoRow
                 label="Botón"
                 value={
-                  ternero.botonIdentificatorio
-                    ? ternero.botonIdentificatorio
-                    : "—"
+                  formatAnimalId(ternero.botonIdentificatorio)
                 }
               />
               <InfoRow
@@ -465,13 +470,7 @@ export function MobileAnimalDetail({
             <SheetTitle className="font-serif text-lg">Agregar evento</SheetTitle>
           </SheetHeader>
           <div className="space-y-0.5 px-3 pb-5">
-            {(
-              [
-                ["tratamiento", "Tratamiento / Protocolo", Pill],
-                ["pesaje", "Pesaje", Scale],
-                ["evaluacion", "Evaluación", Stethoscope],
-              ] as const
-            ).map(([tipo, label, Icon]) => (
+            {ADD_EVENT_OPTIONS.map(({ kind: tipo, label }) => [tipo, label, ADD_EVENT_ICON[tipo]] as const).map(([tipo, label, Icon]) => (
               <button
                 key={tipo}
                 type="button"
@@ -665,9 +664,7 @@ export function MobileAnimalEvents({
   const events = useMemo(() => buildMobileEvents(data, ternero), [data, ternero]);
   const groups = useMemo(() => groupEventsByDay(events), [events]);
 
-  const caravanaLabel = ternero.caravana
-    ? formatAnimalId(ternero.caravana)
-    : formatAnimalId(ternero.senasaId);
+  const caravanaLabel = animalNumber(ternero);
 
   return (
     <div className="flex-1 min-h-0 flex flex-col bg-background">

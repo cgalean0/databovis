@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { animalNumber, formatAnimalId } from "../../../utils/ids";
 import {
   ArrowLeft, AlertTriangle, CheckCircle,
 } from "lucide-react";
@@ -131,7 +132,7 @@ export default function VetDetail({
           </button>
           <div className="flex-1 min-w-0">
             <p className="font-mono text-xs tracking-[0.2em] uppercase text-primary-foreground/50">Ficha detallada</p>
-            <h1 className="font-serif font-bold text-xl text-primary-foreground leading-tight truncate">{t.caravana || t.id} — Vaca {t.vacaMadre}</h1>
+            <h1 className="font-serif font-bold text-xl text-primary-foreground leading-tight truncate"><span className="font-mono text-[32px] leading-none tabular-nums">{animalNumber(t)}</span> — Vaca {formatAnimalId(t.vacaMadre)}</h1>
           </div>
           <StatusPill estado={t.estadoPreparto} />
         </div>

@@ -30,5 +30,11 @@ public record CalfSummary(
 
 		LocalDateTime admittedAt,
 
-		boolean readyByPartero) {
+		boolean readyByPartero,
+
+		/** Needed by list views such as the admin transfer report (finding 023-01). */
+		boolean colostrumGiven,
+
+		/** When the calf exited guachera; null while it has not. */
+		LocalDateTime exitedAt) {
 }

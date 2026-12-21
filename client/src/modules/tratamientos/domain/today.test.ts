@@ -9,6 +9,9 @@ import {
   itemTitle,
   sortToday,
   type TodayDose,
+  previewItem,
+  PREVIEW_VISIBLE,
+  onlyCalves,
 } from "./today.ts";
 
 function dose(over: Partial<TodayDose>): TodayDose {
@@ -74,5 +77,38 @@ describe("today treatments (spec 024 S8)", () => {
     assert.deepEqual(groups.map((g) => g.calfId), ["c2", "c1"]);
     assert.deepEqual(groups[1].doses.map((d) => d.doseId), ["c", "a"]);
     assert.equal(groups[1].label, "Ternero 5567");
+  });
+});
+
+describe("previewItem (feature 026 S4)", () => {
+  const dose: TodayDose = {
+    doseId: "d1", treatmentId: "t1", calfId: "c1", caravana: "0000000011", senasaId: "0000000099",
+    pathology: "Neumonía", reason: "Tos", drug: "Florfenicol", dose: "2 ml", route: "IM",
+    number: 2, total: 3, dueAt: "2026-12-21T09:00:00", overdue: false,
+  };
+
+  it("shows the animal number without «Ternero», the dose, and the rest as before", () => {
+    const item = previewItem(dose);
+    assert.equal(item.number, "0011");
+    assert.equal(item.dose, "2ª dosis de 3");
+    assert.equal(item.detail, itemSubtitle(dose));
+    assert.ok(!`${item.number} ${item.dose} ${item.detail}`.includes("Ternero"));
+  });
+
+  it("previews two items; the rest scroll inside the card", () => {
+    assert.equal(PREVIEW_VISIBLE, 2);
+  });
+});
+
+describe("onlyCalves (feature 026 S1)", () => {
+  const a = dose({ doseId: "a", calfId: "c1" });
+  const b = dose({ doseId: "b", calfId: "c2" });
+
+  it("keeps only the doses of the zone's calves", () => {
+    assert.deepEqual(onlyCalves([a, b], ["c2"]).map((d) => d.doseId), ["b"]);
+  });
+
+  it("without a filter keeps every dose", () => {
+    assert.deepEqual(onlyCalves([a, b], undefined).map((d) => d.doseId), ["a", "b"]);
   });
 });

@@ -74,7 +74,7 @@ export function toTernero(calf: CalfSummary | CalfResponse): Ternero {
     debilidad: detail?.weakness ?? false,
     malformaciones: detail?.malformations ?? false,
     partoDistocico: detail?.dystocicBirth ?? false,
-    calostrado: detail?.colostrumGiven ?? false,
+    calostrado: detail?.colostrumGiven ?? calf.colostrumGiven ?? false,
     calidadCalostro: "",
     horaCalostrado: detail?.colostrumTime ?? "",
     tratamientosPreparto: [],
@@ -85,7 +85,7 @@ export function toTernero(calf: CalfSummary | CalfResponse): Ternero {
     // Conserva la fecha de ingreso aunque el ternero haya muerto después,
     // para poder distinguir si murió en Pre-parto o en Guachera.
     fechaIngresoGuachera: calf.admittedAt ?? undefined,
-    fechaEgreso: egresado ? detail?.exitedAt ?? undefined : undefined,
+    fechaEgreso: egresado ? (detail?.exitedAt ?? calf.exitedAt) ?? undefined : undefined,
     etapaActual: enGuachera ? (calf.sex === "H" ? "JAULAS" : "RECIBIDOR") : undefined,
     creadoPor: "",
     fechaCreacion: detail?.createdAt ?? calf.birthDateTime,

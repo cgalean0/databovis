@@ -8,7 +8,8 @@ El personal de Guachera y Recría puede informar síntomas de un ternero. El pan
 
 ## Defecto reproducido
 
-- [ ] **022-01 · Alta — Una alerta cerrada puede volver a «Vista» y perder la nota de cierre (R-05).**
+- [x] **022-01 · Alta — Una alerta cerrada puede volver a «Vista» y perder la nota de cierre (R-05).**
+  > Corregido en `7acfa404`: vista y cierre son UPDATE condicionales; AlertCloseRaceIntegrationTest cubre la carrera y dos cierres seguidos.
 
 En una copia temporal del servidor se usaron dos solicitudes MockMvc en transacciones independientes con H2. Una pausa de prueba después de la lectura permitió controlar el orden sin cambiar las reglas de actualización:
 

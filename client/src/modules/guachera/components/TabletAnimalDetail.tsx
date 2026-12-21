@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import {
+  Clock,
   Activity,
   Check,
   ChevronDown,
@@ -9,6 +10,7 @@ import {
   Plus,
   Syringe,
 } from "lucide-react";
+import type { AddEventKind } from "../domain/addEvents";
 import type { Ternero } from "../../../types";
 import type {
   AnimalClinicalData,
@@ -20,7 +22,7 @@ import type {
 } from "../../../app/data/clinicalTypes";
 import type { ClinicalEditTarget } from "./ClinicalEventModal";
 import type { ExitReadiness } from "../hooks/useGuacheraState";
-import { formatAnimalId } from "../../../utils/ids";
+import { animalNumber, formatAnimalId } from "../../../utils/ids";
 import { STAGE_META } from "../../../utils/stages";
 import {
   formatDayMonth,
@@ -48,7 +50,7 @@ interface TabletAnimalDetailProps {
       fechaIngresoGuachera?: string;
     },
   ) => void;
-  onOpenCreateEvent: (tipo: EventoTipo) => void;
+  onOpenCreateEvent: (tipo: AddEventKind) => void;
   onOpenEditEvent: (target: ClinicalEditTarget) => void;
   onQuickEval: () => void;
   onOpenTratamientos?: () => void;
@@ -304,9 +306,7 @@ export default function TabletAnimalDetail({
     ternero.sexo === "H"
       ? "bg-pink-100 text-pink-800 border-pink-200"
       : "bg-blue-100 text-blue-800 border-blue-200";
-  const caravanaLabel = ternero.caravana
-    ? formatAnimalId(ternero.caravana)
-    : formatAnimalId(ternero.senasaId);
+  const caravanaLabel = animalNumber(ternero);
 
   return (
     <div className="mx-auto max-w-3xl space-y-5 text-foreground">
@@ -316,7 +316,7 @@ export default function TabletAnimalDetail({
           <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
             Caravana
           </p>
-          <h1 className="font-mono text-[42px] font-extrabold leading-none tracking-tight text-foreground tabular-nums">
+          <h1 className="font-mono text-[32px] leading-none font-bold tabular-nums whitespace-nowrap text-foreground">
             {caravanaLabel}
           </h1>
         </div>
@@ -346,6 +346,15 @@ export default function TabletAnimalDetail({
           >
             {editingMeta ? <Check size={16} /> : <Pencil size={16} />}
             {editingMeta ? "Guardar datos" : "Editar datos"}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onOpenCreateEvent("atraso")}
+            className="flex h-11 items-center justify-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-semibold text-foreground transition-colors hover:bg-muted/50"
+          >
+            <Clock size={17} aria-hidden="true" />
+            Atraso de alimentación
           </button>
 
           <button
@@ -405,7 +414,7 @@ export default function TabletAnimalDetail({
               />
             ) : (
               <p className="mt-0.5 font-mono text-base font-bold text-foreground tabular-nums">
-                {ternero.botonIdentificatorio || "—"}
+                {formatAnimalId(ternero.botonIdentificatorio)}
               </p>
             )}
           </div>
@@ -421,8 +430,8 @@ export default function TabletAnimalDetail({
                 className="mt-1 w-full rounded-lg border border-border bg-background px-2.5 py-1.5 text-sm font-semibold"
               />
             ) : (
-              <p className="mt-0.5 text-base font-bold text-foreground">
-                {ternero.vacaMadre || "—"}
+              <p className="mt-0.5 font-mono text-base font-bold text-foreground tabular-nums">
+                {formatAnimalId(ternero.vacaMadre)}
               </p>
             )}
           </div>

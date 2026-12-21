@@ -1,5 +1,6 @@
 package com.databovis.gbovi.animals.internal.service.impl;
 
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
@@ -11,14 +12,18 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.databovis.gbovi.animals.CalfDied;
+import com.databovis.gbovi.animals.CalfExitedGuachera;
 import com.databovis.gbovi.animals.CalfStatus;
 import com.databovis.gbovi.animals.CalfSummary;
 import com.databovis.gbovi.animals.dtos.AdmissionRequest;
 import com.databovis.gbovi.animals.dtos.CalfEventResponse;
 import com.databovis.gbovi.animals.dtos.CalfRequest;
+import com.databovis.gbovi.animals.dtos.CalfUpdateRequest;
 import com.databovis.gbovi.animals.dtos.CalfResponse;
 import com.databovis.gbovi.animals.dtos.DeathRequest;
 import com.databovis.gbovi.animals.dtos.ExitRequest;
@@ -64,10 +69,14 @@ public class CalfServiceImpl implements CalfService {
 
 	private final Clock clock;
 
-	public CalfServiceImpl(CalfRepository repository, CalfMapper mapper, Clock clock) {
+	private final ApplicationEventPublisher events;
+
+	public CalfServiceImpl(CalfRepository repository, CalfMapper mapper, Clock clock,
+			ApplicationEventPublisher events) {
 		this.repository = repository;
 		this.mapper = mapper;
 		this.clock = clock;
+		this.events = events;
 	}
 
 	@Override
@@ -84,6 +93,97 @@ public class CalfServiceImpl implements CalfService {
 						new CalfTreatment(treatment.drug(), treatment.dose(), treatment.appliedAt())));
 		calf.addEvent(new CalfEvent(CalfEventType.CREATED, now, request.createdBy(), "Alta en Pre-parto"));
 		return toResponse(repository.save(calf));
+	}
+
+	/**
+	 * Feature 025: the partero corrects the whole record while the calf is in
+	 * preparto. Recorded treatments stay (RNF-02) and new ones are appended; one
+	 * UPDATED event lists every change with its author, and an edit that changes
+	 * nothing records nothing.
+	 */
+	@Override
+	public CalfResponse update(UUID id, CalfUpdateRequest request) {
+		Calf calf = load(id);
+		requireNotTerminal(calf);
+		if (calf.getStatus() != CalfStatus.EN_PREPARTO) {
+			throw new InvalidTransitionException("Solo un ternero en Pre-parto puede editarse.");
+		}
+		if (!request.senasaId().equals(calf.getSenasaId())
+				&& repository.existsBySenasaIdAndStatusNotIn(request.senasaId(), SENASA_RELEASED)) {
+			throw new DuplicateSenasaException(request.senasaId());
+		}
+		List<String> changes = new ArrayList<>();
+		track(changes, "Botón", calf.getSenasaId(), request.senasaId());
+		track(changes, "Caravana", calf.getCaravana(), request.caravana());
+		track(changes, "Nacimiento", calf.getBirthDateTime(), request.birthDateTime());
+		track(changes, "Tipo de parto", calf.getBirthType(), request.birthType());
+		track(changes, "Sexo", calf.getSex(), request.sex());
+		track(changes, "Peso", calf.getWeightKg(), request.weightKg());
+		track(changes, "Madre", calf.getMotherCow(), request.motherCow());
+		track(changes, "Calostro", calf.isColostrumGiven(), request.colostrumGiven());
+		track(changes, "Hora calostro", calf.getColostrumTime(), request.colostrumTime());
+		track(changes, "Brix", calf.getColostrumBrix(), request.colostrumBrix());
+		track(changes, "Estado general", calf.getGeneralState(), request.generalState());
+		track(changes, "Mucosas", calf.getMucousColor(), request.mucousColor());
+		track(changes, "Reflejo de succión", calf.getSuctionReflex(), request.suctionReflex());
+		track(changes, "Se para", calf.isStands(), request.stands());
+		track(changes, "Dificultad respiratoria", calf.isBreathingDifficulty(), request.breathingDifficulty());
+		track(changes, "Debilidad", calf.isWeakness(), request.weakness());
+		track(changes, "Malformaciones", calf.isMalformations(), request.malformations());
+		track(changes, "Parto distócico", calf.isDystocicBirth(), request.dystocicBirth());
+		track(changes, "Notas", calf.getNotes(), request.notes());
+		calf.setSenasaId(request.senasaId());
+		calf.setCaravana(blankToNull(request.caravana()));
+		calf.setBirthDateTime(request.birthDateTime());
+		calf.setBirthType(request.birthType());
+		calf.setSex(request.sex());
+		calf.setWeightKg(request.weightKg());
+		calf.setMotherCow(blankToNull(request.motherCow()));
+		calf.setColostrumGiven(request.colostrumGiven());
+		calf.setColostrumTime(request.colostrumTime());
+		calf.setColostrumBrix(request.colostrumBrix());
+		calf.setGeneralState(request.generalState());
+		calf.setMucousColor(request.mucousColor());
+		calf.setSuctionReflex(request.suctionReflex());
+		calf.setStands(request.stands());
+		calf.setBreathingDifficulty(request.breathingDifficulty());
+		calf.setWeakness(request.weakness());
+		calf.setMalformations(request.malformations());
+		calf.setDystocicBirth(request.dystocicBirth());
+		calf.setNotes(blankToNull(request.notes()));
+		request.newTreatments().forEach(treatment -> {
+			calf.addTreatment(new CalfTreatment(treatment.drug(), treatment.dose(), treatment.appliedAt()));
+			changes.add("+ " + treatment.drug() + " " + treatment.dose() + " " + treatment.appliedAt());
+		});
+		if (changes.isEmpty()) {
+			return toResponse(calf);
+		}
+		calf.addEvent(new CalfEvent(CalfEventType.UPDATED, LocalDateTime.now(clock), request.performedBy().trim(),
+				truncate(String.join(" · ", changes))));
+		return toResponse(repository.save(calf));
+	}
+
+	/** Adds "label before → after" when the value really changed (blank text and 38.0 vs 38 count as equal). */
+	private static void track(List<String> changes, String label, Object before, Object after) {
+		Object a = comparable(before);
+		Object b = comparable(after);
+		if (!Objects.equals(a, b)) {
+			changes.add(label + " " + (a == null ? "—" : a) + " → " + (b == null ? "—" : b));
+		}
+	}
+
+	private static Object comparable(Object value) {
+		if (value instanceof String text) {
+			return blankToNull(text);
+		}
+		if (value instanceof BigDecimal number) {
+			return number.stripTrailingZeros().toPlainString();
+		}
+		return value;
+	}
+
+	private static String blankToNull(String text) {
+		return text == null || text.isBlank() ? null : text.trim();
 	}
 
 	@Override
@@ -171,7 +271,10 @@ public class CalfServiceImpl implements CalfService {
 				request.at(),
 				request.performedBy().trim(),
 				formatDeathEventDetail(request.category(), normalizedDetail)));
-		return toResponse(repository.save(calf));
+		CalfResponse response = toResponse(repository.save(calf));
+		// Every route that kills a calf frees what its area held (findings 021-01, 024-03).
+		events.publishEvent(new CalfDied(calf.getId(), request.at(), request.performedBy().trim()));
+		return response;
 	}
 
 	private static String normalizeOptionalText(String text) {
@@ -191,13 +294,28 @@ public class CalfServiceImpl implements CalfService {
 
 	@Override
 	public CalfResponse exit(UUID id, ExitRequest request) {
+		return exit(id, request, false);
+	}
+
+	@Override
+	public CalfResponse exitUnderAge(UUID id, ExitRequest request) {
+		return exit(id, request, true);
+	}
+
+	private CalfResponse exit(UUID id, ExitRequest request, boolean underAgeConfirmed) {
 		Calf calf = load(id);
 		LocalDateTime exitAt = request.at() != null ? request.at() : LocalDateTime.now(clock);
-		checkExit(calf, exitAt);
+		checkExit(calf, exitAt, underAgeConfirmed);
+		boolean early = exitAt.isBefore(calf.getAdmittedAt().plusDays(EXIT_WINDOW_DAYS));
 		calf.setStatus(CalfStatus.EGRESADO_TRANSICION);
 		calf.setExitedAt(exitAt);
-		calf.addEvent(new CalfEvent(CalfEventType.EXITED, exitAt, request.performedBy(), "Egreso a transición"));
-		return toResponse(repository.save(calf));
+		calf.addEvent(new CalfEvent(CalfEventType.EXITED, exitAt, request.performedBy(),
+				early ? "Egreso a transición antes de las 8 semanas, confirmado por el veterinario"
+						: "Egreso a transición"));
+		CalfResponse response = toResponse(repository.save(calf));
+		// Every exit route frees the guachera pen slot and feeding delay (finding 024-03).
+		events.publishEvent(new CalfExitedGuachera(calf.getId(), exitAt, request.performedBy()));
+		return response;
 	}
 
 	/**
@@ -269,16 +387,29 @@ public class CalfServiceImpl implements CalfService {
 	@Override
 	@Transactional(readOnly = true)
 	public Optional<String> exitBlocker(UUID id, LocalDateTime at) {
+		return exitBlocker(id, at, false);
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public Optional<String> exitBlockerUnderAge(UUID id, LocalDateTime at) {
+		return exitBlocker(id, at, true);
+	}
+
+	private Optional<String> exitBlocker(UUID id, LocalDateTime at, boolean underAgeConfirmed) {
 		try {
-			checkExit(load(id), at != null ? at : LocalDateTime.now(clock));
+			checkExit(load(id), at != null ? at : LocalDateTime.now(clock), underAgeConfirmed);
 			return Optional.empty();
 		} catch (RuntimeException e) {
 			return Optional.ofNullable(e.getMessage());
 		}
 	}
 
-	/** The guachera exit rules (D-001): in guachera, not after now, 8 weeks since admission. */
-	private void checkExit(Calf calf, LocalDateTime exitAt) {
+	/**
+	 * The guachera exit rules (D-001): in guachera, not after now, 8 weeks since
+	 * admission. The vet may confirm an exit before the 8 weeks (feature 026 S10).
+	 */
+	private void checkExit(Calf calf, LocalDateTime exitAt, boolean underAgeConfirmed) {
 		requireNotTerminal(calf);
 		if (calf.getStatus() != CalfStatus.EN_GUACHERA) {
 			throw new InvalidTransitionException("Sólo un ternero en Guachera puede egresar.");
@@ -286,7 +417,7 @@ public class CalfServiceImpl implements CalfService {
 		if (exitAt.isAfter(LocalDateTime.now(clock))) {
 			throw new InvalidDateException("La fecha de egreso no puede ser posterior al ahora.");
 		}
-		if (exitAt.isBefore(calf.getAdmittedAt().plusDays(EXIT_WINDOW_DAYS))) {
+		if (!underAgeConfirmed && exitAt.isBefore(calf.getAdmittedAt().plusDays(EXIT_WINDOW_DAYS))) {
 			throw new InvalidTransitionException("El ternero no cumple las 8 semanas para egresar.");
 		}
 	}

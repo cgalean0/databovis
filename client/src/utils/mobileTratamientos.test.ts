@@ -8,8 +8,6 @@ import type {
 } from "../app/data/clinicalTypes.ts";
 import type { Ternero } from "../types/ternero.ts";
 import {
-  countTimelineEvents,
-  countTreatmentCards,
   daysRemainingInclusive,
   flattenTratamientos,
   formatDateRange,

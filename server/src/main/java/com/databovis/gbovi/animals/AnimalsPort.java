@@ -7,6 +7,7 @@ import java.util.UUID;
 
 import com.databovis.gbovi.animals.dtos.AdmissionRequest;
 import com.databovis.gbovi.animals.dtos.CalfRequest;
+import com.databovis.gbovi.animals.dtos.CalfUpdateRequest;
 import com.databovis.gbovi.animals.dtos.CalfResponse;
 import com.databovis.gbovi.animals.dtos.DeathRequest;
 import com.databovis.gbovi.animals.dtos.ExitRequest;
@@ -31,6 +32,9 @@ public interface AnimalsPort {
 	/** Registers a calf in Pre-parto (core rules: SENASA uniqueness, clinical record). */
 	CalfResponse register(CalfRequest request);
 
+	/** Corrects the record of a calf still in preparto (feature 025); recorded treatments are kept. */
+	CalfResponse update(UUID id, CalfUpdateRequest request);
+
 	/** Calves filtered by state and partial SENASA, oldest birth first. */
 	List<CalfSummary> list(CalfStatus status, String q);
 
@@ -50,6 +54,12 @@ public interface AnimalsPort {
 	CalfResponse exit(UUID id, ExitRequest request);
 
 	/**
+	 * Exit before the 8 weeks, which the vet confirmed after a warning (feature
+	 * 026 S10). Every other exit rule still applies, and the timeline says it was early.
+	 */
+	CalfResponse exitUnderAge(UUID id, ExitRequest request);
+
+	/**
 	 * Sends back to guachera a calf that exited it and that recría rejected (spec
 	 * 024 S5): EGRESADO_TRANSICION becomes EN_GUACHERA again, the admission date
 	 * stays, and the reason goes on the timeline. Publishes {@link CalfReturnedToGuachera}.
@@ -67,6 +77,9 @@ public interface AnimalsPort {
 	 * same message {@link #exit} would fail with; empty when it can exit.
 	 */
 	Optional<String> exitBlocker(UUID id, LocalDateTime at);
+
+	/** Like {@link #exitBlocker}, without the 8-week rule (feature 026 S10). */
+	Optional<String> exitBlockerUnderAge(UUID id, LocalDateTime at);
 
 	/**
 	 * Admits a calf that exited Guachera ({@code EGRESADO_TRANSICION}) into

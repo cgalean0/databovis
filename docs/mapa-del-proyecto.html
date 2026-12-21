@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Databovis — Mapa completo del proyecto</title>
+<style>
+  :root {
+    --bg: #f6f3ec; --card: #fffdf8; --ink: #1e1b15; --muted: #6f695b; --line: #e2dccd;
+    --green: #2d4a1e; --green-soft: #e6eedd; --blue: #1f4e8c; --blue-soft: #e3ecf8;
+    --amber: #8a5a00; --amber-soft: #fbefd6; --red: #9b2c2c; --red-soft: #f8e1e1;
+    --violet: #5b3d99; --violet-soft: #ece4f8; --mono: ui-monospace, "JetBrains Mono", "SFMono-Regular", Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; font: 15px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); }
+  a { color: var(--blue); }
+  code, .mono { font-family: var(--mono); font-size: 0.88em; }
+  code { background: #efe9db; padding: 1px 5px; border-radius: 4px; }
+  .layout { display: grid; grid-template-columns: 260px minmax(0, 1fr); min-height: 100vh; }
+  nav.side { position: sticky; top: 0; height: 100vh; overflow-y: auto; background: #1f2f16; color: #eae5d6; padding: 22px 18px; }
+  nav.side h1 { font-size: 18px; margin: 0 0 2px; }
+  nav.side p { margin: 0 0 18px; font-size: 12px; color: #b9b39f; }
+  nav.side a { display: block; color: #eae5d6; text-decoration: none; padding: 5px 8px; border-radius: 6px; font-size: 14px; }
+  nav.side a:hover { background: rgba(255,255,255,.08); }
+  nav.side .group { margin: 14px 0 4px; font: 600 11px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: #9c967f; }
+  main { padding: 36px 48px 80px; max-width: 1180px; }
+  section { margin-bottom: 56px; scroll-margin-top: 16px; }
+  h2 { font-size: 26px; margin: 0 0 6px; }
+  h3 { font-size: 18px; margin: 26px 0 8px; }
+  h4 { font-size: 15px; margin: 18px 0 6px; }
+  .lead { color: var(--muted); margin: 0 0 18px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; margin: 14px 0; }
+  .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 14px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 14px; }
+  .pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 600 12px var(--mono); }
+  .p-green { background: var(--green-soft); color: var(--green); }
+  .p-blue { background: var(--blue-soft); color: var(--blue); }
+  .p-amber { background: var(--amber-soft); color: var(--amber); }
+  .p-red { background: var(--red-soft); color: var(--red); }
+  .p-violet { background: var(--violet-soft); color: var(--violet); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font: 600 12px var(--mono); text-transform: uppercase; letter-spacing: .05em; color: var(--muted); background: #f1ece0; }
+  td.m { font-family: var(--mono); font-size: 13px; white-space: nowrap; }
+  .verb { font: 700 11px var(--mono); padding: 1px 6px; border-radius: 4px; }
+  .GET { background: var(--blue-soft); color: var(--blue); }
+  .POST { background: var(--green-soft); color: var(--green); }
+  .PUT { background: var(--amber-soft); color: var(--amber); }
+  .DELETE { background: var(--red-soft); color: var(--red); }
+  .diagram { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin: 14px 0; overflow-x: auto; }
+  .diagram svg { display: block; margin: 0 auto; max-width: 100%; height: auto; }
+  .caption { font-size: 13px; color: var(--muted); text-align: center; margin-top: 6px; }
+  .area-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .kv { display: grid; grid-template-columns: 150px minmax(0,1fr); gap: 4px 14px; font-size: 14px; }
+  .kv dt { color: var(--muted); font-weight: 600; }
+  .kv dd { margin: 0; }
+  ol.flow { counter-reset: s; list-style: none; padding: 0; margin: 0; }
+  ol.flow > li { counter-increment: s; position: relative; padding: 0 0 12px 38px; }
+  ol.flow > li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 26px; height: 26px; border-radius: 50%; background: var(--green); color: #fff; font: 700 13px/26px var(--mono); text-align: center; }
+  .note { border-left: 4px solid var(--amber); background: var(--amber-soft); padding: 10px 14px; border-radius: 0 8px 8px 0; font-size: 14px; margin: 12px 0; }
+  .search { width: 100%; padding: 9px 12px; border: 1px solid var(--line); border-radius: 8px; font: inherit; margin-bottom: 10px; background: #fff; }
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; font-size: 13px; color: var(--muted); margin-top: 6px; }
+  .legend span::before { content: ""; display: inline-block; width: 22px; height: 0; border-top: 2px solid #4a4a4a; vertical-align: middle; margin-right: 6px; }
+  .legend span.dash::before { border-top: 2px dashed #8a5a00; }
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; }
+    nav.side { position: static; height: auto; }
+    main { padding: 24px 18px 60px; }
+    .grid2, .grid3 { grid-template-columns: 1fr; }
+  }
+  @media print {
+    nav.side { display: none; } .layout { display: block; } main { max-width: none; padding: 0; }
+    section { break-inside: avoid-page; } .search { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+<nav class="side" aria-label="Índice">
+  <h1>Databovis</h1>
+  <p>Mapa completo del proyecto · 21/12/2026</p>
+  <div class="group">Visión general</div>
+  <a href="#resumen">Qué es y con qué está hecho</a>
+  <a href="#mapa">Mapa general</a>
+  <a href="#ciclo">Ciclo de vida del ternero</a>
+  <div class="group">Servidor</div>
+  <a href="#servidor">Módulos y límites</a>
+  <a href="#eventos">Comunicación por eventos</a>
+  <a href="#datos">Base de datos</a>
+  <div class="group">Cliente</div>
+  <a href="#cliente">Estructura y ruteo por rol</a>
+  <a href="#almacenamiento">Servidor vs. navegador</a>
+  <div class="group">Áreas por dentro</div>
+  <a href="#a-usuarios">Usuarios y roles</a>
+  <a href="#a-preparto">Pre-parto</a>
+  <a href="#a-guachera">Guachera</a>
+  <a href="#a-recria">Recría</a>
+  <a href="#a-alertas">Alertas de peones</a>
+  <a href="#a-tratamientos">Tratamientos</a>
+  <a href="#a-clinica">Clínica (historial)</a>
+  <a href="#a-farmacia">Farmacia</a>
+  <a href="#a-admin">Administración</a>
+  <div class="group">Recorridos</div>
+  <a href="#recorridos">De punta a punta</a>
+  <div class="group">Referencia</div>
+  <a href="#api">API completa</a>
+  <a href="#infra">Infraestructura y ejecución</a>
+  <a href="#pruebas">Pruebas</a>
+  <a href="#trabajo">Forma de trabajo</a>
+</nav>
+
+<main>
+
+<!-- ============================================================ RESUMEN -->
+<section id="resumen">
+  <h2>Qué es y con qué está hecho</h2>
+  <p class="lead">Databovis sigue a cada ternero de un campo lechero desde que nace hasta que sale de recría. Cada área del campo trabaja con su propio panel sobre el mismo ternero.</p>
+  <div class="grid3">
+    <div class="card"><h4>Servidor</h4>Spring Boot (Java), monolito modular. JPA + Flyway sobre PostgreSQL 16. MapStruct para los mapeos, Lombok en las entidades. Pruebas con JUnit, MockMvc y H2.</div>
+    <div class="card"><h4>Cliente</h4>React + Vite 6 + Tailwind v4. Componentes radix (menús, diálogos), react-hook-form y lucide. Pruebas con <code>node --test</code> sobre la lógica pura (<code>.ts</code>).</div>
+    <div class="card"><h4>Infraestructura</h4>Docker Compose con <code>postgres</code>, <code>backend</code> y <code>frontend</code> (nginx). En desarrollo, Vite hace de proxy de <code>/api</code> al backend.</div>
+  </div>
+  <div class="card">
+    <h4>Idea central</h4>
+    <p>Hay <strong>un solo ternero</strong>, cuyo núcleo es el módulo <code>animals</code>, y <strong>varias áreas</strong> que lo trabajan: Pre-parto, Guachera y Recría, más Alertas, Tratamientos y Farmacia. Cada área es un módulo con su propia carpeta, su propia API y sus propias tablas. Las áreas no se llaman entre sí: usan el puerto público del núcleo (<code>AnimalsPort</code>) y se avisan con <strong>eventos</strong> cuando un ternero pasa de una a otra.</p>
+    <p style="margin-bottom:0">No hay login. La persona elige su usuario en un selector, y su <strong>rol</strong> decide qué pantalla ve. Los permisos los valida el servidor con el email que viaja como <code>performedBy</code>.</p>
+  </div>
+</section>
+
+<!-- ============================================================ MAPA -->
+<section id="mapa">
+  <h2>Mapa general</h2>
+  <p class="lead">Cómo viaja un pedido desde la pantalla hasta la base y de vuelta.</p>
+  <div class="diagram">
+  <svg viewBox="0 0 1060 560" width="1060" role="img" aria-label="Arquitectura general">
+    <defs>
+      <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4a4a4a"/></marker>
+    </defs>
+    <!-- browser -->
+    <rect x="20" y="20" width="1020" height="170" rx="14" fill="#eef3e8" stroke="#2d4a1e"/>
+    <text x="40" y="46" font-size="15" font-weight="700" fill="#2d4a1e">Navegador · React SPA (client/)</text>
+    <text x="40" y="66" font-size="12" fill="#5a5a4a">App.tsx elige la pantalla según el rol del usuario elegido</text>
+    <g font-size="12" text-anchor="middle">
+      <rect x="40" y="82" width="120" height="44" rx="8" fill="#fff" stroke="#9bb38a"/><text x="100" y="101">preparto</text><text x="100" y="117" fill="#6f695b">partero · vet</text>
+      <rect x="170" y="82" width="120" height="44" rx="8" fill="#fff" stroke="#9bb38a"/><text x="230" y="101">guachera</text><text x="230" y="117" fill="#6f695b">vet</text>
+      <rect x="300" y="82" width="120" height="44" rx="8" fill="#fff" stroke="#9bb38a"/><text x="360" y="101">recria</text><text x="360" y="117" fill="#6f695b">operario · vet</text>
+      <rect x="430" y="82" width="120" height="44" rx="8" fill="#fff" stroke="#9bb38a"/><text x="490" y="101">alertas</text><text x="490" y="117" fill="#6f695b">peones · vet</text>
+      <rect x="560" y="82" width="120" height="44" rx="8" fill="#fff" stroke="#9bb38a"/><text x="620" y="101">tratamientos</text><text x="620" y="117" fill="#6f695b">vet</text>
+      <rect x="690" y="82" width="120" height="44" rx="8" fill="#fff" stroke="#9bb38a"/><text x="750" y="101">admin</text><text x="750" y="117" fill="#6f695b">administración</text>
+      <rect x="820" y="82" width="100" height="44" rx="8" fill="#fff" stroke="#c9a35a"/><text x="870" y="101">farmacia</text><text x="870" y="117" fill="#8a5a00">localStorage</text>
+      <rect x="930" y="82" width="96" height="44" rx="8" fill="#fff" stroke="#9bb38a"/><text x="978" y="101">usuarios</text><text x="978" y="117" fill="#6f695b">directorio</text>
+      <rect x="40" y="136" width="380" height="40" rx="8" fill="#fff" stroke="#9bb38a"/><text x="230" y="161">api/ · calves.ts, treatments.ts, adapters.ts (+ adapters de cada módulo)</text>
+      <rect x="440" y="136" width="586" height="40" rx="8" fill="#fbefd6" stroke="#c9a35a"/><text x="733" y="161" fill="#8a5a00">localStorage: farmacia, vacunas/pesajes/evaluaciones clínicas, protocolos, ediciones locales</text>
+    </g>
+    <!-- transport -->
+    <line x1="230" y1="190" x2="230" y2="250" stroke="#4a4a4a" stroke-width="2" marker-end="url(#ar)"/>
+    <text x="244" y="216" font-size="12" fill="#4a4a4a">HTTP JSON · /api/v1/…</text>
+    <text x="244" y="232" font-size="12" fill="#6f695b">dev: proxy de Vite → :8080 · docker: nginx → backend</text>
+    <!-- server -->
+    <rect x="20" y="252" width="1020" height="200" rx="14" fill="#e8eef8" stroke="#1f4e8c"/>
+    <text x="40" y="278" font-size="15" font-weight="700" fill="#1f4e8c">Backend · Spring Boot (server/) · paquete com.databovis.gbovi</text>
+    <g font-size="12" text-anchor="middle">
+      <rect x="40" y="294" width="110" height="44" rx="8" fill="#fff" stroke="#8aa6cf"/><text x="95" y="313">preparto</text><text x="95" y="329" fill="#6f695b">/preparto</text>
+      <rect x="160" y="294" width="110" height="44" rx="8" fill="#fff" stroke="#8aa6cf"/><text x="215" y="313">guachera</text><text x="215" y="329" fill="#6f695b">/guachera</text>
+      <rect x="280" y="294" width="110" height="44" rx="8" fill="#fff" stroke="#8aa6cf"/><text x="335" y="313">recria</text><text x="335" y="329" fill="#6f695b">/recria</text>
+      <rect x="400" y="294" width="110" height="44" rx="8" fill="#fff" stroke="#8aa6cf"/><text x="455" y="313">alerts</text><text x="455" y="329" fill="#6f695b">/alerts</text>
+      <rect x="520" y="294" width="110" height="44" rx="8" fill="#fff" stroke="#8aa6cf"/><text x="575" y="313">treatments</text><text x="575" y="329" fill="#6f695b">/treatments</text>
+      <rect x="640" y="294" width="110" height="44" rx="8" fill="#fff" stroke="#8aa6cf"/><text x="695" y="313">users</text><text x="695" y="329" fill="#6f695b">/users, /areas</text>
+      <rect x="760" y="294" width="120" height="44" rx="8" fill="#f1f1f1" stroke="#bbb"/><text x="820" y="313" fill="#777">inventory</text><text x="820" y="329" fill="#999">legado, sin uso</text>
+      <rect x="890" y="294" width="136" height="44" rx="8" fill="#fff" stroke="#8aa6cf"/><text x="958" y="313">shared</text><text x="958" y="329" fill="#6f695b">config · ApiError</text>
+      <rect x="40" y="356" width="710" height="80" rx="10" fill="#fff" stroke="#1f4e8c" stroke-width="2"/>
+      <text x="395" y="382" font-weight="700" fill="#1f4e8c">animals · núcleo del ternero (/calves)</text>
+      <text x="395" y="402">AnimalsPort (puerto público) · CalfSummary · CalfStatus · eventos CalfDied, CalfExitedGuachera, CalfReturnedToGuachera</text>
+      <text x="395" y="420" fill="#6f695b">dueño de: calf, calf_event, calf_treatment · reglas de transición de estado</text>
+    </g>
+    <g stroke="#1f4e8c" stroke-width="1.5" marker-end="url(#ar)">
+      <line x1="95" y1="338" x2="95" y2="356"/><line x1="215" y1="338" x2="215" y2="356"/><line x1="335" y1="338" x2="335" y2="356"/>
+      <line x1="455" y1="338" x2="455" y2="356"/><line x1="575" y1="338" x2="575" y2="356"/>
+    </g>
+    <!-- db -->
+    <line x1="395" y1="452" x2="395" y2="482" stroke="#4a4a4a" stroke-width="2" marker-end="url(#ar)"/>
+    <text x="410" y="472" font-size="12" fill="#4a4a4a">JPA / Hibernate</text>
+    <rect x="200" y="484" width="660" height="60" rx="14" fill="#f3ecf8" stroke="#5b3d99"/>
+    <text x="530" y="508" font-size="15" font-weight="700" fill="#5b3d99" text-anchor="middle">PostgreSQL 16 · esquema versionado con Flyway (V1 → V13)</text>
+    <text x="530" y="528" font-size="12" fill="#6f695b" text-anchor="middle">cada módulo es dueño de sus tablas; las pruebas usan H2 en memoria</text>
+  </svg>
+  <div class="caption">Las flechas azules dentro del backend son llamadas al puerto público del núcleo; los módulos de área no se llaman entre sí.</div>
+  </div>
+</section>
+
+<!-- ============================================================ CICLO -->
+<section id="ciclo">
+  <h2>Ciclo de vida del ternero</h2>
+  <p class="lead">El estado (<code>CalfStatus</code>) lo cambia solo el núcleo <code>animals</code>; cada área pide la transición a través de <code>AnimalsPort</code>.</p>
+  <div class="diagram">
+  <svg viewBox="0 0 1060 330" width="1060" role="img" aria-label="Estados del ternero">
+    <defs><marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#4a4a4a"/></marker>
+    <marker id="ar2r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#9b2c2c"/></marker></defs>
+    <g font-size="13" text-anchor="middle" font-weight="700">
+      <rect x="20" y="60" width="150" height="56" rx="28" fill="#e6eedd" stroke="#2d4a1e"/><text x="95" y="86">EN_PREPARTO</text><text x="95" y="104" font-weight="400" font-size="11" fill="#6f695b">partero lo registra</text>
+      <rect x="250" y="60" width="150" height="56" rx="28" fill="#e3ecf8" stroke="#1f4e8c"/><text x="325" y="86">EN_GUACHERA</text><text x="325" y="104" font-weight="400" font-size="11" fill="#6f695b">vet lo ingresa</text>
+      <rect x="480" y="60" width="190" height="56" rx="28" fill="#fbefd6" stroke="#8a5a00"/><text x="575" y="86">EGRESADO_TRANSICION</text><text x="575" y="104" font-weight="400" font-size="11" fill="#6f695b">salió de guachera</text>
+      <rect x="750" y="60" width="140" height="56" rx="28" fill="#ece4f8" stroke="#5b3d99"/><text x="820" y="86">EN_RECRIA</text><text x="820" y="104" font-weight="400" font-size="11" fill="#6f695b">recría lo recibe</text>
+      <rect x="880" y="200" width="160" height="56" rx="28" fill="#efe9db" stroke="#6f695b"/><text x="960" y="226">EGRESADO_RECRIA</text><text x="960" y="244" font-weight="400" font-size="11" fill="#6f695b">servicio o feedlot</text>
+      <rect x="330" y="240" width="150" height="56" rx="28" fill="#f8e1e1" stroke="#9b2c2c"/><text x="405" y="266">MUERTO</text><text x="405" y="284" font-weight="400" font-size="11" fill="#6f695b">estado terminal</text>
+    </g>
+    <g stroke="#4a4a4a" stroke-width="2" fill="none" marker-end="url(#ar2)">
+      <line x1="170" y1="88" x2="248" y2="88"/>
+      <line x1="400" y1="88" x2="478" y2="88"/>
+      <line x1="670" y1="88" x2="748" y2="88"/>
+      <path d="M840,116 C860,170 900,180 930,198"/>
+      <path d="M560,60 C520,10 380,10 335,58"/>
+    </g>
+    <g stroke="#9b2c2c" stroke-width="1.6" fill="none" stroke-dasharray="5 4" marker-end="url(#ar2r)">
+      <path d="M95,116 C120,220 250,270 328,268"/>
+      <path d="M325,116 L380,238"/>
+      <path d="M800,116 C760,230 600,270 482,268"/>
+    </g>
+    <g font-size="11.5" fill="#4a4a4a">
+      <text x="209" y="140" text-anchor="middle">ingreso</text><text x="209" y="155" text-anchor="middle" fill="#6f695b">con peso, si está LISTO</text>
+      <text x="440" y="140" text-anchor="middle">egreso</text><text x="440" y="155" text-anchor="middle" fill="#6f695b">≥ 8 semanas</text>
+      <text x="680" y="78">recepción</text>
+      <text x="880" y="160">egreso a destino</text>
+      <text x="380" y="22">rechazo en recría → vuelve a guachera</text>
+      <text x="150" y="236" fill="#9b2c2c">muerte</text><text x="365" y="180" fill="#9b2c2c">muerte</text><text x="640" y="236" fill="#9b2c2c">muerte</text>
+    </g>
+  </svg>
+  <div class="caption">"LISTO" no es un estado: es la marca <code>readyByPartero</code> sobre un ternero EN_PREPARTO, y le avisa a guachera que lo puede ingresar.</div>
+  </div>
+  <div class="grid2">
+    <div class="card"><h4>Quién dispara cada transición</h4>
+      <table>
+        <tr><th>Transición</th><th>Ruta</th><th>Quién</th></tr>
+        <tr><td>Alta</td><td class="m">POST /preparto/calves</td><td>Partero</td></tr>
+        <tr><td>Marcar LISTO</td><td class="m">POST /preparto/calves/{id}/ready</td><td>Partero</td></tr>
+        <tr><td>Ingreso a guachera</td><td class="m">POST /guachera/calves/{id}/admission</td><td>Vet</td></tr>
+        <tr><td>Egreso de guachera</td><td class="m">POST /guachera/calves/{id}/exit</td><td>Vet</td></tr>
+        <tr><td>Recepción en recría</td><td class="m">POST /recria/arrivals/receive</td><td>Vet de recría</td></tr>
+        <tr><td>Egreso de recría</td><td class="m">POST /recria/calves/{id}/exit</td><td>Vet de recría</td></tr>
+        <tr><td>Muerte</td><td class="m">POST /{área}/calves/{id}/death</td><td>Según el área</td></tr>
+      </table>
+    </div>
+    <div class="card"><h4>Reglas del núcleo</h4>
+      <ul>
+        <li>Un ternero MUERTO o egresado de recría no admite más cambios.</li>
+        <li>La muerte solo se acepta en EN_PREPARTO, EN_GUACHERA o EN_RECRIA. Por la ruta de preparto, solo si sigue EN_PREPARTO.</li>
+        <li>Egresar de guachera exige 8 semanas desde el ingreso y una fecha que no sea futura. El vet puede saltear solo las 8 semanas confirmándolo (<code>AnimalsPort.exitUnderAge</code> / <code>exitBlockerUnderAge</code>).</li>
+        <li>El botón (SENASA) es único entre los terneros vivos y activos.</li>
+        <li>Cada cambio queda en <code>calf_event</code>, que forma la línea de tiempo.</li>
+        <li>El partero puede editar el registro solo mientras el ternero sigue EN_PREPARTO. Los tratamientos se agregan y nunca se borran (RNF-02).</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ SERVIDOR -->
+<section id="servidor">
+  <h2>Servidor: módulos y límites</h2>
+  <p class="lead">Un monolito modular. Cada módulo tiene un paquete público, con lo que otros pueden usar, y un paquete <code>internal</code>, que es privado. ArchUnit verifica esos límites en las pruebas.</p>
+  <table>
+    <tr><th>Módulo</th><th>Público (lo que otros ven)</th><th>Responsabilidad</th><th>Usa</th></tr>
+    <tr><td><span class="pill p-blue">animals</span></td><td class="m">AnimalsPort, CalfSummary, CalfStatus,<br>CalfDied, CalfExitedGuachera,<br>CalfReturnedToGuachera</td><td>Núcleo del ternero: registro, identificación, estados, línea de tiempo, muerte, ingreso y egreso.</td><td>—</td></tr>
+    <tr><td><span class="pill p-blue">users</span></td><td class="m">UsersPort, UserSummary, Role, Area</td><td>Directorio del personal: rol y áreas a cargo de cada persona. Es la base de los permisos.</td><td>—</td></tr>
+    <tr><td><span class="pill p-green">preparto</span></td><td class="m">CalfReadyForGuachera</td><td>Alta, edición y marca LISTO por el partero; muerte en pre-parto.</td><td>animals</td></tr>
+    <tr><td><span class="pill p-green">guachera</span></td><td class="m">CalfLeftGuachera</td><td>Ingreso, corrales de 12, eventos en grupo, leche y atrasos, egreso, devoluciones de recría.</td><td>animals, users, eventos de preparto</td></tr>
+    <tr><td><span class="pill p-green">recria</span></td><td class="m">CalfLeftRecria, ExitDestination</td><td>Llegadas, recepción o rechazo, 12 corrales, dietas, lecturas de comedero, pesajes, egreso.</td><td>animals, users, eventos de guachera</td></tr>
+    <tr><td><span class="pill p-green">alerts</span></td><td class="m">—</td><td>Alertas de ternero enfermo de los peones; bandeja del veterinario.</td><td>animals, users</td></tr>
+    <tr><td><span class="pill p-green">treatments</span></td><td class="m">—</td><td>Tratamientos con fármacos y calendario de dosis; lista "de hoy"; dosis dadas.</td><td>animals, users</td></tr>
+    <tr><td><span class="pill p-violet">shared</span></td><td class="m">config, web/ApiError</td><td>Reloj (<code>Clock</code>) inyectable, formato común de error <code>{message, status, timestamp, path}</code>.</td><td>—</td></tr>
+    <tr><td><span class="pill p-amber">inventory</span></td><td class="m">InventoryPort</td><td>Productos y stock de una versión anterior. Ningún módulo ni pantalla actual lo usa; la farmacia vive en el navegador.</td><td>—</td></tr>
+  </table>
+  <div class="card">
+    <h4>Capas dentro de cada módulo</h4>
+    <p><strong>Controller</strong> (valida el cuerpo con jakarta validation) → <strong>Service</strong> (reglas y transacción) → <strong>Repository</strong> (Spring Data JPA) → <strong>Entity</strong>. Cada módulo tiene su clase <code>*Access</code>, que verifica el rol y las áreas del <code>performedBy</code> a través de <code>UsersPort</code>, y su <code>*Exceptions</code>, que convierte sus errores en <code>ApiError</code> con el código HTTP correcto: 400, 403, 404 o 409.</p>
+    <p style="margin-bottom:0">Las rutas generales <code>/api/v1/calves/…</code> siguen existiendo y comparten las reglas del núcleo. Como las bajas y los egresos se publican como eventos, cualquier ruta libera lo que el área tenía: la plaza del corral, el atraso de alimentación o la estadía en recría.</p>
+  </div>
+</section>
+
+<!-- ============================================================ EVENTOS -->
+<section id="eventos">
+  <h2>Comunicación por eventos</h2>
+  <p class="lead">Los eventos de Spring se publican y se escuchan <strong>en la misma transacción</strong>: si algo falla, se deshace todo.</p>
+  <div class="diagram">
+  <svg viewBox="0 0 1060 400" width="1060" role="img" aria-label="Eventos entre módulos">
+    <defs><marker id="ar3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#8a5a00"/></marker></defs>
+    <g font-size="13" text-anchor="middle">
+      <rect x="20" y="40" width="170" height="60" rx="10" fill="#e6eedd" stroke="#2d4a1e"/><text x="105" y="66" font-weight="700">preparto</text><text x="105" y="86" font-size="11" fill="#6f695b">PrepartoService</text>
+      <rect x="440" y="40" width="190" height="60" rx="10" fill="#e3ecf8" stroke="#1f4e8c"/><text x="535" y="66" font-weight="700">guachera</text><text x="535" y="86" font-size="11" fill="#6f695b">GuacheraService</text>
+      <rect x="860" y="40" width="180" height="60" rx="10" fill="#ece4f8" stroke="#5b3d99"/><text x="950" y="66" font-weight="700">recria</text><text x="950" y="86" font-size="11" fill="#6f695b">RecriaService</text>
+      <rect x="400" y="290" width="270" height="70" rx="10" fill="#fff" stroke="#1f4e8c" stroke-width="2"/><text x="535" y="318" font-weight="700" fill="#1f4e8c">animals (núcleo)</text><text x="535" y="338" font-size="11" fill="#6f695b">CalfServiceImpl · AnimalsPortAdapter</text>
+    </g>
+    <g stroke="#8a5a00" stroke-width="1.8" fill="none" stroke-dasharray="6 4" marker-end="url(#ar3)">
+      <line x1="190" y1="62" x2="438" y2="62"/>
+      <line x1="630" y1="62" x2="858" y2="62"/>
+      <path d="M470,290 C430,220 470,150 500,102"/>
+      <path d="M600,290 C640,220 600,150 570,102"/>
+      <path d="M670,320 C800,300 920,200 945,102"/>
+      <path d="M535,290 C535,230 535,180 535,102"/>
+    </g>
+    <g font-size="12" fill="#5a4300">
+      <text x="200" y="52">CalfReadyForGuachera</text><text x="200" y="80" fill="#6f695b" font-size="11">→ ArrivalsLog (contador de próximos ingresos)</text>
+      <text x="640" y="52">CalfLeftGuachera</text><text x="640" y="80" fill="#6f695b" font-size="11">→ RecriaArrivals (lista "Listos para ingresar")</text>
+      <text x="300" y="200">CalfDied</text><text x="250" y="216" fill="#6f695b" font-size="11">→ GuacheraPenService.release</text>
+      <text x="640" y="200">CalfExitedGuachera</text><text x="640" y="216" fill="#6f695b" font-size="11">→ libera plaza y atraso</text>
+      <text x="800" y="250">CalfDied → RecriaService</text><text x="800" y="266" fill="#6f695b" font-size="11">cierra la estadía</text>
+      <text x="545" y="250">CalfReturnedToGuachera</text><text x="545" y="266" fill="#6f695b" font-size="11">→ GuacheraReturnService</text>
+    </g>
+  </svg>
+  <div class="legend"><span class="dash">evento publicado → quién lo escucha</span></div>
+  </div>
+  <table>
+    <tr><th>Evento</th><th>Publica</th><th>Escucha</th><th>Efecto</th></tr>
+    <tr><td class="m">CalfReadyForGuachera</td><td>preparto (marcar LISTO)</td><td class="m">guachera/ArrivalsLog</td><td>Cuenta los "próximos ingresos" del panel de guachera.</td></tr>
+    <tr><td class="m">CalfLeftGuachera</td><td>guachera (egreso, también en grupo)</td><td class="m">recria/RecriaArrivals</td><td>Crea la llegada en recría, agrupada por traslado (<code>transferGroupId</code>).</td></tr>
+    <tr><td class="m">CalfReturnedToGuachera</td><td>animals (rechazo en recría)</td><td class="m">guachera/GuacheraReturnService</td><td>El ternero vuelve a guachera con el motivo, para que el vet lo resuelva.</td></tr>
+    <tr><td class="m">CalfDied</td><td>animals (cualquier ruta de muerte)</td><td class="m">GuacheraPenService, RecriaService</td><td>Libera la plaza y el atraso en guachera; cierra la estadía en recría.</td></tr>
+    <tr><td class="m">CalfExitedGuachera</td><td>animals (cualquier ruta de egreso)</td><td class="m">GuacheraPenService</td><td>Libera la plaza del corral y el atraso de alimentación; el historial queda.</td></tr>
+    <tr><td class="m">CalfLeftRecria</td><td>recria (egreso)</td><td>— (nadie aún)</td><td>Queda listo para un futuro módulo de servicio o feedlot.</td></tr>
+  </table>
+</section>
+
+<!-- ============================================================ DATOS -->
+<section id="datos">
+  <h2>Base de datos</h2>
+  <p class="lead">Flyway aplica las migraciones en orden al arrancar. Cada tabla pertenece a un solo módulo.</p>
+  <table>
+    <tr><th>Migración</th><th>Tablas</th><th>Módulo</th></tr>
+    <tr><td class="m">V1 baseline</td><td class="m">products, stock_manager</td><td>inventory (legado)</td></tr>
+    <tr><td class="m">V2 calves</td><td class="m">calf, calf_event, calf_treatment</td><td>animals</td></tr>
+    <tr><td class="m">V3, V4</td><td>columnas: marca LISTO del partero; categoría de muerte</td><td>animals</td></tr>
+    <tr><td class="m">V5 users_and_areas</td><td class="m">app_user, app_user_area</td><td>users</td></tr>
+    <tr><td class="m">V6 recria</td><td class="m">recria_stay, recria_weighing</td><td>recria</td></tr>
+    <tr><td class="m">V7 recria_pens</td><td class="m">recria_pen, recria_diet, recria_pen_diet_change, recria_feed_reading, recria_pen_move (+ recria_stay.pen_id)</td><td>recria</td></tr>
+    <tr><td class="m">V8 calf_alerts</td><td class="m">calf_alert, calf_alert_symptom</td><td>alerts</td></tr>
+    <tr><td class="m">V9 guachera_pens</td><td class="m">guachera_pen, guachera_pen_member, guachera_pen_move</td><td>guachera</td></tr>
+    <tr><td class="m">V10 group_events</td><td class="m">guachera_group_event, guachera_group_event_calf</td><td>guachera</td></tr>
+    <tr><td class="m">V11 group_transfer</td><td class="m">recria_arrival, guachera_return</td><td>recria / guachera</td></tr>
+    <tr><td class="m">V12 treatments</td><td class="m">treatment, treatment_drug, treatment_dose</td><td>treatments</td></tr>
+    <tr><td class="m">V13 guachera_milk</td><td class="m">guachera_feeding_delay, guachera_milk_record</td><td>guachera</td></tr>
+  </table>
+  <div class="note">Entre módulos no hay claves foráneas. Por ejemplo, <code>calf_alert.calf_id</code> guarda el id del ternero, pero no lo referencia: cada módulo valida contra el núcleo a través de <code>AnimalsPort</code>. <code>calf_alert.open_calf_id</code> es UNIQUE y garantiza una sola alerta abierta por ternero.</div>
+</section>
+
+<!-- ============================================================ CLIENTE -->
+<section id="cliente">
+  <h2>Cliente: estructura y ruteo por rol</h2>
+  <p class="lead">Cada carpeta de <code>client/src/modules/</code> es un área. Un módulo solo puede importar el <code>index.ts</code> de otro, y el test <code>modules/boundaries.test.ts</code> lo verifica.</p>
+  <div class="grid2">
+    <div class="card"><h4>Carpetas de <code>client/src</code></h4>
+      <dl class="kv">
+        <dt>app/</dt><dd><code>App.tsx</code> (ruteo por rol), <code>VetShell</code> (selector de área del vet), componentes compartidos (layout, diálogos, RoleSwitcher)</dd>
+        <dt>modules/</dt><dd>un módulo por área, con su propio <code>adapters/</code> (API), <code>domain/</code> (reglas puras, testeadas), <code>hooks/</code>, <code>components/</code>, <code>views/</code> e <code>index.ts</code></dd>
+        <dt>api/</dt><dd>cliente HTTP común (<code>calves.ts</code>, <code>treatments.ts</code>) y <code>adapters.ts</code>, que traduce la API al modelo de pantalla (<code>Ternero</code>)</dd>
+        <dt>components/ui/</dt><dd>piezas reutilizables: <code>AnimalNumber</code> (número mono de 32px), <code>CalfLookup</code> (buscar por los últimos dígitos), <code>Pagination</code></dd>
+        <dt>utils/</dt><dd><code>formatAnimalId</code>, <code>calfLookup</code>, fechas, tratamientos móviles</dd>
+        <dt>styles/</dt><dd><code>theme.css</code>: colores del tema (incluye <code>--color-macho</code> y <code>--color-hembra</code>)</dd>
+      </dl>
+    </div>
+    <div class="card"><h4>Qué ve cada rol (<code>App.tsx</code>)</h4>
+      <table>
+        <tr><th>Rol</th><th>Pantalla</th></tr>
+        <tr><td class="m">PARTERO</td><td><code>PrePartoOperatorEntry</code>: tarjetas, alta, ficha y edición</td></tr>
+        <tr><td class="m">VETERINARIO</td><td><code>VetShell</code>: un panel por área a cargo (Preparto, Guachera, Recría) con selector</td></tr>
+        <tr><td class="m">PEON_GUACHERA</td><td><code>GuacheraPeonEntry</code>: avisar ternero enfermo y Mis alertas</td></tr>
+        <tr><td class="m">OPERARIO_RECRIA</td><td><code>RecriaOperatorEntry</code>: buscar el ternero, su pantalla (pesaje y aviso) y la lectura de comederos</td></tr>
+        <tr><td class="m">ENCARGADO_FARMACIA</td><td><code>FarmaciaDashboard</code></td></tr>
+        <tr><td class="m">ADMIN</td><td><code>AdminEntry</code>: tablero y reporte</td></tr>
+        <tr><td>sin área</td><td><code>PendingAreaView</code></td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="card"><h4>Cómo fluye un dato en el cliente</h4>
+    <p style="margin:0">Vista → hook del módulo (por ejemplo <code>useRecriaArea</code>, que carga y refresca) → adapter (<code>recriaApi.ts</code>, el <code>fetch</code> a <code>/api/v1/recria/…</code>) → <code>domain/</code> (cálculos puros como la ganancia diaria, el pedido de leche o el reporte) → componentes. Los errores del servidor llegan como <code>ApiRequestError</code> con el mensaje en castellano, que se muestra tal cual. Las listas largas se paginan de a 20.</p>
+  </div>
+</section>
+
+<!-- ============================================================ ALMACENAMIENTO -->
+<section id="almacenamiento">
+  <h2>Qué vive en el servidor y qué en el navegador</h2>
+  <div class="grid2">
+    <div class="card"><h4><span class="pill p-blue">Servidor</span> fuente de verdad</h4>
+      <ul>
+        <li>Terneros, estados, línea de tiempo, identificación</li>
+        <li>Corrales de guachera y recría, movimientos, eventos en grupo</li>
+        <li>Leche: registros diarios (temperatura, brix) y atrasos por ternero</li>
+        <li>Dietas, lecturas de comedero, pesajes</li>
+        <li>Alertas de peones</li>
+        <li>Tratamientos, fármacos y dosis</li>
+        <li>Directorio de usuarios y áreas</li>
+      </ul>
+    </div>
+    <div class="card"><h4><span class="pill p-amber">localStorage</span> demo y datos locales</h4>
+      <ul>
+        <li><code>databovis.farmacia.v1</code>: toda la farmacia (productos, compras, pedidos, stock por área, balances). Las pestañas se sincronizan con el evento <code>storage</code>.</li>
+        <li><code>databovis.guachera.clinica.v1</code>: vacunas, pesajes y evaluaciones clínicas</li>
+        <li><code>databovis.guachera.protocolos.v1</code>: protocolos sanitarios</li>
+        <li><code>databovis.guachera.animalEdits.v1</code>: ediciones locales de la ficha</li>
+        <li><code>databovis.clinica.treatmentsImported.v1</code>: marca de que los tratamientos viejos del navegador ya se importaron al servidor (una sola vez)</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ AREAS -->
+<section id="a-usuarios">
+  <div class="area-head"><h2>Usuarios y roles</h2><span class="pill p-blue">users</span><span class="pill p-green">usuarios</span></div>
+  <p class="lead">Quién es quién y qué puede hacer.</p>
+  <dl class="kv card">
+    <dt>Roles</dt><dd class="mono">PARTERO · PEON_GUACHERA · OPERARIO_RECRIA · VETERINARIO · ADMIN · ENCARGADO_FARMACIA</dd>
+    <dt>Áreas</dt><dd class="mono">PREPARTO · GUACHERA · RECRIA · FARMACIA · ADMINISTRACION</dd>
+    <dt>Endpoints</dt><dd class="mono">GET /api/v1/users · GET /api/v1/areas</dd>
+    <dt>Cliente</dt><dd><code>useStaff()</code> da el usuario activo; <code>RoleSwitcher</code> es el selector de usuario que hace de "login" de demo.</dd>
+    <dt>Permisos</dt><dd>Cada escritura lleva <code>performedBy</code> (email). El servidor busca a esa persona y verifica su rol y sus áreas. Por ejemplo, solo un veterinario registra tratamientos, y solo el vet del área atiende sus alertas.</dd>
+  </dl>
+</section>
+
+<section id="a-preparto">
+  <div class="area-head"><h2>Pre-parto</h2><span class="pill p-green">preparto</span></div>
+  <p class="lead">Donde nace el registro del ternero.</p>
+  <div class="grid2">
+    <div class="card"><h4>Partero (mobile y tablet)</h4>
+      <ul>
+        <li>Tarjetas con el número grande, el botón y acciones grandes. En mobile, tocar la tarjeta abre la ficha.</li>
+        <li><strong>Alta</strong>: parto, identificación, calostro, evaluación clínica, tratamientos y factores de riesgo.</li>
+        <li><strong>Editar</strong> todo el registro mientras siga EN_PREPARTO. Los tratamientos ya aplicados quedan bloqueados ("Ya aplicado"), solo se agregan nuevos, y cada cambio deja un evento UPDATED.</li>
+        <li><strong>Marcar LISTO</strong> y <strong>Registrar muerte</strong>.</li>
+        <li>Si el ternero ya salió de preparto, el servidor responde 409 y la lista se recarga.</li>
+      </ul>
+    </div>
+    <div class="card"><h4>Veterinario (panel Preparto)</h4>
+      <ul><li><code>VetIngresos</code>: terneros listos para ingresar a guachera.</li><li><code>VetDetail</code>: ficha completa e ingreso con peso y verificación del botón.</li></ul>
+      <h4>Endpoints</h4>
+      <p class="mono" style="margin:0">POST /preparto/calves · PUT /preparto/calves/{id} · GET /preparto/calves · POST /{id}/ready · POST /{id}/death</p>
+      <h4>Publica</h4><p class="mono" style="margin:0">CalfReadyForGuachera</p>
+    </div>
+  </div>
+</section>
+
+<section id="a-guachera">
+  <div class="area-head"><h2>Guachera</h2><span class="pill p-green">guachera</span></div>
+  <p class="lead">La crianza artificial durante las primeras semanas. Es el panel más grande del veterinario. En celular y tablet se navega solo con el menú inferior (Alertas, Guachera, Corrales, Animales, Clínica, Más); en escritorio, con la barra lateral.</p>
+  <div class="grid3">
+    <div class="card"><h4>Ingreso y egreso</h4><p>El vet ingresa al ternero LISTO con su peso, y el botón tiene que coincidir. Egresa con 8 semanas cumplidas; también puede hacerlo en grupo, con un <code>transferGroupId</code>. Desde un corral puede egresar antes de las 8 semanas si confirma la advertencia (<code>confirmUnderAge</code>); la línea de tiempo lo registra como egreso anticipado. Los rechazados por recría vuelven a la bandeja de devoluciones (<code>/returns</code>).</p></div>
+    <div class="card"><h4>Vista general por zonas</h4><p>La distribución se agrupa en cuatro zonas: <strong>Jaulas</strong>, <strong>Transición</strong> (corrales de hembras), <strong>Recibidor</strong> y <strong>Corrales machos</strong>. Tocar una zona abre sus tratamientos de hoy. "Listos para trasladar" muestra 5 por página. El pedido al tambo y la temperatura de la leche van al final; ya no hay sección "Leche" aparte.</p></div>
+    <div class="card"><h4>Corrales</h4><p>Corrales de hasta 12 animales, de dos tipos: <code>MACHOS</code> (solo machos) y <code>TRANSICION</code> (solo hembras). El animal se agrega buscándolo por su número. Cada asignación queda en <code>guachera_pen_move</code>. Al morir o egresar, el ternero libera su plaza por evento.</p></div>
+    <div class="card"><h4>Aplicar evento (corral)</h4><p>Sobre los animales elegidos del corral: <strong>Aplicar tratamiento</strong> (un protocolo de Clínica o uno nuevo, registrado como tratamiento de cada ternero; si es nuevo se ofrece guardarlo en Clínica), <strong>Atraso de alimentación</strong> y <strong>Egresar</strong> (Deslechar es lo mismo). Los eventos en grupo del servidor quedan como registro; no descuentan stock.</p></div>
+    <div class="card"><h4>Leche</h4><p>El <strong>pedido al tambo</strong> se calcula por toma (mañana y tarde) según la etapa y semana de cada ternero, más su atraso de alimentación (0 a 3 semanas). El atraso se carga como evento del animal ("Agregar Evento" → Atraso de alimentación) o del corral. El vet carga la temperatura y el brix de cada toma.</p></div>
+    <div class="card"><h4>Clínica</h4><p>Arranca con los tratamientos de hoy y sigue con los protocolos. Historial por animal: tratamientos (servidor), vacunas, pesajes y evaluaciones (navegador), y línea de tiempo. Se agregan con "Agregar Evento". Los protocolos cargan varios fármacos en un solo tratamiento.</p></div>
+    <div class="card"><h4>Farmacia del área</h4><p>Stock del área y últimos movimientos, de a 5 por página. Desde ahí se piden medicamentos a la farmacia central.</p></div>
+    <div class="card"><h4>Peón de guachera</h4><p>Avisa que un ternero está enfermo: lo busca por los últimos dígitos, marca los síntomas y agrega una nota. Ve el estado de sus avisos en "Mis alertas".</p></div>
+  </div>
+  <p class="mono">GET /guachera/ready-to-admit · /calves · /pens · /group-events · /feeding-delays · /milk-records · /returns · POST admission/exit/death/pen…</p>
+</section>
+
+<section id="a-recria">
+  <div class="area-head"><h2>Recría</h2><span class="pill p-green">recria</span></div>
+  <p class="lead">Desde que sale de guachera hasta servicio o feedlot.</p>
+  <div class="grid3">
+    <div class="card"><h4>Llegadas</h4><p>Cada egreso de guachera crea una llegada (<code>recria_arrival</code>), agrupada por traslado. En "Listos para ingresar", el vet <strong>acepta</strong> cada ternero (con su corral) o lo <strong>rechaza</strong> con un motivo, y el rechazado vuelve a guachera. La lista se pagina de a 20.</p></div>
+    <div class="card"><h4>Corrales y dietas</h4><p>12 corrales fijos. Cada corral tiene una dieta (kg por animal y por día), y la ración diaria = animales × kg. Los cambios de dieta y los movimientos entre corrales quedan como historial.</p></div>
+    <div class="card"><h4>Lectura de comederos</h4><p>El operario puntúa cada comedero del 1 al 5. Sirve para ajustar la ración.</p></div>
+    <div class="card"><h4>Pesajes</h4><p>Peso con fecha, sin fechas futuras ni desordenadas. La <strong>ganancia diaria</strong> se calcula contra el pesaje anterior.</p></div>
+    <div class="card"><h4>Operario (mobile)</h4><p>Busca el ternero por número. Si hay repetidos, se muestran todos con su sexo. Al tocarlo abre su pantalla: datos, pesaje y aviso al veterinario. En el tablero quedan también la lectura de comederos y "Mis alertas".</p></div>
+    <div class="card"><h4>Egreso y muerte</h4><p>Egreso a <code>SERVICIO</code> (vaquillona) o <code>FEEDLOT</code>; publica <code>CalfLeftRecria</code>. Tanto el egreso como la muerte cierran la estadía, así que el animal deja de sumar en su corral y en la ración.</p></div>
+  </div>
+</section>
+
+<section id="a-alertas">
+  <div class="area-head"><h2>Alertas de peones</h2><span class="pill p-green">alerts</span><span class="pill p-green">alertas</span></div>
+  <div class="card">
+    <ol class="flow">
+      <li><strong>Peón u operario</strong> elige el ternero, los síntomas (no come, decaimiento, diarrea, tos, fiebre, cojera, otro) y una nota opcional. Con "Otro", la nota es obligatoria. → <code>POST /alerts</code>. Un ternero no puede tener dos alertas abiertas (409).</li>
+      <li><strong>Vet del área</strong>: la bandeja se actualiza cada 15 segundos (<code>GET /alerts</code>, <code>/count</code>). Al abrirla pasa a VISTA (<code>/seen</code>), y "Ir al animal" abre la ficha.</li>
+      <li><strong>Cierre</strong> con una nota obligatoria (<code>/close</code>) → CERRADA. El cambio es un UPDATE condicional, así que una solicitud vieja no puede reabrirla ni borrar la nota.</li>
+      <li>El peón ve el estado y la nota de cierre en "Mis alertas".</li>
+    </ol>
+    <p style="margin:0">Estados: <span class="pill p-red">ABIERTA</span> → <span class="pill p-amber">VISTA</span> → <span class="pill p-green">CERRADA</span></p>
+  </div>
+</section>
+
+<section id="a-tratamientos">
+  <div class="area-head"><h2>Tratamientos</h2><span class="pill p-green">treatments</span><span class="pill p-green">tratamientos</span></div>
+  <div class="grid2">
+    <div class="card"><h4>Modelo</h4>
+      <p><code>treatment</code> (ternero, área, patología, motivo, prioridad, resultado, notas) → <code>treatment_drug</code> (fármaco, dosis, vía, frecuencia <code>c/8h</code>, <code>c/12h</code>, <code>c/24h</code>, <code>c/48h</code>, <code>c/72h</code> o única, y duración en días) → <code>treatment_dose</code> (número, horario y, si se dio, quién y cuándo).</p>
+      <p style="margin:0">Solo un veterinario escribe, en cualquier área.</p>
+    </div>
+    <div class="card"><h4>Reglas</h4>
+      <ul>
+        <li>El calendario de dosis se arma con la fecha de inicio, la frecuencia y la duración.</li>
+        <li>Al editar, las dosis se rearman solo si cambian la frecuencia o la duración. Las dosis dadas no se tocan.</li>
+        <li>Un fármaco que se quita se borra solo si no tiene dosis dadas.</li>
+        <li><strong>Hoy</strong> (<code>GET /treatments/today?area=</code>): dosis pendientes del día, primero las atrasadas, según el área actual del ternero.</li>
+        <li>Marcar una dosis como dada (<code>/doses/{id}/given</code>) la sella y la suma a la línea de tiempo del ternero.</li>
+        <li><code>POST /import</code> trae una sola vez los tratamientos viejos que estaban en el navegador. Es idempotente por <code>legacyId</code>.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="a-clinica">
+  <div class="area-head"><h2>Clínica (historial)</h2><span class="pill p-green">clinica</span></div>
+  <div class="card">
+    <p>Es la vista de historial clínico del veterinario, compartida por guachera y recría (Sanidad). Muestra los tratamientos del servidor junto con las vacunas, los pesajes y las evaluaciones que se guardan en el navegador. <code>useClinicalLocalStore(actingEmail)</code> reúne todo y envía al servidor el email del usuario activo como autor.</p>
+    <p style="margin:0">El formulario de "Agregar Evento" edita el primer fármaco de un tratamiento y conserva los demás del protocolo (<code>guachera/domain/treatmentEdit.ts</code>).</p>
+  </div>
+</section>
+
+<section id="a-farmacia">
+  <div class="area-head"><h2>Farmacia</h2><span class="pill p-amber">farmacia · localStorage</span></div>
+  <div class="grid2">
+    <div class="card"><h4>Circuito</h4>
+      <ol class="flow">
+        <li><strong>Productos</strong> con stock mínimo; <strong>ingresos de compra</strong> que suman stock central.</li>
+        <li>El <strong>vet pide</strong> productos para un área a su cargo (<code>VetPharmacyOrders</code>).</li>
+        <li>La farmacia <strong>prepara</strong> el pedido, que queda listo y después retirado. Las entregas pueden ser parciales.</li>
+        <li>Lo retirado pasa al <strong>stock por área</strong>; el área registra consumos y ajustes con un motivo.</li>
+        <li><strong>Faltantes</strong>: productos por debajo del mínimo. <strong>Balance</strong>: conteo físico con diferencias, cierre y exportación a CSV.</li>
+      </ol>
+    </div>
+    <div class="card"><h4>Cómo está hecho</h4>
+      <p>Arquitectura hexagonal dentro del cliente: <code>domain/</code> (reglas puras, testeadas) → puerto <code>PharmacyRepository</code> → adaptador <code>localStoragePharmacyRepository</code> → <code>PharmacyProvider</code> (contexto de React). Cambiar a una API del servidor implica escribir otro adaptador.</p>
+      <p style="margin:0">Dos pestañas sobre el mismo balance guardan solo lo que cambió cada una. Si una línea ya la cambió otra pestaña, se avisa en lugar de pisarla.</p>
+    </div>
+  </div>
+</section>
+
+<section id="a-admin">
+  <div class="area-head"><h2>Administración</h2><span class="pill p-green">admin</span></div>
+  <div class="card">
+    <ul>
+      <li><strong>Tablero</strong>: terneros en preparto y guachera, ocupación de jaulas y corrales (capacidades configurables), métricas de salud, candidatos a exportación.</li>
+      <li><strong>Reporte de traspaso</strong> imprimible: ingresos del mes por semana, egresos, permanencia media y calostrado. Se arma con los resúmenes de las listas, que incluyen <code>colostrumGiven</code> y <code>exitedAt</code> (<code>admin/data/transferReport.ts</code>).</li>
+      <li>Solo muestra cifras reales: cuando falta un dato, lo dice en lugar de poner cero.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============================================================ RECORRIDOS -->
+<section id="recorridos">
+  <h2>Recorridos de punta a punta</h2>
+  <h3>1 · De preparto a recría</h3>
+  <div class="card"><ol class="flow">
+    <li>El partero registra el ternero: <code>POST /preparto/calves</code> → <code>animals</code> crea el <code>calf</code> EN_PREPARTO y su primer evento.</li>
+    <li>Lo marca LISTO: <code>POST /preparto/calves/{id}/ready</code> → se publica <code>CalfReadyForGuachera</code> → <code>ArrivalsLog</code> suma un "próximo ingreso".</li>
+    <li>El vet lo ingresa: <code>POST /guachera/calves/{id}/admission</code> (peso y botón) → EN_GUACHERA. Lo asigna a un corral (<code>/pen</code>).</li>
+    <li>Durante la crianza: leche por toma, atrasos, eventos del corral, tratamientos, alertas de peones.</li>
+    <li>Con 8 semanas (o antes, si el vet lo confirma desde el corral), el vet lo egresa (solo o en grupo): EGRESADO_TRANSICION → <code>CalfExitedGuachera</code> (libera la plaza) y <code>CalfLeftGuachera</code> (crea la llegada en recría).</li>
+    <li>El vet de recría lo acepta (<code>/arrivals/receive</code>) con su corral → EN_RECRIA, con estadía abierta. Si lo rechaza, vuelve a guachera.</li>
+    <li>Pesajes, lecturas de comedero y dietas, hasta el egreso a SERVICIO o FEEDLOT → EGRESADO_RECRIA y <code>CalfLeftRecria</code>.</li>
+  </ol></div>
+  <h3>2 · Una muerte</h3>
+  <div class="card"><ol class="flow">
+    <li>Se registra por la ruta del área o por la general, con fecha, categoría y, si es "Otra", un detalle obligatorio.</li>
+    <li><code>animals</code> valida el estado y la fecha, pone MUERTO, guarda el evento y publica <code>CalfDied</code> en la misma transacción.</li>
+    <li>Guachera libera la plaza y el atraso; recría cierra la estadía. Los historiales quedan.</li>
+  </ol></div>
+  <h3>3 · Un ternero enfermo</h3>
+  <div class="card"><ol class="flow">
+    <li>El peón busca el número (3 dígitos o más) y marca los síntomas → alerta ABIERTA.</li>
+    <li>La bandeja del vet la muestra en menos de 15 segundos; al abrirla pasa a VISTA; "Ir al animal" abre la ficha.</li>
+    <li>El vet indica un tratamiento (dosis en "Tratamientos de hoy") y cierra la alerta con una nota, que el peón ve en "Mis alertas".</li>
+  </ol></div>
+</section>
+
+<!-- ============================================================ API -->
+<section id="api">
+  <h2>API completa</h2>
+  <p class="lead">Todas las rutas van bajo el mismo host. Los errores tienen siempre la forma <code>{message, status, timestamp, path}</code>.</p>
+  <input class="search" id="apiFilter" type="search" placeholder="Filtrar rutas… (por ejemplo: recria, death, POST)" aria-label="Filtrar rutas">
+  <table id="apiTable">
+    <thead><tr><th>Verbo</th><th>Ruta</th><th>Para qué</th></tr></thead>
+    <tbody>
+      <tr><td><span class="verb GET">GET</span></td><td class="m">/api/v1/users</td><td>Directorio del personal</td></tr>
+      <tr><td><span class="verb GET">GET</span></td><td class="m">/api/v1/areas</td><td>Áreas del campo</td></tr>
+
+      <tr><td><span class="verb POST">POST</span></td><td class="m">/api/v1/calves</td><td>Alta (ruta general)</td></tr>
+      <tr><td><span class="verb GET">GET</span></td><td class="m">/api/v1/calves?status=</td><td>Listar por estado</td></tr>
+      <tr><td><span class="verb GET">GET</span></td><td class="m">/api/v1/calves/ready-for-transfer</td><td>Listos para traspaso</td></tr>
+      <tr><td><span class="verb GET">GET</span></td><td class="m">/api/v1/calves/{id}</td><td>Detalle completo</td></tr>
+      <tr><td><span class="verb GET">GET</span></td><td class="m">/api/v1/calves/{id}/events</td><td>Línea de tiempo</td></tr>
+      <tr><td><span class="verb POST">POST</span></td><td class="m">/api/v1/calves/{id}/admission</td><td>Ingreso (general)</td></tr>
+      <tr><td><span class="verb POST">POST</span></td><td class="m">/api/v1/calves/{id}/ready</td><td>Marcar listo (general)</td></tr>
+      <tr><td><span class="verb POST">POST</span></td><td class="m">/api/v1/calves/{id}/death</td><td>Muerte (general; publica CalfDied)</td></tr>
+      <tr><td><span class="verb POST">POST</span></td><td class="m">/api/v1/calves/{id}/exit</td><td>Egreso de guachera (general; publica CalfExitedGuachera)</td></tr>
+      <tr><td><span class="verb POST">POST</span></td><td class="m">/api/v1/calves/{id}/identification</td><td>Nueva caravana o botón; el historial se conserva</td></tr>
+
+      <tr><td><span class="verb POST">POST</span></td><td class="m">/api/v1/preparto/calves</td><td>Alta por el partero</td></tr>
+      <tr><td><span class="verb PUT">PUT</span></td><td class="m">/api/v1/preparto/calves/{id}</td><td>Editar registro (solo EN_PREPARTO)</td></tr>
+      <tr><td><span class="verb GET">GET</span></td><td class="m">/api/v1/preparto/calves</td><td>Terneros en preparto</td></tr>
+      <tr><td><span class="verb POST">POST</span></td><td class="m">/api/v1/preparto/calves/{id}/ready</td><td>Marcar LISTO</td></tr>
+      <tr><td><span class="verb POST">POST</span></td><td class="m">/api/v1/preparto/calves/{id}/death</td><td>Muerte en preparto (409 si ya salió)</td></tr>
+
+      <tr><td><span class="verb GET">GET</span></td><td class="m">/api/v1/guachera/ready-to-admit</td><td>Listos para ingresar</td></tr>
+      <tr><td><span class="verb GET">GET</span></td><td class="m">/api/v1/guachera/arrivals/count</td><td>Próximos ingresos</td></tr>
+      <tr><td><span class="verb GET">GET</span></td><td class="m">/api/v1/guachera/calves</td><td>Terneros en guachera</td></tr>
+      <tr><td><span class="verb POST">POST</span></td><td class="m">/api/v1/guachera/calves/{id}/admission</td><td>Ingreso con peso</td></tr>
+      <tr><td><span class="verb POST">POST</span></td><td class="m">/api/v1/guachera/calves/{id}/exit</td><td>Egreso (publica CalfLeftGuachera)</td></tr>
+      <tr><td><span class="verb POST">POST</span></td><td class="m">/api/v1/guachera/calves/{id}/death</td><td>Muerte en guachera</td></tr>
+      <tr><td><span class="verb GET">GET</span></td><td class="m">/api/v1/guachera/pens</td><td>Corrales con ocupación</td></tr>
+      <tr><td><span class="verb POST">POST</span></td><td class="m">/api/v1/guachera/pens</td><td>Crear corral</td></tr>
+      <tr><td><span class="verb POST">POST</span></td><td class="m">/api/v1/guachera/calves/{id}/pen</td><td>Asignar o mover de corral</td></tr>
+      <tr><td><span class="verb GET">GET</span></td><td class="m">/api/v1/guachera/calves/{id}/pen-moves</td><td>Historial de corrales</td></tr>
+      <tr><td><span class="verb POST">POST</span></td><td class="m">/api/v1/guachera/group-events</td><td>Evento en grupo (<code>confirmUnderAge</code> permite egresar antes de las 8 semanas)</td></tr>
+      <tr><td><span class="verb GET">GET</span></td><td class="m">/api/v1/guachera/group-events</td><td>Eventos en grupo</td></tr>
+      <tr><td><span class="verb GET">GET</span></td><td class="m">/api/v1/guachera/calves/{id}/group-events</td><td>Eventos en grupo de un ternero</td></tr>
+      <tr><td><span class="verb GET">GET</span></td><td class="m">/api/v1/guachera/feeding-delays</td><td>Atrasos de alimentación</td></tr>
+      <tr><td><span class="verb PUT">PUT</span></td><td class="m">/api/v1/guachera/feeding-delays/{calfId}</td><td>Fijar atraso (0–3 semanas)</td></tr>
+      <tr><td><span class="verb GET">GET</span></td><td class="m">/api/v1/guachera/milk-records?date=</td><td>Registros de leche del día</td></tr>
+      <tr><td><span class="verb PUT">PUT</span></td><td class="m">/api/v1/guachera/milk-records/{date}/{toma}</td><td>Temperatura, hora y brix de una toma</td></tr>
+      <tr><td><span class="verb GET">GET</span></td><td class="m">/api/v1/guachera/returns</td><td>Devueltos por recría</td></tr>
+      <tr><td><span class="verb POST">POST</span></td><td class="m">/api/v1/guachera/returns/{id}/resolve</td><td>Resolver una devolución</td></tr>
+
+      <tr><td><span class="verb GET">GET</span></td><td class="m">/api/v1/recria/ready-to-admit</td><td>Listos para ingresar</td></tr>
+      <tr><td><span class="verb GET">GET</span></td><td class="m">/api/v1/recria/arrivals</td><td>Llegadas agrupadas</td></tr>
+      <tr><td><span class="verb POST">POST</span></td><td class="m">/api/v1/recria/arrivals/receive</td><td>Aceptar o rechazar un grupo</td></tr>
+      <tr><td><span class="verb GET">GET</span></td><td class="m">/api/v1/recria/arrivals/count</td><td>Cantidad de llegadas</td></tr>
+      <tr><td><span class="verb GET">GET</span></td><td class="m">/api/v1/recria/calves</td><td>Terneros en recría</td></tr>
+      <tr><td><span class="verb POST">POST</span></td><td class="m">/api/v1/recria/calves/{id}/admission</td><td>Ingreso individual</td></tr>
+      <tr><td><span class="verb POST">POST</span></td><td class="m">/api/v1/recria/calves/{id}/pen</td><td>Mover de corral</td></tr>
+      <tr><td><span class="verb GET">GET</span></td><td class="m">/api/v1/recria/calves/{id}/pen-moves</td><td>Historial de corrales</td></tr>
+      <tr><td><span class="verb GET">GET</span></td><td class="m">/api/v1/recria/pens</td><td>Corrales, animales y ración</td></tr>
+      <tr><td><span class="verb GET">GET</span></td><td class="m">/api/v1/recria/diets</td><td>Dietas</td></tr>
+      <tr><td><span class="verb POST">POST</span></td><td class="m">/api/v1/recria/diets</td><td>Crear dieta</td></tr>
+      <tr><td><span class="verb PUT">PUT</span></td><td class="m">/api/v1/recria/pens/{penId}/diet</td><td>Cambiar la dieta de un corral</td></tr>
+      <tr><td><span class="verb GET">GET</span></td><td class="m">/api/v1/recria/pens/{penId}/diet-changes</td><td>Historial de dietas</td></tr>
+      <tr><td><span class="verb POST">POST</span></td><td class="m">/api/v1/recria/pens/{penId}/readings</td><td>Lectura de comedero (1–5)</td></tr>
+      <tr><td><span class="verb GET">GET</span></td><td class="m">/api/v1/recria/pens/{penId}/readings</td><td>Historial de lecturas</td></tr>
+      <tr><td><span class="verb POST">POST</span></td><td class="m">/api/v1/recria/calves/{id}/weighings</td><td>Registrar pesaje</td></tr>
+      <tr><td><span class="verb GET">GET</span></td><td class="m">/api/v1/recria/calves/{id}/weighings</td><td>Pesajes con ganancia diaria</td></tr>
+      <tr><td><span class="verb POST">POST</span></td><td class="m">/api/v1/recria/calves/{id}/death</td><td>Muerte en recría</td></tr>
+      <tr><td><span class="verb POST">POST</span></td><td class="m">/api/v1/recria/calves/{id}/exit</td><td>Egreso a servicio o feedlot</td></tr>
+
+      <tr><td><span class="verb POST">POST</span></td><td class="m">/api/v1/alerts</td><td>Crear alerta</td></tr>
+      <tr><td><span class="verb GET">GET</span></td><td class="m">/api/v1/alerts?area=&amp;status=&amp;reportedBy=</td><td>Bandeja o "Mis alertas"</td></tr>
+      <tr><td><span class="verb GET">GET</span></td><td class="m">/api/v1/alerts/count?area=</td><td>Alertas no cerradas</td></tr>
+      <tr><td><span class="verb POST">POST</span></td><td class="m">/api/v1/alerts/{id}/seen</td><td>Marcar vista</td></tr>
+      <tr><td><span class="verb POST">POST</span></td><td class="m">/api/v1/alerts/{id}/close</td><td>Cerrar con nota</td></tr>
+
+      <tr><td><span class="verb GET">GET</span></td><td class="m">/api/v1/treatments?area=|calfId=</td><td>Tratamientos</td></tr>
+      <tr><td><span class="verb POST">POST</span></td><td class="m">/api/v1/treatments</td><td>Crear (arma el calendario de dosis)</td></tr>
+      <tr><td><span class="verb PUT">PUT</span></td><td class="m">/api/v1/treatments/{id}</td><td>Editar (conserva las dosis dadas)</td></tr>
+      <tr><td><span class="verb GET">GET</span></td><td class="m">/api/v1/treatments/today?area=</td><td>Dosis pendientes de hoy</td></tr>
+      <tr><td><span class="verb POST">POST</span></td><td class="m">/api/v1/treatments/doses/{doseId}/given</td><td>Dosis dada</td></tr>
+      <tr><td><span class="verb POST">POST</span></td><td class="m">/api/v1/treatments/import</td><td>Importación única desde el navegador</td></tr>
+
+      <tr><td><span class="verb GET">GET</span></td><td class="m">/api/products · /api/stock</td><td>Legado (inventory), sin uso en el cliente actual</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ============================================================ INFRA -->
+<section id="infra">
+  <h2>Infraestructura y ejecución</h2>
+  <div class="grid2">
+    <div class="card"><h4>Todo con Docker</h4>
+      <p><code>cd infra &amp;&amp; docker compose up -d</code></p>
+      <table>
+        <tr><th>Servicio</th><th>Puerto local</th></tr>
+        <tr><td>postgres (16-alpine)</td><td class="m">5433 → 5432</td></tr>
+        <tr><td>backend (Spring Boot)</td><td class="m">8080</td></tr>
+        <tr><td>frontend (nginx)</td><td class="m">5173 → 8080</td></tr>
+      </table>
+      <p style="margin:0">Las credenciales salen de <code>infra/.env</code>, que no se versiona.</p>
+    </div>
+    <div class="card"><h4>Desarrollo</h4>
+      <ol class="flow">
+        <li>Base: <code>cd infra &amp;&amp; docker compose up -d postgres</code></li>
+        <li>Backend con datos de demo: <code>cd server &amp;&amp; DB_PORT=5433 ./mvnw spring-boot:run -Dspring-boot.run.profiles=dev,seed</code></li>
+        <li>Cliente: <code>cd client &amp;&amp; npx vite</code>. Vite hace de proxy de <code>/api</code> a <code>localhost:8080</code>.</li>
+      </ol>
+      <p style="margin:0">El perfil <code>seed</code> carga personal, terneros en todas las etapas, corrales y dietas.</p>
+    </div>
+  </div>
+</section>
+
+<section id="pruebas">
+  <h2>Pruebas</h2>
+  <div class="grid2">
+    <div class="card"><h4>Servidor · <code>./mvnw test</code></h4>
+      <p>Pruebas de integración con MockMvc, contra H2 y con el perfil <code>dev</code>. Usan un <code>MutableClock</code> para mover el tiempo, por ejemplo para las 8 semanas o las dosis del día. Las pruebas de ArchUnit vigilan los límites entre módulos. Cada hallazgo corregido tiene su prueba con el caso de la ficha, incluidas carreras con transacciones reales (<code>AlertCloseRaceIntegrationTest</code>).</p>
+    </div>
+    <div class="card"><h4>Cliente · <code>node --test</code></h4>
+      <p>Pruebas de la lógica pura de cada <code>domain/</code> y de <code>utils/</code>: búsqueda de terneros, pedido de leche, reporte, balances y reglas de farmacia. Los imports llevan la extensión <code>.ts</code>. <code>boundaries.test.ts</code> impide que un módulo importe el interior de otro.</p>
+      <p style="margin:0">Build: <code>npx vite build</code></p>
+    </div>
+  </div>
+</section>
+
+<section id="trabajo">
+  <h2>Forma de trabajo</h2>
+  <div class="card">
+    <ul>
+      <li><strong>Specs</strong> en <code>spec/features/NNN-…</code> y bitácoras de tareas en <code>odd/tasks/</code>: cada feature lleva sus requisitos textuales, sus tareas con commit y un log.</li>
+      <li><strong>Hallazgos de revisión</strong> en <code>spec/fixes-pendientes/</code>: una ficha por PR. Una casilla se marca solo después de repetir la prueba, y se anota el commit.</li>
+      <li><strong>Ramas</strong> <code>feature/NNN-…</code> que se integran en <code>dev</code>; <code>master</code> es la rama principal. Commits convencionales en castellano.</li>
+      <li><strong>Mapa del código</strong>: <code>graphify-out/</code> (consultas con <code>graphify query</code>), que se actualiza con <code>graphify update .</code></li>
+      <li>Documentos de arquitectura con más detalle: <code>docs/arquitectura-por-areas.md</code> y <code>docs/arquitectura-actual.md</code>.</li>
+    </ul>
+  </div>
+</section>
+
+</main>
+</div>
+<script>
+  // Endpoint filter: hides rows whose text does not contain every typed word.
+  const filter = document.getElementById("apiFilter");
+  const rows = Array.from(document.querySelectorAll("#apiTable tbody tr"));
+  filter.addEventListener("input", () => {
+    const words = filter.value.toLowerCase().split(/\s+/).filter(Boolean);
+    for (const row of rows) {
+      const text = row.textContent.toLowerCase();
+      row.hidden = !words.every((w) => text.includes(w));
+    }
+  });
+</script>
+</body>
+</html>

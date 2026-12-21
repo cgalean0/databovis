@@ -29,5 +29,8 @@ public enum CalfEventType {
 	RETURNED,
 
 	/** The caravana or botón were replaced (spec 024 S7): the detail has old → new. */
-	ID_CHANGED
+	ID_CHANGED,
+
+	/** The partero corrected the record in preparto (feature 025): the detail lists what changed. */
+	UPDATED
 }

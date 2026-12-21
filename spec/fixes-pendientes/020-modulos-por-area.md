@@ -6,7 +6,8 @@
 
 ## Hallazgos
 
-- [ ] **020-01 · Alta — Cambiar de área descarta los registros de leche de la sesión.**
+- [x] **020-01 · Alta — Cambiar de área descarta los registros de leche de la sesión.**
+  > Resuelto por la 024 (leche, temperatura y atrasos en el servidor); repetido en navegador: Guachera → Preparto → Guachera conserva la temperatura y el atraso.
   1. Seleccionar un veterinario de Guachera y Recría. Registrar leche en Guachera y comprobar que aparece.
   2. Pasar a Recría y volver a Guachera sin recargar la página.
   3. El panel se vuelve a crear y la lista se inicializa vacía. También se reinician las capacidades y los atrasos locales. Verificar que los datos operativos del área se conserven al regresar, sin compartirlos con otra área.

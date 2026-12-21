@@ -11,6 +11,7 @@ import org.springframework.stereotype.Component;
 
 import com.databovis.gbovi.animals.dtos.AdmissionRequest;
 import com.databovis.gbovi.animals.dtos.CalfRequest;
+import com.databovis.gbovi.animals.dtos.CalfUpdateRequest;
 import com.databovis.gbovi.animals.dtos.CalfResponse;
 import com.databovis.gbovi.animals.dtos.DeathRequest;
 import com.databovis.gbovi.animals.dtos.ExitRequest;
@@ -56,6 +57,11 @@ public class AnimalsPortAdapter implements AnimalsPort {
 	}
 
 	@Override
+	public CalfResponse update(UUID id, CalfUpdateRequest request) {
+		return calfService.update(id, request);
+	}
+
+	@Override
 	public List<CalfSummary> list(CalfStatus status, String q) {
 		return calfService.list(status, q);
 	}
@@ -93,6 +99,16 @@ public class AnimalsPortAdapter implements AnimalsPort {
 	@Override
 	public Optional<String> exitBlocker(UUID id, LocalDateTime at) {
 		return calfService.exitBlocker(id, at);
+	}
+
+	@Override
+	public CalfResponse exitUnderAge(UUID id, ExitRequest request) {
+		return calfService.exitUnderAge(id, request);
+	}
+
+	@Override
+	public Optional<String> exitBlockerUnderAge(UUID id, LocalDateTime at) {
+		return calfService.exitBlockerUnderAge(id, at);
 	}
 
 	@Override

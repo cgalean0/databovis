@@ -4,17 +4,24 @@ import {
   WifiOff,
   Calendar,
   Weight,
-  Eye,
   CheckCircle,
   AlertTriangle,
+  ChevronDown,
+  Pencil,
 } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "../../../app/components/ui/dropdown-menu";
 import type { Ternero, Usuario } from "../../../types";
 import { fmtShort } from "../../../utils/dates";
 import { Pagination, usePagination } from "../../../components/ui/Pagination";
 import { StatusPill } from "../../../components/ui/display";
 import RoleSwitcher from "../../../app/components/RoleSwitcher";
-import { isBackendId } from "../../../utils/ids";
-import { formatAnimalId } from "../../../utils/ids";
+import { animalNumber, animalNumberKind, formatAnimalId, isBackendId } from "../../../utils/ids";
+import AnimalNumber from "../../../components/ui/AnimalNumber";
 
 interface ParteroDashboardProps {
   currentUser: Usuario | null;
@@ -27,6 +34,12 @@ interface ParteroDashboardProps {
   onMarkAsListo: (id: string) => void;
   onNewTernero: () => void;
   onRequestDeath: (t: Ternero) => void;
+  /** Feature 025: opens the calf's own screen (tapping the card). */
+  onOpenCalf: (t: Ternero) => void;
+  /** Feature 025: opens the edit form of a calf still in preparto. */
+  onEditCalf: (t: Ternero) => void;
+  /** A problem with the last action (e.g. the record could not be loaded). */
+  notice?: string | null;
 }
 
 export default function ParteroDashboard({
@@ -40,6 +53,9 @@ export default function ParteroDashboard({
   onMarkAsListo,
   onNewTernero,
   onRequestDeath,
+  onOpenCalf,
+  onEditCalf,
+  notice,
 }: ParteroDashboardProps) {
   const todayStr = new Date().toISOString().slice(0, 10);
   const pg = usePagination(mine);
@@ -50,7 +66,7 @@ export default function ParteroDashboard({
     <div className="min-h-screen bg-background font-sans flex flex-col">
       <RoleSwitcher onChange={onSwitchUser} />
       <header className="bg-primary sticky top-0 z-10 shadow-sm">
-        <div className="max-w-lg mx-auto px-4 py-4 flex items-center justify-between">
+        <div className="max-w-lg md:max-w-3xl mx-auto px-4 py-4 flex items-center justify-between">
           <div>
             <p className="font-mono text-xs tracking-[0.2em] text-primary-foreground/50 uppercase">
               Partero
@@ -58,22 +74,6 @@ export default function ParteroDashboard({
             <h1 className="font-serif font-bold text-lg text-primary-foreground leading-tight">
               {currentUser?.nombre}
             </h1>
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              onClick={onToggleOffline}
-              disabled={syncing}
-              className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-mono font-semibold transition-all border disabled:opacity-70 ${offline ? "bg-amber-500/20 text-amber-300 border-amber-500/30" : syncing ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/30" : "bg-primary-foreground/8 text-primary-foreground/60 border-primary-foreground/15 hover:bg-primary-foreground/15"}`}
-            >
-              {syncing ? (
-                <Wifi size={12} className="animate-pulse" />
-              ) : offline ? (
-                <WifiOff size={12} />
-              ) : (
-                <Wifi size={12} />
-              )}
-              {syncing ? "SINCRONIZANDO..." : offline ? "OFFLINE" : "ONLINE"}
-            </button>
           </div>
         </div>
       </header>
@@ -92,7 +92,12 @@ export default function ParteroDashboard({
         </div>
       )}
 
-      <main className="max-w-lg mx-auto p-4 pb-8 space-y-5">
+      <main className="w-full max-w-lg md:max-w-3xl mx-auto p-4 pb-8 space-y-5">
+        {notice ? (
+          <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+            {notice}
+          </p>
+        ) : null}
         <button
           onClick={onNewTernero}
           className="w-full bg-primary text-primary-foreground rounded-2xl p-6 flex items-center justify-between hover:bg-primary/90 active:scale-[0.99] transition-all shadow-md"
@@ -113,7 +118,7 @@ export default function ParteroDashboard({
             <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground mb-1">
               Hoy
             </p>
-            <p className="font-serif text-4xl font-bold text-foreground">
+            <p className="font-mono text-[38px] leading-tight font-bold text-foreground">
               {todayCount}
             </p>
             <p className="text-xs text-muted-foreground mt-0.5">
@@ -124,7 +129,7 @@ export default function ParteroDashboard({
             <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground mb-1">
               Total
             </p>
-            <p className="font-serif text-4xl font-bold text-foreground">
+            <p className="font-mono text-[38px] leading-tight font-bold text-foreground">
               {mine.length}
             </p>
             <p className="text-xs text-muted-foreground mt-0.5">
@@ -137,11 +142,16 @@ export default function ParteroDashboard({
           <h2 className="font-serif text-lg font-bold text-foreground mb-3">
             Mis Registros
           </h2>
-          <div className="space-y-2">
+          <div className="grid gap-3 md:grid-cols-2">
             {pg.items.map((t) => {
               const isPending = pendingTerneros.some((p) => p.id === t.id);
               const canRegisterDeath =
                 t.estadoPreparto === "EN_PREPARTO" &&
+                !isPending &&
+                isBackendId(t.id);
+              // Editable while the calf is still in preparto (marked LISTO included).
+              const canEdit =
+                (t.estadoPreparto === "EN_PREPARTO" || t.estadoPreparto === "LISTO") &&
                 !isPending &&
                 isBackendId(t.id);
               return (
@@ -149,65 +159,90 @@ export default function ParteroDashboard({
                   key={t.id}
                   className={`border rounded-xl p-4 transition-all ${isPending ? "bg-amber-50/60 border-amber-300 border-dashed" : "bg-card border-border hover:border-primary/30"}`}
                 >
-                  <div className="flex items-start justify-between mb-1">
-                    <div>
-                      {t.caravana && t.senasaId && (
-                        <div className="flex items-center gap-2">
-                          <span className="font-bold text-xs font-mono text-muted-foreground">
-                            Caravana
-                          </span>
-                          <span className="font-mono font-bold text-foreground whitespace-nowrap text-[clamp(1.5rem,7vw,2rem)]">
-                               {formatAnimalId(t.caravana)}
-                          </span>
-                        </div>
-                      )}
-                      <p className="text-sm text-muted-foreground">
-                        Btn: {t.senasaId ?? "—"}
+                  <button
+                    type="button"
+                    onClick={() => onOpenCalf(t)}
+                    disabled={isPending || !isBackendId(t.id)}
+                    aria-label={`Ver ficha del ternero ${animalNumber(t)}`}
+                    className="-m-2 block w-[calc(100%+1rem)] rounded-lg p-2 text-left touch-manipulation hover:bg-muted/40 disabled:hover:bg-transparent focus-visible:outline-2 focus-visible:outline-ring"
+                  >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="font-mono text-xs font-medium uppercase tracking-widest text-muted-foreground">
+                        {animalNumberKind(t)}
                       </p>
+                      {t.caravana?.trim() ? (
+                        <p className="mt-0.5 text-sm text-muted-foreground">
+                          Btn: {formatAnimalId(t.senasaId)}
+                        </p>
+                      ) : null}
+                      {/* The area is not shown: everyone here knows the calf is in preparto. */}
+                      <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                        {isPending && (
+                          <span className="flex items-center gap-1 font-mono text-[11px] font-semibold tracking-widest text-amber-700 bg-amber-100 border border-amber-300 px-1.5 py-0.5 rounded uppercase">
+                            <WifiOff size={9} /> Local
+                          </span>
+                        )}
+                        {t.estadoPreparto !== "EN_PREPARTO" && (
+                          <StatusPill estado={t.estadoPreparto} />
+                        )}
+                      </div>
                     </div>
-                    <div className="flex items-center gap-2">
-                      {isPending && (
-                        <span className="flex items-center gap-1 font-mono text-[11px] font-semibold tracking-widest text-amber-700 bg-amber-100 border border-amber-300 px-1.5 py-0.5 rounded uppercase">
-                          <WifiOff size={9} /> Local
-                        </span>
-                      )}
-                      <StatusPill estado={t.estadoPreparto} />
-                    </div>
+                    <AnimalNumber animal={t} />
                   </div>
-                  <div className="flex items-center gap-4 text-xs text-muted-foreground font-mono mb-3">
-                    <span className="flex items-center gap-1">
-                      <Calendar size={11} /> {fmtShort(t.fechaNacimiento)}
-                    </span>
-                    <span className="flex items-center gap-1">
-                      <Weight size={11} /> {t.peso} kg
-                    </span>
-
+                  <div className="flex items-center justify-between gap-3 text-sm text-muted-foreground font-mono">
+                    <div className="flex items-center gap-4">
+                      <span className="flex items-center gap-1">
+                        <Calendar size={15} /> {fmtShort(t.fechaNacimiento)}
+                      </span>
+                    </div>
                     <span
-                      className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                      className={`rounded-full px-2.5 py-0.5 text-[13px] font-bold ${
                         t.sexo === "H"
                           ? "bg-pink-100 text-pink-800"
                           : "bg-blue-100 text-blue-800"
                       }`}
                     >
                       {t.sexo === "H" ? "Hembra" : "Macho"}
-                    </span>                  </div>
-                  <div className="flex justify-center items-center gap-2 pt-2 border-t border-border">
+                    </span>
+                  </div>
+                  </button>
+                  <div className="mt-3 flex items-stretch gap-2 pt-3 border-t border-border empty:hidden">
                     {t.estadoPreparto !== "LISTO" &&
                       t.estadoPreparto !== "INGRESADO" && (
                         <button
                           onClick={() => onMarkAsListo(t.id)}
-                          className="tap-target gap-1 px-3 py-1.5 bg-emerald-100 text-emerald-700 rounded-lg text-xs font-medium hover:bg-emerald-200 transition-all"
+                          className="flex min-h-12 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-emerald-100 px-2 text-[16px] font-medium text-emerald-700 touch-manipulation hover:bg-emerald-200 transition-all"
                         >
-                          <CheckCircle size={11} /> Marcar LISTO
+                          <CheckCircle size={18} /> Marcar LISTO
                         </button>
                       )}
-                    {canRegisterDeath && (
-                      <button
-                        onClick={() => onRequestDeath(t)}
-                        className="tap-target gap-1 px-3 py-1.5 bg-red-50 text-red-700 border border-red-200 rounded-lg text-xs font-medium hover:bg-red-100 transition-all"
-                      >
-                        <AlertTriangle size={11} /> Registrar muerte
-                      </button>
+                    {(canEdit || canRegisterDeath) && (
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <button
+                            type="button"
+                            className="flex min-h-12 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-border bg-card px-2 text-[16px] font-medium text-foreground touch-manipulation hover:bg-muted transition-all"
+                          >
+                            Acciones <ChevronDown size={18} aria-hidden="true" />
+                          </button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="min-w-52">
+                          {canEdit && (
+                            <DropdownMenuItem className="min-h-11 text-base" onSelect={() => onEditCalf(t)}>
+                              <Pencil size={18} /> Editar información
+                            </DropdownMenuItem>
+                          )}
+                          {canRegisterDeath && (
+                            <DropdownMenuItem
+                              className="min-h-11 text-base text-red-700 focus:text-red-800"
+                              onSelect={() => onRequestDeath(t)}
+                            >
+                              <AlertTriangle size={18} /> Registrar muerte
+                            </DropdownMenuItem>
+                          )}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
                     )}
                   </div>
                 </div>

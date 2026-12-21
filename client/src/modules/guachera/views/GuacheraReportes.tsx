@@ -1,3 +1,4 @@
+import { animalNumber, formatAnimalId } from "../../../utils/ids";
 import {
   ArrowLeft, Download, FileText, AlertTriangle, Clock,
 } from "lucide-react";
@@ -156,8 +157,8 @@ export default function GuacheraReportes({
                             />
                           </td>
                           <td className="px-4 py-3">
-                            <p className="font-semibold text-foreground text-sm">{t.caravana || t.id}</p>
-                            {t.botonIdentificatorio && <p className="font-mono text-xs text-muted-foreground">{t.botonIdentificatorio}</p>}
+                            <p className="font-mono text-[32px] leading-none font-bold tabular-nums whitespace-nowrap text-foreground">{animalNumber(t)}</p>
+                            {t.botonIdentificatorio && <p className="font-mono text-xs text-muted-foreground">Btn {formatAnimalId(t.botonIdentificatorio)}</p>}
                           </td>
                           <td className="px-4 py-3 text-muted-foreground text-xs">{t.sexo === "M" ? "Macho" : "Hembra"}</td>
                           <td className="px-4 py-3 font-mono text-xs text-muted-foreground">{t.fechaIngresoGuachera ? fmtShort(t.fechaIngresoGuachera) : "—"}</td>
@@ -259,7 +260,7 @@ export default function GuacheraReportes({
                       {importedPg.items.map((a: any, i: number) => (
                         <tr key={i} className="hover:bg-muted/50 transition-colors">
                           <td className="px-3 py-2.5 font-semibold text-foreground text-xs">{a.id_interno}</td>
-                          <td className="px-3 py-2.5 font-mono text-xs text-muted-foreground">{a.senasa_caravana || "—"}</td>
+                          <td className="px-3 py-2.5 font-mono text-xs text-muted-foreground">{formatAnimalId(a.senasa_caravana)}</td>
                           <td className="px-3 py-2.5 text-xs text-muted-foreground">{a.sexo}</td>
                           <td className="px-3 py-2.5 font-mono text-xs text-muted-foreground">{a.fecha_nacimiento}</td>
                           <td className="px-3 py-2.5 font-mono text-xs text-muted-foreground">{a.fecha_ingreso_guachera || "—"}</td>

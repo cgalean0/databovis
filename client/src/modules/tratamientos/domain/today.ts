@@ -1,4 +1,4 @@
-import { formatAnimalId } from "../../../utils/ids.ts";
+import { animalNumber, formatAnimalId } from "../../../utils/ids.ts";
 
 /** Only guachera and recría keep the daily treatments to-do (preparto does not use it). */
 export type TodayArea = "GUACHERA" | "RECRIA";
@@ -41,6 +41,25 @@ export function itemTitle(item: TodayDose): string {
 
 export function itemSubtitle(item: TodayDose): string {
   return [item.pathology || item.reason, `${item.drug} ${item.dose}`.trim(), item.route].join(" · ");
+}
+
+/** Items the dashboard card shows at once; the rest scroll inside it (feature 026 S4). */
+export const PREVIEW_VISIBLE = 2;
+
+/** A dashboard card line: big animal number, the dose, the rest as in the list (feature 026 S4). */
+export function previewItem(item: TodayDose): { number: string; dose: string; detail: string } {
+  return {
+    number: animalNumber(item),
+    dose: doseLabel(item.number, item.total),
+    detail: itemSubtitle(item),
+  };
+}
+
+/** Doses of the given calves only; no filter keeps them all (feature 026 S1: a distribution zone). */
+export function onlyCalves(items: TodayDose[], calfIds: readonly string[] | undefined): TodayDose[] {
+  if (!calfIds) return items;
+  const wanted = new Set(calfIds);
+  return items.filter((d) => wanted.has(d.calfId));
 }
 
 export function countToday(items: TodayDose[]): { pending: number; overdue: number } {

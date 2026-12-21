@@ -1,5 +1,7 @@
 package com.databovis.gbovi.recria.internal;
 
+import org.springframework.context.event.EventListener;
+import com.databovis.gbovi.animals.CalfDied;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
@@ -135,13 +137,17 @@ class RecriaService {
 	}
 
 	CalfResponse die(UUID id, DeathRequest request) {
-		CalfResponse calf = animals.die(id, request);
-		// A death ends the stay like an exit, without destination.
-		stays.findByCalfId(id).ifPresent(stay -> {
-			stay.close(request.at(), request.performedBy().trim(), null);
+		// The stay is closed by the CalfDied listener, for every route.
+		return animals.die(id, request);
+	}
+
+	/** A death, through any route, ends the stay like an exit without destination (finding 021-01). */
+	@EventListener
+	void onCalfDied(CalfDied event) {
+		stays.findByCalfId(event.calfId()).filter(stay -> stay.isOpen()).ifPresent(stay -> {
+			stay.close(event.at(), event.performedBy(), null);
 			stays.saveAndFlush(stay);
 		});
-		return calf;
 	}
 
 	CalfResponse exit(UUID id, ExitDestination destination, String performedBy) {

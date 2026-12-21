@@ -1,3 +1,4 @@
+import { animalNumber, formatAnimalId } from "../../../utils/ids";
 import {
   ArrowLeft, Search, CheckCircle, Download,
 } from "lucide-react";
@@ -105,8 +106,8 @@ export default function GuacheraEtapas({
                     return (
                       <tr key={t.id} className="hover:bg-muted/50 transition-colors">
                         <td className="px-4 py-3">
-                          <p className="font-semibold text-foreground text-sm">{t.caravana || t.id}</p>
-                          {t.botonIdentificatorio && <p className="font-mono text-xs text-muted-foreground">{t.botonIdentificatorio}</p>}
+                          <p className="font-mono text-[32px] leading-none font-bold tabular-nums whitespace-nowrap text-foreground">{animalNumber(t)}</p>
+                          {t.botonIdentificatorio && <p className="font-mono text-xs text-muted-foreground">Btn {formatAnimalId(t.botonIdentificatorio)}</p>}
                         </td>
                         <td className="px-4 py-3 text-muted-foreground text-xs">{t.sexo === "M" ? "Macho" : "Hembra"}</td>
                         <td className="px-4 py-3">
@@ -191,8 +192,8 @@ export default function GuacheraEtapas({
                     className="px-4 py-3 cursor-pointer hover:bg-primary/5 transition-colors rounded-l-lg"
                     onClick={() => setEditIdentidad(t)}
                   >
-                    <p className="font-semibold text-foreground text-sm">{t.caravana || t.id}</p>
-                    {t.botonIdentificatorio && <p className="font-mono text-xs text-muted-foreground">{t.botonIdentificatorio}</p>}
+                    <p className="font-mono text-[32px] leading-none font-bold tabular-nums whitespace-nowrap text-foreground">{animalNumber(t)}</p>
+                    {t.botonIdentificatorio && <p className="font-mono text-xs text-muted-foreground">Btn {formatAnimalId(t.botonIdentificatorio)}</p>}
                   </td>
                   <td className="px-4 py-3 text-muted-foreground text-xs">{t.sexo === "M" ? "Macho" : "Hembra"}</td>
                   <td className="px-4 py-3 font-mono text-xs text-muted-foreground">
@@ -284,7 +285,7 @@ export default function GuacheraEtapas({
         <div key={`hist-${t.id}`} className="mt-3 bg-card border border-border rounded-xl overflow-hidden">
           <div className="bg-muted px-5 py-3 border-b border-border flex items-center justify-between">
             <p className="font-mono text-xs font-semibold tracking-widest uppercase text-muted-foreground">
-              Historial de Etapas — {t.caravana || t.id}
+              Historial de Etapas — {animalNumber(t)}
             </p>
             <span className="font-mono text-xs text-muted-foreground">{t.historialEtapas?.length ?? 0} cambios</span>
           </div>
@@ -325,7 +326,7 @@ export default function GuacheraEtapas({
             <div className="bg-muted rounded-xl p-4 space-y-3 mb-5">
               <div className="flex items-center justify-between">
                 <span className="text-sm text-muted-foreground">Animal</span>
-                <span className="font-semibold text-foreground">{confirmChange.ternero.caravana || confirmChange.ternero.id}</span>
+                <span className="font-semibold text-foreground">{animalNumber(confirmChange.ternero)}</span>
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-sm text-muted-foreground">Etapa Actual</span>
@@ -381,7 +382,7 @@ export default function GuacheraEtapas({
           <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setEditIdentidad(null)} />
           <div className="relative bg-card rounded-2xl shadow-2xl w-full max-w-lg mx-4 border border-border p-6">
             <h3 className="font-serif font-bold text-lg text-foreground mb-4">
-              Editar Identidad — {editIdentidad.caravana || editIdentidad.id}
+              Editar Identidad — {animalNumber(editIdentidad)}
             </h3>
             <div className="space-y-4 mb-6">
               <div>
@@ -405,7 +406,7 @@ export default function GuacheraEtapas({
               <div>
                 <label className="block font-mono text-xs uppercase tracking-widest text-muted-foreground mb-1.5">Vaca Madre</label>
                 <input
-                  value={editIdentidad.vacaMadre}
+                  value={formatAnimalId(editIdentidad.vacaMadre)}
                   onChange={e => setEditIdentidad(prev => prev ? { ...prev, vacaMadre: e.target.value } : null)}
                   className="w-full px-3 py-2 bg-card border border-border rounded-lg text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary/60"
                 />
@@ -538,8 +539,8 @@ export default function GuacheraEtapas({
                 return (
                   <tr key={t.id} className="hover:bg-muted/50 transition-colors">
                     <td className="px-4 py-3">
-                      <p className="font-semibold text-foreground text-sm">{t.caravana || t.id}</p>
-                      <p className="font-mono text-xs text-muted-foreground">{t.vacaMadre}</p>
+                      <p className="font-mono text-[32px] leading-none font-bold tabular-nums whitespace-nowrap text-foreground">{animalNumber(t)}</p>
+                      <p className="font-mono text-xs text-muted-foreground">{formatAnimalId(t.vacaMadre)}</p>
                     </td>
                     <td className="px-4 py-3 text-muted-foreground text-xs">{t.sexo === "M" ? "Macho" : "Hembra"}</td>
                     <td className="px-4 py-3">
