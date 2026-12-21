@@ -79,6 +79,17 @@ Ninguna.
 3. PR 2 (~350 líneas): hook, vista, componentes, entrada de menú y exportes.
 4. PR chico del servidor (D-09), independiente de los anteriores.
 
+### Corrección del 21/12/2026: PRs reales
+
+La estimación de tamaño quedó corta, sobre todo porque no contaba las pruebas (casi la mitad de las líneas). Como los PR no superan ~400 líneas y no se recortan pruebas (`WORKFLOW.md`), cada parte se dividió por unidad de trabajo. El alcance no cambió.
+
+| Parte del plan | Estimado | Real | PRs |
+|---|---|---|---|
+| Spec, plan y roadmap | — | solo documentos | #26 |
+| PR 1: dominio, seed, puerto y adaptador | ~300 | ~1.270 | #27 reglas e IPC (D-12) · #28 valoración de dosis · #29 precargado, puerto y adaptador |
+| PR 2: pantalla | ~350 | ~800 | #30 hook y presentación · PR 5 vista Leche, Medicamentos (lectura) e Historial, y menú · PR 6 Dietas, Inflación, edición de medicamentos y alias, exportes (T17) |
+| PR 3: servidor (D-09) | chico | pendiente | PR 7 |
+
 ## Estimación
 
 Unos 3 a 4 días de un desarrollador:
