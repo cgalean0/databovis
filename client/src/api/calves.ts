@@ -102,6 +102,8 @@ export class ApiRequestError extends Error {
 }
 
 async function parseJson<T>(response: Response): Promise<T> {
+  // 204 No Content (for example resolving a returned calf) has no body to read.
+  if (response.status === 204) return undefined as T;
   return (await response.json()) as T;
 }
 
@@ -183,4 +185,15 @@ export function registerDeath(
       body: JSON.stringify(payload),
     }
   );
+}
+
+/** Spec 024 S7: new caravana and/or botón (SENASA) on the same calf; the history stays. */
+export function changeIdentification(
+  id: string,
+  body: { caravana: string | null; senasaId: string; performedBy: string },
+): Promise<CalfResponse> {
+  return request<CalfResponse>(`/api/v1/calves/${encodeURIComponent(id)}/identification`, {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
 }

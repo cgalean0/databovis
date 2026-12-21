@@ -12,7 +12,8 @@ import com.databovis.gbovi.guachera.CalfLeftGuachera;
 /**
  * Receives the guachera handoff (D-04, guachera public package only). The calf
  * itself becomes available through the core ({@code EGRESADO_TRANSICION}); this
- * only logs and counts the notifications received since startup.
+ * keeps the transfer group it came in (spec 024 S5), logs and counts the
+ * notifications received since startup.
  */
 @Component
 class RecriaArrivals {
@@ -21,9 +22,18 @@ class RecriaArrivals {
 
 	private final AtomicLong count = new AtomicLong();
 
+	private final RecriaArrivalRepository arrivals;
+
+	RecriaArrivals(RecriaArrivalRepository arrivals) {
+		this.arrivals = arrivals;
+	}
+
 	@EventListener
 	void onCalfLeftGuachera(CalfLeftGuachera event) {
 		count.incrementAndGet();
+		arrivals.findById(event.calfId()).ifPresent(arrivals::delete);
+		arrivals.flush();
+		arrivals.save(new RecriaArrival(event.calfId(), event.transferGroupId(), event.performedBy(), event.at()));
 		log.info("Ternero {} listo para recría (egresó de guachera por {})", event.senasaId(), event.performedBy());
 	}
 

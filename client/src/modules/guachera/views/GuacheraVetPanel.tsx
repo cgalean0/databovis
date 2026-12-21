@@ -1,11 +1,13 @@
-import { useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import {
   Clock,
   Cross,
   Download,
+  Fence,
   FileText,
   Heart,
   Home,
+  ListChecks,
   Milk,
   Pill,
   Siren,
@@ -18,14 +20,21 @@ import { useDeathRegistration } from "../../../hooks/useDeathRegistration";
 import { AlertInbox, useOpenAlerts } from "../../alertas";
 import { ClinicaView } from "../../clinica";
 import { VetPharmacyOrders } from "../../farmacia";
+import { TodayTreatmentsCard, TodayTreatmentsView } from "../../tratamientos";
 import { useGuacheraArea } from "../hooks/useGuacheraArea";
 import HistorialClinico from "../components/HistorialClinico";
+import MilkTemperatureCard from "../components/MilkTemperatureCard";
+import { useFeedingDelays } from "../hooks/useMilk";
+import { computeMilkOrder } from "../domain/milkOrder";
 import GuacheraOverview from "./GuacheraOverview";
 import GuacheraLitros from "./GuacheraLitros";
 import GuacheraReportes from "./GuacheraReportes";
+import GuacheraPens from "./GuacheraPens";
 
 type GuacheraSection =
   | "guachera"
+  | "tratamientos-hoy"
+  | "corrales"
   | "historial-clinico"
   | "clinica"
   | "litros"
@@ -65,7 +74,7 @@ interface GuacheraVetPanelProps {
   areaSelector?: ReactNode;
 }
 
-/** Vet panel of the Guachera area: overview, transfer queue, clinic, milk, exports and pharmacy. */
+/** Vet panel of the Guachera area: overview, transfer queue, pens, clinic, milk, exports and pharmacy. */
 export default function GuacheraVetPanel({
   currentUser,
   onSwitchUser,
@@ -80,6 +89,12 @@ export default function GuacheraVetPanel({
 
   const area = useGuacheraArea(currentUser);
   const { ingresados, refresh } = area;
+  // One milk order feeds the Leche section and the overview, so their liters always match.
+  const feeding = useFeedingDelays(currentUser.email);
+  const milkOrder = useMemo(
+    () => computeMilkOrder({ calves: ingresados, pens: area.pens.pens, delays: feeding.delays }),
+    [ingresados, area.pens.pens, feeding.delays],
+  );
   const peonAlerts = useOpenAlerts("GUACHERA");
   const [alertMessage, setAlertMessage] = useState<string | null>(null);
   const death = useDeathRegistration({
@@ -90,6 +105,8 @@ export default function GuacheraVetPanel({
   const navItems: VetNavItem[] = [
     { id: "alertas-peones", label: "Alertas", icon: Siren, count: peonAlerts.alerts.length },
     { id: "guachera", label: "Guachera", icon: Home, count: ingresados.length },
+    { id: "tratamientos-hoy", label: "Tratamientos de hoy", icon: ListChecks },
+    { id: "corrales", label: "Corrales", icon: Fence, count: area.pens.pens.length },
     { id: "historial-clinico", label: "Animales", icon: Heart },
     { id: "clinica", label: "Clínica", icon: Cross },
     { id: "litros", label: "Leche", icon: Milk },
@@ -182,7 +199,18 @@ export default function GuacheraVetPanel({
           />
         ) : null}
 
+        {section === "tratamientos-hoy" ? (
+          <TodayTreatmentsView area="GUACHERA" performedBy={currentUser.email} />
+        ) : null}
+
         {section === "guachera" ? (
+          <>
+            <TodayTreatmentsCard
+              area="GUACHERA"
+              performedBy={currentUser.email}
+              onSeeAll={() => setSection("tratamientos-hoy")}
+            />
+            <MilkTemperatureCard performedBy={currentUser.email} />
           <GuacheraOverview
             ingresados={ingresados}
             jaulasOcupadas={area.jaulasOcupadas}
@@ -190,6 +218,7 @@ export default function GuacheraVetPanel({
             corralesOcupados={area.corralesOcupados}
             corralesCapacidad={area.corralesCapacidad}
             corralesTernerosPorGrupo={area.corralesTernerosPorGrupo}
+            milkOrder={milkOrder}
             guacheraOverviewView={overviewView}
             setGuacheraOverviewView={setOverviewView}
             setGuacheraView={setView}
@@ -197,31 +226,35 @@ export default function GuacheraVetPanel({
             currentUser={currentUser}
             onRefresh={refresh}
           />
+          </>
+        ) : null}
+
+        {section === "corrales" ? (
+          <GuacheraPens
+            pens={area.pens.pens}
+            groupEvents={area.pens.groupEvents}
+            returns={area.pens.returns}
+            loading={area.pens.loading}
+            error={area.pens.error}
+            calves={ingresados}
+            performedBy={currentUser.email}
+            onChanged={async () => {
+              // A group exit changes the calf list too.
+              await Promise.all([area.pens.refresh(), refresh()]);
+            }}
+            onRetry={() => void area.pens.refresh()}
+          />
         ) : null}
 
         {section === "clinica" ? <ClinicaView /> : null}
 
         {section === "litros" ? (
           <GuacheraLitros
-            ingresados={ingresados}
-            corralesTernerosPorGrupo={area.corralesTernerosPorGrupo}
-            setGuacheraView={setView}
-            atrasados={area.atrasados}
-            setAtrasados={area.setAtrasados}
-            registrosLeche={area.registrosLeche}
-            setRegistrosLeche={area.setRegistrosLeche}
-            litrosMananaTemp={area.litrosMananaTemp}
-            setLitrosMananaTemp={area.setLitrosMananaTemp}
-            litrosMananaHora={area.litrosMananaHora}
-            setLitrosMananaHora={area.setLitrosMananaHora}
-            litrosMananaBrix={area.litrosMananaBrix}
-            setLitrosMananaBrix={area.setLitrosMananaBrix}
-            litrosTardeTemp={area.litrosTardeTemp}
-            setLitrosTardeTemp={area.setLitrosTardeTemp}
-            litrosTardeHora={area.litrosTardeHora}
-            setLitrosTardeHora={area.setLitrosTardeHora}
-            litrosTardeBrix={area.litrosTardeBrix}
-            setLitrosTardeBrix={area.setLitrosTardeBrix}
+            order={milkOrder}
+            delays={feeding.delays}
+            savingId={feeding.savingId}
+            error={feeding.error}
+            onSetDelay={feeding.setDelay}
           />
         ) : null}
 

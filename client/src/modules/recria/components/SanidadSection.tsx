@@ -63,14 +63,19 @@ export default function SanidadSection({ animals, loading, error, responsable, o
                 calfId={selected.id}
                 responsable={responsable}
                 protocolos={store.protocolos}
-                onRecord={(records, message) => {
-                  store.addTratamientos(selected.id, records, "RECRIA");
+                onRecord={async (records, message) => {
+                  await store.addTratamientos(selected.id, records, "RECRIA");
                   onMessage(message);
                 }}
               />
             </div>
             <div>
               <h3 className="mb-2 font-semibold text-foreground">Historial clínico</h3>
+              {store.treatmentsError ? (
+                <p role="alert" className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+                  No se pudieron cargar los tratamientos del servidor. {store.treatmentsError}
+                </p>
+              ) : null}
               <TreatmentHistory treatments={store.getClinica(selected.id, "RECRIA").tratamientos} />
             </div>
           </section>

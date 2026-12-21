@@ -1,0 +1,70 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+
+import type { Ternero } from "../../../types/ternero.ts";
+import {
+  PEN_CAPACITY,
+  applyPenStages,
+  assignableCalves,
+  penOf,
+  validatePenName,
+  weekOfLife,
+  weekRangeLabel,
+  type GuacheraPen,
+} from "./pens.ts";
+
+const now = new Date(2026, 11, 20, 12, 0);
+
+function calf(id: string, sexo: "M" | "H", bornDaysAgo: number, etapaActual?: string): Ternero {
+  const born = new Date(now.getTime() - bornDaysAgo * 86_400_000).toISOString();
+  return { id, sexo, fechaNacimiento: born, etapaActual } as Ternero;
+}
+
+function pen(id: string, kind: "MACHOS" | "TRANSICION", calfIds: string[]): GuacheraPen {
+  return { id, kind, name: id, capacity: 12, animals: calfIds.length, calfIds, createdBy: "v@c.com", createdAt: "" };
+}
+
+describe("guachera pens (spec 024 S1-S3)", () => {
+  it("a pen holds 12 animals", () => {
+    assert.equal(PEN_CAPACITY, 12);
+  });
+
+  it("counts the week of life from the birth date", () => {
+    assert.equal(weekOfLife(calf("a", "M", 0).fechaNacimiento, now), 1);
+    assert.equal(weekOfLife(calf("a", "M", 7).fechaNacimiento, now), 2);
+    assert.equal(weekOfLife(calf("a", "M", 20).fechaNacimiento, now), 3);
+  });
+
+  it("labels the week range of a pen's animals", () => {
+    assert.equal(weekRangeLabel([], now), "Sin animales");
+    assert.equal(weekRangeLabel([calf("a", "M", 15), calf("b", "M", 16)], now), "Semana 3");
+    assert.equal(weekRangeLabel([calf("a", "M", 8), calf("b", "M", 22)], now), "Semanas 2–4");
+  });
+
+  it("offers only guachera calves of the pen's sex that are not already in it", () => {
+    const calves = [calf("m1", "M", 10), calf("m2", "M", 10), calf("h1", "H", 10)];
+    const males = pen("A", "MACHOS", ["m1"]);
+    assert.deepEqual(assignableCalves(calves, males).map((c) => c.id), ["m2"]);
+    assert.deepEqual(assignableCalves(calves, pen("T", "TRANSICION", [])).map((c) => c.id), ["h1"]);
+  });
+
+  it("finds the pen of a calf", () => {
+    const pens = [pen("A", "MACHOS", ["m1"]), pen("B", "MACHOS", ["m2"])];
+    assert.equal(penOf(pens, "m2")?.id, "B");
+    assert.equal(penOf(pens, "zz"), null);
+  });
+
+  it("derives the stage from the pen: CORRAL for males, TRANSICION for females", () => {
+    const calves = [calf("m1", "M", 10, "RECIBIDOR"), calf("h1", "H", 10, "JAULAS"), calf("m2", "M", 10, "RECIBIDOR")];
+    const pens = [pen("A", "MACHOS", ["m1"]), pen("T", "TRANSICION", ["h1"])];
+    const result = applyPenStages(calves, pens);
+    assert.deepEqual(result.map((c) => c.etapaActual), ["CORRAL", "TRANSICION", "RECIBIDOR"]);
+    assert.equal(result[2], calves[2], "calves outside a pen are returned as they were");
+  });
+
+  it("requires a pen name of up to 60 characters", () => {
+    assert.equal(validatePenName("  "), "Poné un nombre al corral.");
+    assert.equal(validatePenName("x".repeat(61)), "El nombre del corral no puede superar los 60 caracteres.");
+    assert.equal(validatePenName("Machos semana 3"), null);
+  });
+});

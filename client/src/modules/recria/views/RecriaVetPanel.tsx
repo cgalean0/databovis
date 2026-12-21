@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { AlertTriangle, Cross, Fence, LogOut, PackagePlus, PawPrint, Pill, Stethoscope } from "lucide-react";
+import { AlertTriangle, Cross, Fence, ListChecks, LogOut, PackagePlus, PawPrint, Pill, Stethoscope } from "lucide-react";
 import VetLayout, { type VetNavItem } from "../../../app/components/VetLayout";
 import DeathFormModal from "../../../app/components/DeathFormModal";
 import { useDeathRegistration } from "../../../hooks/useDeathRegistration";
@@ -7,19 +7,19 @@ import type { Usuario } from "../../../types";
 import { formatAnimalId } from "../../../utils/ids";
 import { AlertInbox, useOpenAlerts } from "../../alertas";
 import { VetPharmacyOrders } from "../../farmacia";
+import { TodayTreatmentsCard, TodayTreatmentsView } from "../../tratamientos";
 import { registerRecriaDeath } from "../adapters/recriaApi.ts";
-import AdmitDialog from "../components/AdmitDialog";
 import AnimalsSection from "../components/AnimalsSection";
 import LiveMessage from "../components/LiveMessage";
-import ReadyToAdmitList from "../components/ReadyToAdmitList";
+import ArrivalGroups from "../components/ArrivalGroups";
 import PensSection from "../components/PensSection";
 import SanidadSection from "../components/SanidadSection";
 import RecriaExitDialog from "../components/RecriaExitDialog";
-import type { ReadyCalf, RecriaCalf } from "../domain/types.ts";
+import type { RecriaCalf } from "../domain/types.ts";
 import { usePens } from "../hooks/usePens";
 import { useRecriaArea } from "../hooks/useRecriaArea";
 
-type RecriaSection = "alertas" | "listos" | "animales" | "corrales" | "sanidad" | "farmacia";
+type RecriaSection = "alertas" | "listos" | "tratamientos-hoy" | "animales" | "corrales" | "sanidad" | "farmacia";
 
 const ACTION =
   "inline-flex min-h-11 items-center gap-2 rounded-lg border px-4 text-sm font-semibold touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
@@ -35,7 +35,6 @@ interface RecriaVetPanelProps {
 export default function RecriaVetPanel({ currentUser, onSwitchUser, areaSelector }: RecriaVetPanelProps) {
   const [section, setSection] = useState<RecriaSection>("listos");
   const [message, setMessage] = useState<string | null>(null);
-  const [admitting, setAdmitting] = useState<ReadyCalf | null>(null);
   const [exiting, setExiting] = useState<RecriaCalf | null>(null);
 
   const area = useRecriaArea();
@@ -57,6 +56,7 @@ export default function RecriaVetPanel({ currentUser, onSwitchUser, areaSelector
   const navItems: VetNavItem[] = [
     { id: "alertas", label: "Alertas", icon: AlertTriangle, count: alerts.alerts.length },
     { id: "listos", label: "Listos para ingresar", icon: PackagePlus, count: area.ready.length },
+    { id: "tratamientos-hoy", label: "Tratamientos de hoy", icon: ListChecks },
     { id: "animales", label: "Animales", icon: PawPrint, count: area.animals.length },
     { id: "corrales", label: "Corrales", icon: Fence, count: pens.pens.length || undefined },
     { id: "sanidad", label: "Sanidad", icon: Stethoscope },
@@ -82,12 +82,6 @@ export default function RecriaVetPanel({ currentUser, onSwitchUser, areaSelector
     setSection(id as RecriaSection);
   }
 
-  async function handleAdmitted(calf: ReadyCalf) {
-    await Promise.all([refresh(), refreshPens()]);
-    setAdmitting(null);
-    setMessage(`${calf.caravana || formatAnimalId(calf.senasaId)} ingresó a Recría.`);
-  }
-
   async function handleExited(calf: RecriaCalf, destinationLabel: string) {
     await Promise.all([refresh(), refreshPens()]);
     setExiting(null);
@@ -101,7 +95,7 @@ export default function RecriaVetPanel({ currentUser, onSwitchUser, areaSelector
         panelTitle="Panel Veterinario"
         userName={currentUser.nombre}
         navItems={navItems}
-        bottomItemIds={["alertas", "listos", "animales", "sanidad"]}
+        bottomItemIds={["alertas", "listos", "tratamientos-hoy", "animales", "sanidad"]}
         activeId={section}
         onSelect={select}
         onSwitchUser={onSwitchUser}
@@ -128,8 +122,15 @@ export default function RecriaVetPanel({ currentUser, onSwitchUser, areaSelector
                 setFocusCalfId(alert.calfId);
               }}
             />
+          ) : section === "tratamientos-hoy" ? (
+            <TodayTreatmentsView area="RECRIA" performedBy={currentUser.email} />
           ) : section === "listos" ? (
             <section aria-labelledby="recria-ready-title">
+              <TodayTreatmentsCard
+                area="RECRIA"
+                performedBy={currentUser.email}
+                onSeeAll={() => select("tratamientos-hoy")}
+              />
               <h2 id="recria-ready-title" className="mb-3 font-serif text-xl text-foreground">
                 Listos para ingresar
               </h2>
@@ -138,7 +139,14 @@ export default function RecriaVetPanel({ currentUser, onSwitchUser, areaSelector
                   {area.error}
                 </p>
               ) : null}
-              <ReadyToAdmitList ready={area.ready} loading={area.loading} onAdmit={setAdmitting} />
+              <ArrivalGroups
+                pens={pens.pens}
+                performedBy={currentUser.email}
+                onReceived={async (text) => {
+                  await Promise.all([refresh(), refreshPens()]);
+                  setMessage(text);
+                }}
+              />
             </section>
           ) : section === "corrales" ? (
             <PensSection
@@ -207,15 +215,6 @@ export default function RecriaVetPanel({ currentUser, onSwitchUser, areaSelector
         </div>
       </VetLayout>
 
-      {admitting ? (
-        <AdmitDialog
-          calf={admitting}
-          pens={pens.pens}
-          performedBy={currentUser.email}
-          onAdmitted={handleAdmitted}
-          onCancel={() => setAdmitting(null)}
-        />
-      ) : null}
       {exiting ? (
         <RecriaExitDialog
           calf={exiting}

@@ -2,7 +2,6 @@ import { useState, useMemo, useCallback, useEffect } from "react";
 import type {
   Ternero,
   EtapaGuachera,
-  RegistroLeche,
   PesosGuachera,
 } from "../../../types";
 import { makeExportAnimal, downloadJSON } from "../../../utils/export";
@@ -55,8 +54,6 @@ export function useGuacheraState({
   const [editIdentidad, setEditIdentidad] = useState<Ternero | null>(null);
   const [corralesCapacidad, setCorralesCapacidad] = useState(25);
   const [corralesTernerosPorGrupo, setCorralesTernerosPorGrupo] = useState(12);
-  const [atrasados, setAtrasados] = useState<Record<string, number>>({});
-  const [registrosLeche, setRegistrosLeche] = useState<RegistroLeche[]>([]);
   const [exportSeleccion, setExportSeleccion] = useState<Set<string>>(new Set());
   const [exportSexFilter, setExportSexFilter] = useState<"todos" | "M" | "H">("todos");
   const [importedData, setImportedData] = useState<any>(null);
@@ -68,14 +65,6 @@ export function useGuacheraState({
   const [exitReadinessError, setExitReadinessError] = useState<string | null>(null);
   const [exitingId, setExitingId] = useState<string | null>(null);
   const [exitError, setExitError] = useState<string | null>(null);
-
-  // ── Litros form state ─────────────────────────────────────────
-  const [litrosMananaTemp, setLitrosMananaTemp] = useState("");
-  const [litrosMananaHora, setLitrosMananaHora] = useState("");
-  const [litrosMananaBrix, setLitrosMananaBrix] = useState("");
-  const [litrosTardeTemp, setLitrosTardeTemp] = useState("");
-  const [litrosTardeHora, setLitrosTardeHora] = useState("");
-  const [litrosTardeBrix, setLitrosTardeBrix] = useState("");
 
   // ── Derived data ──────────────────────────────────────────────
   // Local animal edits persisted in localStorage are applied to every view so
@@ -309,10 +298,6 @@ export function useGuacheraState({
     setCorralesCapacidad,
     corralesTernerosPorGrupo,
     setCorralesTernerosPorGrupo,
-    atrasados,
-    setAtrasados,
-    registrosLeche,
-    setRegistrosLeche,
     exportSeleccion,
     setExportSeleccion,
     exportSexFilter,
@@ -321,18 +306,6 @@ export function useGuacheraState({
     setImportedData,
     importError,
     setImportError,
-    litrosMananaTemp,
-    setLitrosMananaTemp,
-    litrosMananaHora,
-    setLitrosMananaHora,
-    litrosMananaBrix,
-    setLitrosMananaBrix,
-    litrosTardeTemp,
-    setLitrosTardeTemp,
-    litrosTardeHora,
-    setLitrosTardeHora,
-    litrosTardeBrix,
-    setLitrosTardeBrix,
     exitReadiness,
     exitReadinessLoading,
     exitReadinessError,

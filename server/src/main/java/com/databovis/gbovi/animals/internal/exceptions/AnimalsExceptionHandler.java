@@ -58,8 +58,8 @@ public class AnimalsExceptionHandler {
 		return build(HttpStatus.UNPROCESSABLE_CONTENT, ex.getMessage(), request);
 	}
 
-	@ExceptionHandler(InvalidDateException.class)
-	ResponseEntity<ApiError> handleInvalidDate(InvalidDateException ex, HttpServletRequest request) {
+	@ExceptionHandler({ InvalidDateException.class, InvalidIdentificationException.class })
+	ResponseEntity<ApiError> handleInvalidDate(RuntimeException ex, HttpServletRequest request) {
 		return build(HttpStatus.BAD_REQUEST, ex.getMessage(), request);
 	}
 

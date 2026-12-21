@@ -70,6 +70,8 @@ export interface VacunaRecord {
   proximaDosis?: string;
   responsable: string;
   observaciones?: string;
+  /** Timeline title as recorded, e.g. "Desparasitación" for a guachera group treatment (spec 024). */
+  titulo?: string;
 }
 
 export interface PesajeRecord {
@@ -146,7 +148,8 @@ export interface TratamientoFormData {
   frecuencia: string;
   fechaInicio: string;
   horaInicio: string;
-  fechaFin: string;
+  /** Whole days of the (single) drug, as typed; the server builds the dose schedule from it. */
+  duracionDias: string;
   motivo: string;
   resultado?: ResultadoTratamiento | "";
   observaciones: string;

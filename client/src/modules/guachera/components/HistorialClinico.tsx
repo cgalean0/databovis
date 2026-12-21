@@ -2,7 +2,9 @@
 // Absorbe la lista filtrable de animales de Guachera, el despliegue por fila
 // con egreso/muerte conectados al backend, edición local y eventos clínicos.
 
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { listGroupEvents } from "../adapters/pensApi.ts";
+import { withGroupTreatments, type GroupEvent } from "../domain/groupEvents.ts";
 import { useViewportTier } from "../../../hooks/useViewportTier";
 import { Pagination, usePagination } from "../../../components/ui/Pagination";
 import {
@@ -83,6 +85,25 @@ export default function HistorialClinico({
   setServerTerneros,
 }: HistorialClinicoProps) {
   const store = useClinicalLocalStore();
+  // Spec 024 S4: treatments applied to a group come from the server and show in each animal's history.
+  const [groupEvents, setGroupEvents] = useState<GroupEvent[]>([]);
+  useEffect(() => {
+    let active = true;
+    listGroupEvents()
+      .then((events) => {
+        if (active) setGroupEvents(events);
+      })
+      .catch(() => {
+        // Without the server the history keeps the local records only.
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+  const getClinica = useCallback(
+    (id: string) => withGroupTreatments(store.getClinica(id), groupEvents),
+    [store.getClinica, groupEvents],
+  );
   const tier = useViewportTier(); // "mobile" | "tablet" | "desktop"
   const isMobile = tier === "mobile";
   const isTablet = tier === "tablet";
@@ -143,7 +164,7 @@ export default function HistorialClinico({
       if (filterSexo !== "todos" && a.sexo !== filterSexo) return false;
       if (
         filterTratamiento &&
-        !getActiveTratamiento(store.getClinica(a.id).tratamientos)
+        !getActiveTratamiento(getClinica(a.id).tratamientos)
       ) {
         return false;
       }
@@ -163,7 +184,7 @@ export default function HistorialClinico({
     filterSexo,
     filterEstado,
     filterTratamiento,
-    store.getClinica,
+    getClinica,
   ]);
 
   const selectedTabletAnimal = useMemo(() => {
@@ -331,7 +352,7 @@ export default function HistorialClinico({
   );
 
   if (isMobile && mobileDetailTernero) {
-    const clinica = store.getClinica(mobileDetailTernero.id);
+    const clinica = getClinica(mobileDetailTernero.id);
 
     return (
       <>
@@ -443,7 +464,7 @@ export default function HistorialClinico({
                   {filteredAnimales.length} animales
                 </p>
                 {paginatedAnimales.map((t) => {
-                  const clinica = store.getClinica(t.id);
+                  const clinica = getClinica(t.id);
                   const health = getHealthBadge(clinica.evaluaciones);
                   const peso =
                     getLatestPeso(clinica.pesajes) ??
@@ -540,7 +561,7 @@ export default function HistorialClinico({
               {selectedTabletAnimal ? (
                 <TabletAnimalDetail
                   ternero={selectedTabletAnimal}
-                  data={store.getClinica(selectedTabletAnimal.id)}
+                  data={getClinica(selectedTabletAnimal.id)}
                   userNombre={userNombre}
                   readiness={exitReadiness[selectedTabletAnimal.id]}
                   readinessLoading={exitReadinessLoading}
@@ -792,7 +813,7 @@ export default function HistorialClinico({
                             <tbody className="divide-y divide-border">
                               {paginatedAnimales.map((t) => {
                                 const isExpanded = expandedId === t.id;
-                                const clinica = store.getClinica(t.id);
+                                const clinica = getClinica(t.id);
                                 const health = getHealthBadge(
                                   clinica.evaluaciones,
                                 );
@@ -846,7 +867,7 @@ export default function HistorialClinico({
                       /* ── Mobile Cards (360px friendly) ── */
                       <div className="space-y-3">
                         {paginatedAnimales.map((t) => {
-                          const clinica = store.getClinica(t.id);
+                          const clinica = getClinica(t.id);
                           const health = getHealthBadge(clinica.evaluaciones);
                           const peso =
                             getLatestPeso(clinica.pesajes) ??

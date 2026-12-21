@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { changeIdentification } from "../../../api/calves";
+import { identityChange } from "../../../utils/identity";
 import { AlertTriangle, Loader2 } from "lucide-react";
 import type { AdmissionRequest, CalfResponse, CalfSummary } from "../../../api/calves";
 import { formatAnimalId } from "../../../utils/ids";
@@ -75,24 +77,45 @@ export default function AdmissionDialog({
   const [senasa, setSenasa] = useState("");
   const [weight, setWeight] = useState("");
   const [localError, setLocalError] = useState<string | null>(null);
+  // Spec 024 S7: a calf that lost its caravana or botón gets new numbers before it is admitted.
+  const [lostId, setLostId] = useState(false);
+  const [newCaravana, setNewCaravana] = useState("");
+  const [newSenasa, setNewSenasa] = useState("");
+  const [changing, setChanging] = useState(false);
 
   // Reset the editable fields whenever a different calf is opened.
   useEffect(() => {
     setSenasa(summary?.senasaId ?? "");
     setWeight("");
     setLocalError(null);
+    setLostId(false);
+    setNewCaravana("");
+    setNewSenasa("");
   }, [id, summary?.senasaId]);
 
   const birthDateTime = detail?.birthDateTime ?? summary?.birthDateTime ?? null;
   const sexo = (detail?.sex ?? summary?.sex ?? "").toUpperCase();
   const pesoNacimiento = detail?.weightKg ?? summary?.weightKg ?? null;
 
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (submitting || !id) return;
+    if (submitting || changing || !id) return;
 
-    const normalized = senasa.trim().toUpperCase();
-    if (!normalized) {
+    const current = {
+      caravana: detail?.caravana ?? summary?.caravana ?? null,
+      senasaId: detail?.senasaId ?? summary?.senasaId ?? "",
+    };
+    let normalized = senasa.trim().toUpperCase();
+    let change: { caravana: string | null; senasaId: string } | null = null;
+    if (lostId) {
+      const checked = identityChange(current, newCaravana, newSenasa);
+      if (checked.error) {
+        setLocalError(checked.error);
+        return;
+      }
+      change = checked.change;
+      normalized = checked.change?.senasaId ?? current.senasaId;
+    } else if (!normalized) {
       setLocalError("El Botón es obligatorio.");
       return;
     }
@@ -114,6 +137,17 @@ export default function AdmissionDialog({
     }
 
     setLocalError(null);
+    if (change) {
+      setChanging(true);
+      try {
+        await changeIdentification(id, { ...change, performedBy });
+      } catch (e) {
+        setLocalError(e instanceof Error ? e.message : "No se pudo cambiar la identificación.");
+        return;
+      } finally {
+        setChanging(false);
+      }
+    }
     onAdmit(id, { senasaId: normalized, admissionWeightKg, performedBy });
   }
 
@@ -181,6 +215,58 @@ export default function AdmissionDialog({
 
           {/* Form */}
           <form onSubmit={handleSubmit} className="space-y-4">
+            <label className="flex min-h-11 items-center gap-2 text-sm font-semibold touch-manipulation">
+              <input
+                type="checkbox"
+                name="lostId"
+                checked={lostId}
+                onChange={(e) => {
+                  setLostId(e.target.checked);
+                  setLocalError(null);
+                }}
+                disabled={submitting || changing}
+                className="size-5"
+              />
+              El ternero perdió la caravana o el botón
+            </label>
+            {lostId ? (
+              <div className="space-y-3 rounded-lg border border-amber-200 bg-amber-50 p-3">
+                <p className="text-xs text-amber-900">
+                  Cargá los números nuevos. El ternero conserva toda su historia y el cambio queda registrado.
+                </p>
+                <label className="block">
+                  <span className="block font-mono text-xs uppercase tracking-widest text-muted-foreground mb-1.5">
+                    Caravana nueva
+                  </span>
+                  <input
+                    name="newCaravana"
+                    value={newCaravana}
+                    onChange={(e) => setNewCaravana(e.target.value)}
+                    autoComplete="off"
+                    spellCheck={false}
+                    maxLength={32}
+                    placeholder="Dejar vacío si no la perdió"
+                    className="w-full min-h-11 px-3 py-2 bg-card border border-border rounded-lg text-foreground text-base sm:text-sm"
+                  />
+                </label>
+                <label className="block">
+                  <span className="block font-mono text-xs uppercase tracking-widest text-muted-foreground mb-1.5">
+                    Botón nuevo
+                  </span>
+                  <input
+                    name="newSenasa"
+                    value={newSenasa}
+                    onChange={(e) => setNewSenasa(e.target.value)}
+                    inputMode="numeric"
+                    autoComplete="off"
+                    spellCheck={false}
+                    maxLength={10}
+                    placeholder="Dejar vacío si no lo perdió"
+                    className="w-full min-h-11 px-3 py-2 bg-card border border-border rounded-lg text-foreground text-base sm:text-sm"
+                  />
+                </label>
+              </div>
+            ) : (
             <div>
               <label className="block font-mono text-xs uppercase tracking-widest text-muted-foreground mb-1.5">
                 Botón a confirmar
@@ -197,6 +283,7 @@ export default function AdmissionDialog({
                 Confirmá el número de botón físico. Debe coincidir con el del ternero.
               </p>
             </div>
+            )}
 
             <div>
               <label className="block font-mono text-xs uppercase tracking-widest text-muted-foreground mb-1.5">
@@ -239,11 +326,11 @@ export default function AdmissionDialog({
               </button>
               <button
                 type="submit"
-                disabled={submitting || !id}
+                disabled={submitting || changing || !id}
                 className="flex-1 py-2.5 bg-primary text-primary-foreground rounded-xl font-semibold text-sm hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center justify-center gap-2"
               >
-                {submitting && <Loader2 size={15} className="animate-spin" />}
-                {submitting ? "Ingresando…" : "Ingresar"}
+                {(submitting || changing) && <Loader2 size={15} className="animate-spin" />}
+                {changing ? "Cambiando identificación…" : submitting ? "Ingresando…" : "Ingresar"}
               </button>
             </div>
           </form>

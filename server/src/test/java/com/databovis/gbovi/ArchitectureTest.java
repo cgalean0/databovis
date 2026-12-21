@@ -99,4 +99,24 @@ class ArchitectureTest {
                     .that().resideInAPackage("..alerts..")
                     .should().dependOnClassesThat().resideInAnyPackage("..preparto..", "..guachera..", "..recria..",
                             "..animals.internal..", "..users.internal..", "..inventory..");
+
+    @ArchTest
+    static final ArchRule treatments_internal_must_not_leak_outside_treatments =
+            noClasses()
+                    .that().resideOutsideOfPackage("..treatments..")
+                    .should().dependOnClassesThat().resideInAPackage("..treatments.internal..");
+
+    @ArchTest
+    static final ArchRule other_areas_must_not_depend_on_treatments =
+            noClasses()
+                    .that().resideInAnyPackage("..preparto..", "..guachera..", "..recria..", "..animals..", "..users..",
+                            "..alerts..", "..inventory..")
+                    .should().dependOnClassesThat().resideInAPackage("..treatments..");
+
+    @ArchTest
+    static final ArchRule treatments_may_only_use_public_packages_of_other_areas =
+            noClasses()
+                    .that().resideInAPackage("..treatments..")
+                    .should().dependOnClassesThat().resideInAnyPackage("..preparto..", "..guachera..", "..recria..",
+                            "..alerts..", "..animals.internal..", "..users.internal..", "..inventory..");
 }

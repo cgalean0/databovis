@@ -2,6 +2,7 @@ import { RefreshCw, Droplets, Download } from "lucide-react";
 import type { Ternero } from "../../../types";
 import { getSemanaActual } from "../../../utils/stages";
 import { CONSUMO_HEMBRAS, CONSUMO_MACHOS } from "../../../utils/consumption";
+import { TOMAS_PER_DAY, type MilkOrder } from "../domain/milkOrder";
 import { StageBadge } from "../../../components/ui/display";
 import GuacheraTransferQueue from "./GuacheraTransferQueue";
 import { UseTransferQueueReturn } from "../hooks/useTransferQueue";
@@ -14,6 +15,8 @@ interface GuacheraOverviewProps {
   corralesOcupados: number;
   corralesCapacidad: number;
   corralesTernerosPorGrupo: number;
+  /** The same order the Leche section shows, so the liters match. */
+  milkOrder: MilkOrder;
   guacheraOverviewView: "etapa" | "semana";
   setGuacheraOverviewView: (v: "etapa" | "semana") => void;
   setGuacheraView: (
@@ -164,6 +167,7 @@ export default function GuacheraOverview({
   corralesOcupados,
   corralesCapacidad,
   corralesTernerosPorGrupo,
+  milkOrder,
   guacheraOverviewView,
   setGuacheraOverviewView,
   setGuacheraView,
@@ -654,44 +658,11 @@ export default function GuacheraOverview({
               Total Leche Necesaria (Mañana + Tarde)
             </h3>
             {(() => {
-              const hembrasEnLeche = ingresados.filter(
-                (t) =>
-                  t.sexo === "H" &&
-                  (t.etapaActual === "JAULAS" ||
-                    t.etapaActual === "TRANSICION") &&
-                  t.fechaIngresoGuachera,
-              );
-              const machosEnCorral = ingresados.filter(
-                (t) =>
-                  t.sexo === "M" &&
-                  t.etapaActual === "CORRAL" &&
-                  t.fechaIngresoGuachera,
-              );
-              const totalHembrasDia = hembrasEnLeche.reduce((sum, t) => {
-                const sem = getSemanaActual(t.fechaIngresoGuachera!);
-                return (
-                  sum + (CONSUMO_HEMBRAS[sem] || CONSUMO_HEMBRAS[8]).porDia
-                );
-              }, 0);
-              let totalMachosDia = 0;
-              if (machosEnCorral.length > 0) {
-                const avgSem = Math.round(
-                  machosEnCorral.reduce(
-                    (s, t) => s + getSemanaActual(t.fechaIngresoGuachera!),
-                    0,
-                  ) / machosEnCorral.length,
-                );
-                const c = CONSUMO_MACHOS[avgSem] || CONSUMO_MACHOS[9];
-                const corralCount =
-                  corralesTernerosPorGrupo > 0
-                    ? Math.ceil(
-                        machosEnCorral.length / corralesTernerosPorGrupo,
-                      )
-                    : 0;
-                totalMachosDia = corralCount * c.porDia;
-              }
-              const total = totalHembrasDia + totalMachosDia;
-              const mediaToma = total / 2;
+              const totalHembrasDia = milkOrder.hembrasPerToma * TOMAS_PER_DAY;
+              const totalMachosDia = milkOrder.machosPerToma * TOMAS_PER_DAY;
+              const total = milkOrder.perDay;
+              const mediaToma = milkOrder.perToma;
+
               return (
                 <>
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-3">

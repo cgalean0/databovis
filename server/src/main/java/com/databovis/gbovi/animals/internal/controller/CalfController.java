@@ -21,6 +21,7 @@ import com.databovis.gbovi.animals.dtos.CalfRequest;
 import com.databovis.gbovi.animals.dtos.CalfResponse;
 import com.databovis.gbovi.animals.dtos.DeathRequest;
 import com.databovis.gbovi.animals.dtos.ExitRequest;
+import com.databovis.gbovi.animals.dtos.IdentificationRequest;
 import com.databovis.gbovi.animals.dtos.ReadyRequest;
 import com.databovis.gbovi.animals.internal.service.CalfService;
 
@@ -142,5 +143,15 @@ public class CalfController {
 	@PostMapping("/{id}/exit")
 	public CalfResponse exit(@PathVariable UUID id, @Valid @RequestBody ExitRequest request) {
 		return calfService.exit(id, request);
+	}
+
+	@Operation(summary = "Replace a lost caravana or botón",
+			description = "Spec 024 S7: new caravana and/or botón (SENASA number) on the same calf; the history stays and the change is recorded on the timeline.")
+	@ApiResponses({ @ApiResponse(responseCode = "200", description = "Identification changed"),
+			@ApiResponse(responseCode = "400", description = "Invalid format or nothing changed"),
+			@ApiResponse(responseCode = "409", description = "Another active calf has that SENASA, or the calf is terminal") })
+	@PostMapping("/{id}/identification")
+	public CalfResponse changeIdentification(@PathVariable UUID id, @Valid @RequestBody IdentificationRequest request) {
+		return calfService.changeIdentification(id, request);
 	}
 }

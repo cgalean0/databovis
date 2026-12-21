@@ -1,5 +1,6 @@
 package com.databovis.gbovi.animals;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -47,6 +48,25 @@ public interface AnimalsPort {
 
 	/** Exits a Guachera calf once the 56 day window elapsed. */
 	CalfResponse exit(UUID id, ExitRequest request);
+
+	/**
+	 * Sends back to guachera a calf that exited it and that recría rejected (spec
+	 * 024 S5): EGRESADO_TRANSICION becomes EN_GUACHERA again, the admission date
+	 * stays, and the reason goes on the timeline. Publishes {@link CalfReturnedToGuachera}.
+	 */
+	CalfResponse returnToGuachera(UUID id, String reason, String performedBy);
+
+	/**
+	 * Records on the calf's timeline a treatment applied at {@code at} (spec 024
+	 * S4): the event detail is what was applied, for example "Desparasitación".
+	 */
+	void recordTreatment(UUID id, String treatment, LocalDateTime at, String performedBy);
+
+	/**
+	 * Why the calf could not exit guachera at {@code at} (now when null), with the
+	 * same message {@link #exit} would fail with; empty when it can exit.
+	 */
+	Optional<String> exitBlocker(UUID id, LocalDateTime at);
 
 	/**
 	 * Admits a calf that exited Guachera ({@code EGRESADO_TRANSICION}) into

@@ -3,8 +3,10 @@ package com.databovis.gbovi.animals.internal.service.impl;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -20,11 +22,13 @@ import com.databovis.gbovi.animals.dtos.CalfRequest;
 import com.databovis.gbovi.animals.dtos.CalfResponse;
 import com.databovis.gbovi.animals.dtos.DeathRequest;
 import com.databovis.gbovi.animals.dtos.ExitRequest;
+import com.databovis.gbovi.animals.dtos.IdentificationRequest;
 import com.databovis.gbovi.animals.dtos.ReadyRequest;
 import com.databovis.gbovi.animals.enums.DeathCategory;
 import com.databovis.gbovi.animals.internal.exceptions.CalfNotFoundException;
 import com.databovis.gbovi.animals.internal.exceptions.DuplicateSenasaException;
 import com.databovis.gbovi.animals.internal.exceptions.InvalidDateException;
+import com.databovis.gbovi.animals.internal.exceptions.InvalidIdentificationException;
 import com.databovis.gbovi.animals.internal.exceptions.InvalidTransitionException;
 import com.databovis.gbovi.animals.internal.exceptions.SenasaMismatchException;
 import com.databovis.gbovi.animals.internal.mappers.CalfMapper;
@@ -188,22 +192,103 @@ public class CalfServiceImpl implements CalfService {
 	@Override
 	public CalfResponse exit(UUID id, ExitRequest request) {
 		Calf calf = load(id);
+		LocalDateTime exitAt = request.at() != null ? request.at() : LocalDateTime.now(clock);
+		checkExit(calf, exitAt);
+		calf.setStatus(CalfStatus.EGRESADO_TRANSICION);
+		calf.setExitedAt(exitAt);
+		calf.addEvent(new CalfEvent(CalfEventType.EXITED, exitAt, request.performedBy(), "Egreso a transición"));
+		return toResponse(repository.save(calf));
+	}
+
+	/**
+	 * Spec 024 S7: a lost caravana or botón gets a new number on the same calf, so
+	 * its whole history stays; the change goes on the timeline with old and new.
+	 */
+	@Override
+	public CalfResponse changeIdentification(UUID id, IdentificationRequest request) {
+		Calf calf = load(id);
+		requireNotTerminal(calf);
+		String caravana = request.caravana() == null || request.caravana().isBlank() ? calf.getCaravana()
+				: request.caravana().trim();
+		String senasaId = request.senasaId() == null || request.senasaId().isBlank() ? calf.getSenasaId()
+				: request.senasaId().trim().toUpperCase();
+		if (caravana != null && caravana.length() > 32) {
+			throw new InvalidIdentificationException("La caravana no puede superar los 32 caracteres.");
+		}
+		boolean caravanaChanged = !Objects.equals(caravana, calf.getCaravana());
+		boolean senasaChanged = !senasaId.equals(calf.getSenasaId());
+		// Only a new botón is checked: an old one may predate the RF-01 format.
+		if (senasaChanged && !senasaId.matches(CalfRequest.SENASA_PATTERN)) {
+			throw new InvalidIdentificationException("El SENASA no cumple el formato de RF-01.");
+		}
+		if (!caravanaChanged && !senasaChanged) {
+			throw new InvalidIdentificationException("La identificación no cambió.");
+		}
+		if (senasaChanged && repository.existsBySenasaIdAndStatusNotIn(senasaId, SENASA_RELEASED)) {
+			throw new DuplicateSenasaException(senasaId);
+		}
+		List<String> changes = new ArrayList<>();
+		if (caravanaChanged) {
+			changes.add("Caravana " + (calf.getCaravana() == null ? "—" : calf.getCaravana()) + " → " + caravana);
+		}
+		if (senasaChanged) {
+			changes.add("Botón " + calf.getSenasaId() + " → " + senasaId);
+		}
+		calf.setCaravana(caravana);
+		calf.setSenasaId(senasaId);
+		calf.addEvent(new CalfEvent(CalfEventType.ID_CHANGED, LocalDateTime.now(clock), request.performedBy().trim(),
+				truncate(String.join(" · ", changes))));
+		return toResponse(repository.save(calf));
+	}
+
+	@Override
+	public CalfResponse returnToGuachera(UUID id, String reason, String performedBy) {
+		Calf calf = load(id);
+		requireNotTerminal(calf);
+		if (calf.getStatus() != CalfStatus.EGRESADO_TRANSICION) {
+			throw new InvalidTransitionException("Sólo un ternero egresado de Guachera puede volver a Guachera.");
+		}
+		calf.setStatus(CalfStatus.EN_GUACHERA);
+		calf.setExitedAt(null);
+		calf.addEvent(new CalfEvent(CalfEventType.RETURNED, LocalDateTime.now(clock), performedBy.trim(),
+				truncate("Rechazado por Recría: " + reason.trim())));
+		return toResponse(repository.save(calf));
+	}
+
+	@Override
+	public void recordTreatment(UUID id, String treatment, LocalDateTime at, String performedBy) {
+		Calf calf = load(id);
+		calf.addEvent(new CalfEvent(CalfEventType.TREATED, at, performedBy.trim(), truncate(treatment.trim())));
+		repository.save(calf);
+	}
+
+	private static String truncate(String detail) {
+		return detail.length() > 255 ? detail.substring(0, 255) : detail;
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public Optional<String> exitBlocker(UUID id, LocalDateTime at) {
+		try {
+			checkExit(load(id), at != null ? at : LocalDateTime.now(clock));
+			return Optional.empty();
+		} catch (RuntimeException e) {
+			return Optional.ofNullable(e.getMessage());
+		}
+	}
+
+	/** The guachera exit rules (D-001): in guachera, not after now, 8 weeks since admission. */
+	private void checkExit(Calf calf, LocalDateTime exitAt) {
 		requireNotTerminal(calf);
 		if (calf.getStatus() != CalfStatus.EN_GUACHERA) {
 			throw new InvalidTransitionException("Sólo un ternero en Guachera puede egresar.");
 		}
-		LocalDateTime now = LocalDateTime.now(clock);
-		LocalDateTime exitAt = request.at() != null ? request.at() : now;
-		if (exitAt.isAfter(now)) {
+		if (exitAt.isAfter(LocalDateTime.now(clock))) {
 			throw new InvalidDateException("La fecha de egreso no puede ser posterior al ahora.");
 		}
 		if (exitAt.isBefore(calf.getAdmittedAt().plusDays(EXIT_WINDOW_DAYS))) {
 			throw new InvalidTransitionException("El ternero no cumple las 8 semanas para egresar.");
 		}
-		calf.setStatus(CalfStatus.EGRESADO_TRANSICION);
-		calf.setExitedAt(exitAt);
-		calf.addEvent(new CalfEvent(CalfEventType.EXITED, exitAt, request.performedBy(), "Egreso a transición"));
-		return toResponse(repository.save(calf));
 	}
 
 	@Override

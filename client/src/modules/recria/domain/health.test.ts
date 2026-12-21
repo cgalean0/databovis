@@ -10,6 +10,7 @@ const draft: TreatmentDraft = {
   dosis: "2 ml",
   via: "IM",
   frecuencia: "c/24h",
+  duracionDias: "3",
   motivo: "Neumonía",
   observaciones: "",
 };
@@ -19,6 +20,23 @@ describe("recría treatments", () => {
     const errors = validateTreatment({ ...draft, medicamento: " ", dosis: "", frecuencia: "", motivo: "" });
     assert.deepEqual(Object.keys(errors).sort(), ["dosis", "frecuencia", "medicamento", "motivo"]);
     assert.deepEqual(validateTreatment(draft), {});
+  });
+
+  it("requires a frequency from the list and a duration of at least 1 day", () => {
+    assert.equal(validateTreatment({ ...draft, frecuencia: "cada tanto" }).frecuencia, "La frecuencia no es válida.");
+    assert.equal(validateTreatment({ ...draft, frecuencia: "Dosis única" }).frecuencia, undefined);
+    for (const duracionDias of ["", "0", "-1", "1.5", "abc"]) {
+      assert.equal(validateTreatment({ ...draft, duracionDias }).duracionDias, "La duración debe ser de al menos 1 día.");
+    }
+    assert.equal(validateTreatment({ ...draft, duracionDias: "1" }).duracionDias, undefined);
+  });
+
+  it("carries the manual drug with its duration so the server can build the schedule", () => {
+    const record = buildTreatment(draft, ctx);
+    assert.deepEqual(
+      record.medicamentos?.map((m) => [m.medicamento, m.dosis, m.via, m.frecuencia, m.duracionDias]),
+      [["Florfenicol", "2 ml", "IM", "c/24h", 3]]
+    );
   });
 
   it("records a manual treatment tagged RECRIA", () => {

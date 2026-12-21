@@ -1,9 +1,12 @@
 package com.databovis.gbovi.animals;
 
+import java.time.Clock;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 
 import com.databovis.gbovi.animals.dtos.AdmissionRequest;
@@ -24,8 +27,22 @@ public class AnimalsPortAdapter implements AnimalsPort {
 
 	private final CalfService calfService;
 
-	public AnimalsPortAdapter(CalfService calfService) {
+	private final ApplicationEventPublisher events;
+
+	private final Clock clock;
+
+	public AnimalsPortAdapter(CalfService calfService, ApplicationEventPublisher events, Clock clock) {
 		this.calfService = calfService;
+		this.events = events;
+		this.clock = clock;
+	}
+
+	@Override
+	public CalfResponse returnToGuachera(UUID id, String reason, String performedBy) {
+		CalfResponse calf = calfService.returnToGuachera(id, reason, performedBy);
+		events.publishEvent(new CalfReturnedToGuachera(calf.id(), reason.trim(), performedBy.trim(),
+				LocalDateTime.now(clock)));
+		return calf;
 	}
 
 	@Override
@@ -66,6 +83,16 @@ public class AnimalsPortAdapter implements AnimalsPort {
 	@Override
 	public CalfResponse exit(UUID id, ExitRequest request) {
 		return calfService.exit(id, request);
+	}
+
+	@Override
+	public void recordTreatment(UUID id, String treatment, LocalDateTime at, String performedBy) {
+		calfService.recordTreatment(id, treatment, at, performedBy);
+	}
+
+	@Override
+	public Optional<String> exitBlocker(UUID id, LocalDateTime at) {
+		return calfService.exitBlocker(id, at);
 	}
 
 	@Override

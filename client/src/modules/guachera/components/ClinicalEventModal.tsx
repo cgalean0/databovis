@@ -16,6 +16,13 @@ import type {
   ViaMedicamento,
 } from "../../../app/data/clinicalTypes";
 import { nextClinicalId } from "../../../hooks/useClinicalLocalStore";
+import { daysBetween } from "../../../api/treatments";
+import {
+  frequencyOptions,
+  normalizeFrequency,
+  validateDurationDays,
+  validateFrequency,
+} from "../../../utils/treatmentFrequency";
 import {
   Dialog,
   DialogContent,
@@ -37,8 +44,9 @@ interface ClinicalEventModalProps {
   userNombre: string;
   protocolos: ProtocoloSanitario[];
   onClose: () => void;
-  onAddTratamientos: (records: TratamientoRecord[]) => void;
-  onUpdateTratamiento: (record: TratamientoRecord) => void;
+  /** Treatments are saved on the server: reject with its message to keep the modal open and show it. */
+  onAddTratamientos: (records: TratamientoRecord[]) => void | Promise<void>;
+  onUpdateTratamiento: (record: TratamientoRecord) => void | Promise<void>;
   onAddVacuna: (record: VacunaRecord) => void;
   onUpdateVacuna: (record: VacunaRecord) => void;
   onAddPesaje: (record: PesajeRecord) => void;
@@ -130,8 +138,6 @@ function combineDateTimeIso(
   return d.toISOString();
 }
 
-const FRECUENCIAS_TRATAMIENTO = ["c/24h", "c/12h", "c/8h", "c/48h", "dosis única"];
-
 export default function ClinicalEventModal({
   open,
   mode,
@@ -166,7 +172,7 @@ export default function ClinicalEventModal({
     frecuencia: "c/24h",
     fechaInicio: todayIsoDate(),
     horaInicio: nowTimeInput(),
-    fechaFin: "",
+    duracionDias: "",
     motivo: "",
     resultado: "",
     observaciones: "",
@@ -197,6 +203,7 @@ export default function ClinicalEventModal({
   });
 
   const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
 
   function loadProtocolDraft(prot: ProtocoloSanitario | undefined) {
     if (!prot) {
@@ -233,10 +240,10 @@ export default function ClinicalEventModal({
           medicamento: r.medicamento,
           dosis: r.dosis,
           via: r.via,
-          frecuencia: r.frecuencia,
+          frecuencia: normalizeFrequency(r.frecuencia),
           fechaInicio: toDateInput(r.fechaInicio) || todayIsoDate(),
           horaInicio: toTimeInput(r.fechaInicio) || "00:00",
-          fechaFin: toDateInput(r.fechaFin),
+          duracionDias: String(r.medicamentos?.[0]?.duracionDias ?? daysBetween(r.fechaInicio, r.fechaFin)),
           motivo: r.motivo,
           resultado: r.resultado ?? "",
           observaciones: r.observaciones ?? "",
@@ -290,7 +297,7 @@ export default function ClinicalEventModal({
       frecuencia: "c/24h",
       fechaInicio: todayIsoDate(),
       horaInicio: nowTimeInput(),
-      fechaFin: "",
+      duracionDias: "",
       motivo: "",
       resultado: "",
       observaciones: "",
@@ -327,8 +334,23 @@ export default function ClinicalEventModal({
     loadProtocolDraft(found);
   }
 
-  function handleSaveTratamiento(e: React.FormEvent) {
+  // Saves through the store (server) and closes only when it worked; otherwise shows the server's message.
+  async function persist(save: () => void | Promise<void>) {
+    setSaving(true);
+    setError(null);
+    try {
+      await save();
+      onClose();
+    } catch (err) {
+      setError(err instanceof Error && err.message ? err.message : "No se pudo guardar el tratamiento.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleSaveTratamiento(e: React.FormEvent) {
     e.preventDefault();
+    if (saving) return;
     if (!editTarget && tratMode === "protocolo") {
       const prot = protocolos.find((p) => p.id === selectedProtocoloId);
       if (!prot) {
@@ -378,8 +400,7 @@ export default function ClinicalEventModal({
           observaciones: m.observaciones,
         })),
       };
-      onAddTratamientos([record]);
-      onClose();
+      await persist(() => onAddTratamientos([record]));
       return;
     }
 
@@ -392,19 +413,36 @@ export default function ClinicalEventModal({
       setError("Ingresá una fecha y una hora de inicio válidas.");
       return;
     }
-    const finIso = tratForm.fechaFin ? parseDateInput(tratForm.fechaFin) : undefined;
-    if (tratForm.fechaFin && !finIso) {
-      setError("La fecha de fin no es válida.");
+    const frequencyError = validateFrequency(tratForm.frecuencia);
+    if (frequencyError) {
+      setError(frequencyError);
+      return;
+    }
+    const durationDays = tratForm.duracionDias.trim() === "" ? Number.NaN : Number(tratForm.duracionDias);
+    const durationError = validateDurationDays(durationDays);
+    if (durationError) {
+      setError(durationError);
       return;
     }
 
     const prev = editTarget?.kind === "tratamiento" ? editTarget.record : undefined;
-    const medsUnchanged =
-      !!prev?.medicamentos &&
-      prev.medicamento === tratForm.medicamento.trim() &&
+    const frecuencia = normalizeFrequency(tratForm.frecuencia);
+    // A protocol treatment with several drugs keeps them while the shown drug is untouched; a single
+    // drug always takes the duration typed here and keeps its server id (so its given doses stay).
+    const keepProtocolDrugs =
+      (prev?.medicamentos?.length ?? 0) > 1 &&
+      prev?.medicamento === tratForm.medicamento.trim() &&
       prev.dosis === tratForm.dosis.trim() &&
       prev.via === tratForm.via &&
-      prev.frecuencia === tratForm.frecuencia.trim();
+      normalizeFrequency(prev.frecuencia) === frecuencia;
+    const singleDrug = {
+      id: prev?.medicamentos?.length === 1 ? prev.medicamentos[0].id : nextClinicalId("PMED"),
+      medicamento: tratForm.medicamento.trim(),
+      dosis: tratForm.dosis.trim(),
+      via: tratForm.via,
+      frecuencia,
+      duracionDias: durationDays,
+    };
 
     const base: TratamientoRecord = {
       id: editTarget?.kind === "tratamiento" ? editTarget.record.id : nextClinicalId("TRT"),
@@ -412,9 +450,9 @@ export default function ClinicalEventModal({
       medicamento: tratForm.medicamento.trim(),
       dosis: tratForm.dosis.trim(),
       via: tratForm.via,
-      frecuencia: tratForm.frecuencia,
+      frecuencia,
       fechaInicio: startIso,
-      fechaFin: finIso,
+      fechaFin: prev?.fechaFin,
       motivo: tratForm.motivo.trim() || "Tratamiento clínico",
       responsable: editTarget?.kind === "tratamiento" ? editTarget.record.responsable : userNombre,
       resultado: tratForm.resultado ? (tratForm.resultado as ResultadoTratamiento) : undefined,
@@ -422,15 +460,12 @@ export default function ClinicalEventModal({
       patologia: editTarget?.kind === "tratamiento" ? editTarget.record.patologia : undefined,
       protocoloId: editTarget?.kind === "tratamiento" ? editTarget.record.protocoloId : undefined,
       prioridad: tratForm.prioridad,
-      medicamentos: medsUnchanged ? prev?.medicamentos : undefined,
+      medicamentos: keepProtocolDrugs ? prev?.medicamentos : [singleDrug],
     };
 
-    if (editTarget?.kind === "tratamiento") {
-      onUpdateTratamiento(base);
-    } else {
-      onAddTratamientos([base]);
-    }
-    onClose();
+    await persist(() =>
+      editTarget?.kind === "tratamiento" ? onUpdateTratamiento(base) : onAddTratamientos([base])
+    );
   }
   function handleSaveVacuna(e: React.FormEvent) {
     e.preventDefault();
@@ -713,7 +748,7 @@ export default function ClinicalEventModal({
                                 <option value="Oral">Oral</option>
                                 <option value="Tópico">Tópico</option>
                               </select>
-                              <input
+                              <select
                                 value={m.frecuencia}
                                 aria-label={`Frecuencia para ${m.medicamento}`}
                                 onChange={(e) =>
@@ -721,9 +756,12 @@ export default function ClinicalEventModal({
                                     prev.map((item, i) => (i === idx ? { ...item, frecuencia: e.target.value } : item))
                                   )
                                 }
-                                placeholder="Frecuencia"
-                                className="rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs"
-                              />
+                                className="min-h-11 rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs"
+                              >
+                                {frequencyOptions(m.frecuencia).map((f) => (
+                                  <option key={f} value={f}>{f}</option>
+                                ))}
+                              </select>
                             </div>
                           )}
                         </div>
@@ -745,7 +783,8 @@ export default function ClinicalEventModal({
 
                     <button
                       type="submit"
-                      className="w-full py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90"
+                      disabled={saving}
+                      className="w-full min-h-11 py-2.5 disabled:opacity-60 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90"
                     >
                       Aplicar Protocolo y Registrar Tratamientos
                     </button>
@@ -802,18 +841,16 @@ export default function ClinicalEventModal({
                       <label htmlFor="trat-freq" className="block font-mono text-[11px] uppercase tracking-widest text-muted-foreground mb-1">
                         Frecuencia
                       </label>
-                      <input
+                      <select
                         id="trat-freq"
-                        list="trat-freq-options"
                         value={tratForm.frecuencia}
                         onChange={(e) => setTratForm({ ...tratForm, frecuencia: e.target.value })}
-                        className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm"
-                      />
-                      <datalist id="trat-freq-options">
-                        {FRECUENCIAS_TRATAMIENTO.map((f) => (
-                          <option key={f} value={f} />
+                        className="min-h-11 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm"
+                      >
+                        {frequencyOptions(tratForm.frecuencia).map((f) => (
+                          <option key={f} value={f}>{f}</option>
                         ))}
-                      </datalist>
+                      </select>
                     </div>
                     <div>
                       <label htmlFor="trat-prio" className="block font-mono text-[11px] uppercase tracking-widest text-muted-foreground mb-1">
@@ -858,15 +895,19 @@ export default function ClinicalEventModal({
                       />
                     </div>
                     <div>
-                      <label htmlFor="trat-fin" className="block font-mono text-[11px] uppercase tracking-widest text-muted-foreground mb-1">
-                        Fecha fin (opcional)
+                      <label htmlFor="trat-dur" className="block font-mono text-[11px] uppercase tracking-widest text-muted-foreground mb-1">
+                        Duración (días) *
                       </label>
                       <input
-                        id="trat-fin"
-                        type="date"
-                        value={tratForm.fechaFin}
-                        onChange={(e) => setTratForm({ ...tratForm, fechaFin: e.target.value })}
-                        className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm"
+                        id="trat-dur"
+                        type="number"
+                        inputMode="numeric"
+                        min={1}
+                        step={1}
+                        value={tratForm.duracionDias}
+                        onChange={(e) => setTratForm({ ...tratForm, duracionDias: e.target.value })}
+                        placeholder="Ej: 3"
+                        className="min-h-11 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm"
                       />
                     </div>
                   </div>
@@ -923,7 +964,8 @@ export default function ClinicalEventModal({
 
                   <button
                     type="submit"
-                    className="w-full py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90"
+                      disabled={saving}
+                    className="w-full min-h-11 py-2.5 disabled:opacity-60 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90"
                   >
                     {editTarget ? "Guardar Cambios" : "Registrar Tratamiento"}
                   </button>

@@ -7,6 +7,7 @@ import type {
   ViaMedicamento,
 } from "../../../app/data/clinicalTypes";
 import { nextClinicalId } from "../../../hooks/useClinicalLocalStore";
+import { frequencyOptions } from "../../../utils/treatmentFrequency";
 
 interface ProtocolosManagerProps {
   protocolos: ProtocoloSanitario[];
@@ -20,14 +21,6 @@ const VIAS: { value: ViaMedicamento; label: string }[] = [
   { value: "SC", label: "SC — Subcutánea" },
   { value: "Oral", label: "Oral" },
   { value: "Tópico", label: "Tópico" },
-];
-
-const FRECUENCIAS = [
-  { value: "c/24h", label: "Cada 24h" },
-  { value: "c/12h", label: "Cada 12h" },
-  { value: "c/8h", label: "Cada 8h" },
-  { value: "c/48h", label: "Cada 48h" },
-  { value: "dosis única", label: "Dosis única" },
 ];
 
 const PRIORIDAD_BADGE: Record<PrioridadClinica, string> = {
@@ -349,10 +342,10 @@ export default function ProtocolosManager({
                         id={`med-freq-${med.id}`}
                         value={med.frecuencia}
                         onChange={(e) => updateMed(idx, { frecuencia: e.target.value })}
-                        className="w-full rounded-lg border border-border bg-card px-2.5 py-1.5 text-sm"
+                        className="w-full min-h-11 rounded-lg border border-border bg-card px-2.5 py-1.5 text-sm"
                       >
-                        {FRECUENCIAS.map((f) => (
-                          <option key={f.value} value={f.value}>{f.label}</option>
+                        {frequencyOptions(med.frecuencia).map((f) => (
+                          <option key={f} value={f}>{f}</option>
                         ))}
                       </select>
                     </div>

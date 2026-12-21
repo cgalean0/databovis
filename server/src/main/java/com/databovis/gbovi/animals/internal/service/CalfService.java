@@ -1,5 +1,6 @@
 package com.databovis.gbovi.animals.internal.service;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -12,6 +13,7 @@ import com.databovis.gbovi.animals.dtos.CalfRequest;
 import com.databovis.gbovi.animals.dtos.CalfResponse;
 import com.databovis.gbovi.animals.dtos.DeathRequest;
 import com.databovis.gbovi.animals.dtos.ExitRequest;
+import com.databovis.gbovi.animals.dtos.IdentificationRequest;
 import com.databovis.gbovi.animals.dtos.ReadyRequest;
 
 /**
@@ -37,6 +39,22 @@ public interface CalfService {
 	CalfResponse die(UUID id, DeathRequest request);
 
 	CalfResponse exit(UUID id, ExitRequest request);
+
+	CalfResponse changeIdentification(UUID id, IdentificationRequest request);
+
+	CalfResponse returnToGuachera(UUID id, String reason, String performedBy);
+
+	/**
+	 * Records on the calf's timeline a treatment applied at {@code at} (spec 024
+	 * S4): the event detail is what was applied, for example "Desparasitación".
+	 */
+	void recordTreatment(UUID id, String treatment, LocalDateTime at, String performedBy);
+
+	/**
+	 * Why the calf could not exit guachera at {@code at} (now when null), with the
+	 * same message {@link #exit} would fail with; empty when it can exit.
+	 */
+	Optional<String> exitBlocker(UUID id, LocalDateTime at);
 
 	CalfResponse admitToRecria(UUID id, String performedBy);
 
