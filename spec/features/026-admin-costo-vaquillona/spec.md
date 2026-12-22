@@ -36,7 +36,7 @@ Forma parte de la **propuesta final** que se presenta al cliente.
 
 Incluye:
 
-- **Costo real por animal** (hembras y machos), por etapa: Preparto, Guachera y Recría. Nominal y ajustado por inflación (D-05 de 025).
+- **Costo real por animal** (hembras y machos), por etapa: Preparto, Guachera y Recría. Nominal y ajustado por inflación (D-05 de 025). Se calcula por animal, pero la pantalla no lista los animales uno por uno: muestra cómo se reparten los costos (D-09).
 - **Costo de la vaquillona hasta la primera inseminación**: promedio de las hembras que llegaron al servicio.
 - **Gasto del período por sexo** (pedido del usuario, 21/12/2026): cuánto se gastó en el período elegido en hembras y en machos, en total y por animal (D-08).
 - **Simulador teórico**: costo esperado de una hembra y de un macho con duraciones estándar y los precios vigentes de hoy.
@@ -66,6 +66,18 @@ No incluye:
 - **D-05 Machos.** Mismo cálculo. Su recorrido termina en el egreso (por ejemplo a Feedlot) o en la muerte.
 - **D-06 Simulador.** Duraciones estándar del código: Preparto 1 día; Guachera 56 días (`EXIT_WINDOW_DAYS` de `CalfServiceImpl`). Recría **no tiene duración estándar** (P-01): el simulador pide los días de Recría como dato de entrada, sin valor por defecto, y lo aclara en pantalla.
 - **D-07 Dato incompleto no es cero.** Si falta un precio, el IPC de un mes o una fecha del animal, ese importe se muestra como incompleto. No se suma como $0 (criterio de la 008).
+- **D-09 Distribución en lugar de la lista** (pedido del usuario, 21/12/2026): al administrador no le interesa el costo de cada ternero.
+  - **Extremos:** para cada sexo, el animal que más costó y el que menos.
+  - **Histogramas:** dos, lado a lado, con la cantidad de terneros y su porcentaje en cada rango de costo, para ver dónde se agrupan. Se filtran por sexo.
+    - *Costo total:* hasta hoy, el egreso o la muerte. Los más viejos cuestan más.
+    - *Ejes con nombre:* el vertical es la cantidad de terneros; el horizontal, el costo que mide cada gráfico.
+    - *Costo por día de vida:* el total dividido los días de vida (mínimo un día). Compara terneros de distinta edad.
+  - **Pre-parto:** los que siguen ahí no tienen costo todavía y quedan fuera de los extremos y los gráficos.
+  - **Animales incompletos (D-07):** quedan fuera del gráfico y se avisa cuántos son.
+- **D-10 Costo por etapa** (pedido del usuario, 21/12/2026): una tarjeta por etapa (Pre-parto, Guachera, Recría) con el promedio de los animales que pasaron por ella, filtrado por sexo como los histogramas.
+  - **Medida principal:** costo por día de la etapa. Pre-parto dura horas, así que ahí se muestra por animal.
+  - **Composición:** qué parte es leche, sanidad y dieta.
+  - **Incompletos (D-07):** una etapa con un dato faltante no se suma y se cuenta aparte.
 - **D-08 Gasto del período por sexo.** El período es el mismo de Administración (último mes, 6 meses o año, hasta hoy).
   - **Gasto del período:** lo que costaron, en los días de ese período, los animales que estuvieron en el campo, separado en hembras y machos (nominal).
   - **Por animal:** ese gasto dividido por los animales de cada sexo que estuvieron algún día del período.
@@ -83,7 +95,7 @@ No incluye:
 
 | ID | Criterio | Verificación |
 |---|---|---|
-| AC-01 | El administrador ve, para cada animal, su costo por etapa y el total, nominal y ajustado. | Manual |
+| AC-01 | El administrador ve, por sexo, el animal que más costó y el que menos, y dos histogramas, por costo total y por costo por día de vida, con cuántos terneros (y qué porcentaje) caen en cada rango (D-09). | Test de cálculo + manual |
 | AC-02 | Un animal muerto muestra el costo hasta su muerte y no entra en el promedio de vaquillona. | Test de cálculo |
 | AC-03 | El promedio de vaquillona usa solo hembras egresadas de Recría a `SERVICIO`. | Test de cálculo |
 | AC-04 | Si un animal cambia de corral o su corral cambia de dieta, cada día de Recría usa los kg y el precio de la dieta de ese día. | Test de cálculo |
@@ -93,6 +105,7 @@ No incluye:
 | AC-08 | Usable a 360 px, tablet y escritorio. | Manual |
 | AC-09 | Pruebas de Node y `pnpm build` en verde. | Comando |
 | AC-10 | La pestaña Por animal muestra, para el período elegido, el gasto total y por animal de hembras y de machos. Solo cuentan los días dentro del período, y los animales incompletos quedan afuera con aviso. | Test de cálculo + manual |
+| AC-11 | Para cada etapa, el administrador ve el costo por día (por animal en Pre-parto), el promedio por animal y qué parte es leche, sanidad y dieta, filtrado por sexo (D-10). | Test de cálculo + manual |
 
 ## Contrato de API
 
