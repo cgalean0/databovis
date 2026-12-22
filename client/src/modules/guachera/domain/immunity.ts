@@ -23,9 +23,8 @@ export const WINDOW_START_HOURS = 24;
 export const WINDOW_END_HOURS = 48;
 
 export function classifySerumBrix(serumBrix: number): ImmunityLevel {
-  // Compare in tenths, so 9.4 is not read as 9.3999.
-  const tenths = Math.round(serumBrix * 10);
-  return IMMUNITY_LEVELS.find((l) => tenths >= Math.round(l.min * 10))?.level ?? "MALA";
+  // A tiny tolerance absorbs float noise (9.4 read as 9.3999) without rounding 8.09 up to 8.1.
+  return IMMUNITY_LEVELS.find((l) => serumBrix + 1e-9 >= l.min)?.level ?? "MALA";
 }
 
 /** Whole hours from birth to `at`; both are local date-times from the API. */

@@ -19,6 +19,7 @@ describe("passive immunity by serum Brix (feature 027 S1)", () => {
     assert.equal(classifySerumBrix(8.8), "REGULAR");
     assert.equal(classifySerumBrix(8.1), "REGULAR");
     assert.equal(classifySerumBrix(8.0), "MALA");
+    assert.equal(classifySerumBrix(8.09), "MALA");
     assert.equal(classifySerumBrix(0), "MALA");
   });
 

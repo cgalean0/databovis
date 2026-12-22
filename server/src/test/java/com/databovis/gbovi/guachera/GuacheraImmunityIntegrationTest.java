@@ -89,6 +89,8 @@ class GuacheraImmunityIntegrationTest {
 				.andExpect(jsonPath("$.message").value("El Brix sérico debe estar entre 0 y 20."));
 		record(calf, "null", NOW, VET).andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.message").value("El Brix sérico debe estar entre 0 y 20."));
+		record(calf, "9.45", NOW, VET).andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.message").value("El Brix sérico admite un decimal como máximo."));
 		mvc.perform(get("/api/v1/guachera/immunity")).andExpect(jsonPath("$", hasSize(0)));
 	}
 
@@ -117,6 +119,7 @@ class GuacheraImmunityIntegrationTest {
 	void immunity_onlyTheGuacheraVetWrites() throws Exception {
 		String calf = calfInGuachera("H");
 		record(calf, "9.0", NOW, PEON).andExpect(status().isForbidden());
+		record(calf, "9.0", NOW, "partero@campo.com").andExpect(status().isForbidden());
 		mvc.perform(get("/api/v1/guachera/immunity")).andExpect(jsonPath("$", hasSize(0)));
 	}
 

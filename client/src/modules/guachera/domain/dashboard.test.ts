@@ -22,11 +22,13 @@ describe("guachera vet dashboard (feature 027 S2)", () => {
   it("keeps an unknown reason as its own disease, ignoring case and accents", () => {
     assert.equal(symptomGroup("Artritis"), "Artritis");
     assert.equal(symptomGroup("artrítis"), "Artritis");
+    assert.equal(symptomGroup("Cojera"), "Cojera");
   });
 
   it("does not count prevention as a disease", () => {
     assert.equal(symptomGroup("Prevención"), null);
     assert.equal(symptomGroup("Vacuna clostridial"), null);
+    assert.equal(symptomGroup("Vacunación"), null);
   });
 
   it("ranks the diseases by cases and counts the calves they hit", () => {
