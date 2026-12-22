@@ -7,8 +7,8 @@ Desde el 22/12/2026 los cambios sobre lo que ya existe entran como **mejora** (r
 | M-01 | Seed con Recría completa: ingresos, pesajes, dietas por corral, egresos a servicio y feedlot, y muertes en Recría. Con eso el seed tiene muertes en las tres etapas. | #55 | hecha |
 | M-02 | Precios del precargado de costos (025) con mejores fuentes. Detalle en [M-02-precios.md](M-02-precios.md). | #56 | hecha |
 | M-03 | Seed con sanidad: tratamientos de Guachera con sus dosis dadas y dosis al nacer en las camadas. | #57 | hecha |
-| M-04 | Tablero de mortalidad con Recría, comparación por etapa y sin proyección de desleche; seed con muertes en todas las semanas de vida y en Recría todos los meses. | `mejora/tablero-mortalidad` | en revisión |
-| M-05 | Administración más simple: sin Pre-parto en el menú, histogramas de Por animal con barras lado a lado y sin aclaraciones de más, e historial de precios más legible. | `mejora/tablero-mortalidad` | en revisión |
+| M-04 | Tablero de mortalidad con Recría, comparación por etapa y sin proyección de desleche; seed con muertes en todas las semanas de vida y en Recría todos los meses. | #58 | en revisión |
+| M-05 | Administración más simple: sin Pre-parto en el menú, histogramas de Por animal con barras lado a lado y sin aclaraciones de más, e historial de precios más legible. | #58 | en revisión |
 
 ## M-01 · Seed con Recría completa
 
