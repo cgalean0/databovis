@@ -70,6 +70,7 @@ No incluye:
   - **Extremos:** para cada sexo, el animal que más costó y el que menos.
   - **Histogramas:** dos, lado a lado, con la cantidad de terneros y su porcentaje en cada rango de costo, para ver dónde se agrupan. Se filtran por sexo.
     - *Costo total:* hasta hoy, el egreso o la muerte. Los más viejos cuestan más.
+    - *Por sexo:* cada barra se apila en hembras (rosa) y machos (azul), con leyenda. Así se ve que cada pico del costo por día es un sexo.
     - *Ejes con nombre:* el vertical es la cantidad de terneros; el horizontal, el costo que mide cada gráfico.
     - *Costo por día de vida:* el total dividido los días de vida (mínimo un día). Compara terneros de distinta edad.
   - **Pre-parto:** los que siguen ahí no tienen costo todavía y quedan fuera de los extremos y los gráficos.
@@ -78,6 +79,11 @@ No incluye:
   - **Medida principal:** costo por día de la etapa. Pre-parto dura horas, así que ahí se muestra por animal.
   - **Composición:** qué parte es leche, sanidad y dieta.
   - **Incompletos (D-07):** una etapa con un dato faltante no se suma y se cuenta aparte.
+- **D-11 Costo por semana de vida** (pedido del usuario, 21/12/2026): cuánto cuesta un ternero en cada semana desde que nació, por sexo y con el mismo filtro.
+  - **Semana 1:** el día de campo del nacimiento y los seis siguientes.
+  - **Solo semanas completas:** si hoy, el egreso o la muerte caen dentro de una semana, esa semana no cuenta para ese ternero, para no bajar el promedio.
+  - **Medidas:** la franja va del percentil 10 al 90 (el 80 % de los terneros cuesta entre esos valores) y la línea es la mediana.
+  - **Corte:** se muestran las semanas mientras al menos 5 terneros las hayan terminado.
 - **D-08 Gasto del período por sexo.** El período es el mismo de Administración (último mes, 6 meses o año, hasta hoy).
   - **Gasto del período:** lo que costaron, en los días de ese período, los animales que estuvieron en el campo, separado en hembras y machos (nominal).
   - **Por animal:** ese gasto dividido por los animales de cada sexo que estuvieron algún día del período.
@@ -106,6 +112,7 @@ No incluye:
 | AC-09 | Pruebas de Node y `pnpm build` en verde. | Comando |
 | AC-10 | La pestaña Por animal muestra, para el período elegido, el gasto total y por animal de hembras y de machos. Solo cuentan los días dentro del período, y los animales incompletos quedan afuera con aviso. | Test de cálculo + manual |
 | AC-11 | Para cada etapa, el administrador ve el costo por día (por animal en Pre-parto), el promedio por animal y qué parte es leche, sanidad y dieta, filtrado por sexo (D-10). | Test de cálculo + manual |
+| AC-12 | Para cada semana de vida, el administrador ve entre qué valores cuesta el 80 % de los terneros y la mediana, por sexo, y cuántos terneros la terminaron (D-11). | Test de cálculo + manual |
 
 ## Contrato de API
 
