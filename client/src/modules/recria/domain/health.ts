@@ -92,3 +92,17 @@ export function buildProtocolTreatments(protocolo: ProtocoloSanitario, ctx: Buil
     ...(m.observaciones ? { observaciones: m.observaciones } : {}),
   }));
 }
+
+/** One line of the calf's clinical history, with the area that recorded it. */
+export type HistoryEntry = TratamientoRecord & { areaLabel: "Guachera" | "Recría" };
+
+/**
+ * Fix: the calf's clinical history in Recría also shows what Guachera treated, so the vet sees
+ * the whole story; newest first.
+ */
+export function clinicalHistory(byArea: { RECRIA: readonly TratamientoRecord[]; GUACHERA: readonly TratamientoRecord[] }): HistoryEntry[] {
+  return [
+    ...byArea.RECRIA.map((t) => ({ ...t, areaLabel: "Recría" as const })),
+    ...byArea.GUACHERA.map((t) => ({ ...t, areaLabel: "Guachera" as const })),
+  ].sort((a, b) => b.fechaInicio.localeCompare(a.fechaInicio));
+}

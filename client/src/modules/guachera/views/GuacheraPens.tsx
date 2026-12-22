@@ -1,11 +1,13 @@
 import { animalNumber } from "../../../utils/ids";
-import { useId, useMemo, useState, type FormEvent } from "react";
-import { ArrowLeft, Plus, MoveRight } from "lucide-react";
+import { useEffect, useId, useMemo, useState, type FormEvent } from "react";
+import { ArrowLeft, Plus, MoveRight, X } from "lucide-react";
 import type { Ternero } from "../../../types";
 import CalfLookup from "../../../components/ui/CalfLookup";
+import AnimalNumber from "../../../components/ui/AnimalNumber";
 import { Pagination, usePagination } from "../../../components/ui/Pagination";
 import {
   assignCalfToPen,
+  assignCalvesToPen,
   createGuacheraPen,
   describePenError,
   resolveReturn,
@@ -17,11 +19,15 @@ import PenEventPanel from "../components/PenEventPanel";
 import {
   PEN_CAPACITY,
   PEN_KIND_LABEL,
+  addToBatch,
   assignableCalves,
+  freePlaces,
   penOf,
+  readPenDraft,
   validatePenName,
   weekOfLife,
   weekRangeLabel,
+  writePenDraft,
   type GuacheraPen,
   type PenKind,
 } from "../domain/pens.ts";
@@ -63,7 +69,11 @@ export default function GuacheraPens({
   onChanged,
   onRetry,
 }: GuacheraPensProps) {
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  // Fix: the open pen survives looking something up in another section.
+  const [selectedId, setSelectedId] = useState<string | null>(() => readPenDraft().openPenId);
+  useEffect(() => {
+    writePenDraft({ ...readPenDraft(), openPenId: selectedId });
+  }, [selectedId]);
   const [message, setMessage] = useState<string | null>(null);
   const selected = pens.find((p) => p.id === selectedId) ?? null;
 
@@ -109,6 +119,7 @@ export default function GuacheraPens({
       <ReturnedCalves returns={returns} pens={pens} calves={calves} performedBy={performedBy} onChanged={changed} />
 
       <CreatePenForm
+        pens={pens}
         performedBy={performedBy}
         onCreated={async (pen) => {
           await changed(`Corral "${pen.name}" creado.`);
@@ -183,7 +194,15 @@ export default function GuacheraPens({
   );
 }
 
-function CreatePenForm({ performedBy, onCreated }: { performedBy: string; onCreated: (pen: GuacheraPen) => Promise<void> }) {
+function CreatePenForm({
+  pens,
+  performedBy,
+  onCreated,
+}: {
+  pens: GuacheraPen[];
+  performedBy: string;
+  onCreated: (pen: GuacheraPen) => Promise<void>;
+}) {
   const uid = useId();
   const [kind, setKind] = useState<PenKind>("MACHOS");
   const [name, setName] = useState("");
@@ -195,7 +214,7 @@ function CreatePenForm({ performedBy, onCreated }: { performedBy: string; onCrea
     event.preventDefault();
     if (saving) return;
     setServerError(null);
-    const invalid = validatePenName(name);
+    const invalid = validatePenName(name, pens);
     setError(invalid ?? undefined);
     if (invalid) {
       document.getElementById(`${uid}-name`)?.focus();
@@ -401,28 +420,53 @@ function AddCalfForm({
   onChanged: (message: string) => Promise<void>;
 }) {
   const uid = useId();
-  const [calfId, setCalfId] = useState("");
+  // Fix: the vet finds several calves, one search each, and adds them all with one click.
+  // Kept per pen while the vet goes elsewhere and comes back (fix); cleared once added.
+  const [kept, setBatch] = useState<string[]>(() => readPenDraft().batches[pen.id] ?? []);
+  useEffect(() => {
+    const draft = readPenDraft();
+    writePenDraft({ ...draft, batches: { ...draft.batches, [pen.id]: kept } });
+  }, [kept, pen.id]);
   const [error, setError] = useState<string | undefined>();
   const [serverError, setServerError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  // Same candidates as before (pen's sex, not already in it), found by number (feature 026 S9).
+  const [lookupKey, setLookupKey] = useState(0);
+  // A kept calf that meanwhile left Guachera or went into this pen is not listed.
+  const eligible = useMemo(() => assignableCalves(calves, pen), [calves, pen]);
+  const batch = useMemo(() => kept.filter((id) => eligible.some((c) => c.id === id)), [kept, eligible]);
+  // Same candidates as before (pen's sex, not already in it), found by number (feature 026 S9),
+  // minus the ones already in the list.
   const options = useMemo(
     () =>
-      assignableCalves(calves, pen).map((calf) => ({
-        id: calf.id,
-        senasaId: calf.senasaId ?? calf.botonIdentificatorio,
-        caravana: calf.caravana || null,
-        sex: calf.sexo,
-      })),
-    [calves, pen],
+      eligible
+        .filter((calf) => !batch.includes(calf.id))
+        .map((calf) => ({
+          id: calf.id,
+          senasaId: calf.senasaId ?? calf.botonIdentificatorio,
+          caravana: calf.caravana || null,
+          sex: calf.sexo,
+        })),
+    [eligible, batch],
   );
-  const [lookupKey, setLookupKey] = useState(0);
+  const room = freePlaces(pen);
+  const count = batch.length;
+  const noun = count === 1 ? "animal" : "animales";
+
+  function pick(id: string) {
+    const next = addToBatch(batch, id, pen);
+    setBatch(next.ids);
+    setError(next.error ?? undefined);
+    setServerError(null);
+    // A fresh, empty search for the next number.
+    setLookupKey((k) => k + 1);
+    requestAnimationFrame(() => document.getElementById(uid)?.focus());
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (saving) return;
     setServerError(null);
-    if (!calfId) {
+    if (count === 0) {
       setError("Buscá el animal por su número y elegilo.");
       document.getElementById(uid)?.focus();
       return;
@@ -430,11 +474,13 @@ function AddCalfForm({
     setError(undefined);
     setSaving(true);
     try {
-      await assignCalfToPen(calfId, pen.id, performedBy);
-      const calf = calves.find((c) => c.id === calfId);
-      setCalfId("");
+      await assignCalvesToPen(pen.id, batch, performedBy);
+      const only = count === 1 ? calves.find((c) => c.id === batch[0]) : undefined;
+      setBatch([]);
       setLookupKey((k) => k + 1);
-      await onChanged(`${calf ? calfLabel(calf) : "Animal"} agregado a ${pen.name}.`);
+      await onChanged(
+        only ? `${calfLabel(only)} agregado a ${pen.name}.` : `${count} animales agregados a ${pen.name}.`,
+      );
     } catch (e) {
       setServerError(describePenError(e));
     } finally {
@@ -444,40 +490,63 @@ function AddCalfForm({
 
   return (
     <form onSubmit={handleSubmit} noValidate className="rounded-xl border bg-card p-4 space-y-3">
-      <p className={LABEL}>Agregar un animal por su número</p>
-      {options.length === 0 ? (
+      <p className={LABEL}>
+        Agregar animales por su número · {room === 1 ? "queda 1 lugar" : `quedan ${room} lugares`}
+      </p>
+      {options.length === 0 && count === 0 ? (
         <p className="text-sm text-muted-foreground">
           No hay {pen.kind === "MACHOS" ? "machos" : "hembras"} en guachera para agregar.
         </p>
       ) : (
         <>
-          <CalfLookup
-            key={lookupKey}
-            calves={options}
-            loading={false}
-            selectedId={calfId}
-            onSelect={(id) => {
-              setCalfId(id);
-              setError(undefined);
-            }}
-            inputId={uid}
-            error={error}
-          />
-          {calfId ? (
-            <p className="text-sm text-muted-foreground">
-              {(() => {
-                const calf = calves.find((c) => c.id === calfId);
-                const current = penOf(pens, calfId);
-                return calf
-                  ? `Semana ${weekOfLife(calf.fechaNacimiento)}${current ? ` · ahora en ${current.name}` : " · sin corral"}`
-                  : null;
-              })()}
-            </p>
+          {count < room ? (
+            <CalfLookup
+              key={lookupKey}
+              calves={options}
+              loading={false}
+              selectedId=""
+              onSelect={pick}
+              inputId={uid}
+              error={error}
+            />
+          ) : (
+            <p className="text-sm text-muted-foreground">La lista ya completa los lugares libres del corral.</p>
+          )}
+          {count > 0 ? (
+            <ul aria-label="Animales para agregar" className="space-y-2">
+              {batch.map((id) => {
+                const calf = calves.find((c) => c.id === id);
+                const current = penOf(pens, id);
+                return (
+                  <li key={id} className="flex min-h-12 items-center justify-between gap-3 rounded-lg border bg-background px-3 py-2">
+                    <div className="min-w-0">
+                      {calf ? <AnimalNumber animal={calf} /> : null}
+                      <p className="text-sm text-muted-foreground">
+                        {calf ? `Semana ${weekOfLife(calf.fechaNacimiento)}` : ""}
+                        {current ? ` · ahora en ${current.name}` : " · sin corral"}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      aria-label={`Quitar ${calf ? animalNumber(calf) : "animal"} de la lista`}
+                      onClick={() => {
+                        setBatch((prev) => prev.filter((x) => x !== id));
+                        setError(undefined);
+                      }}
+                      className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border touch-manipulation hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
+                    >
+                      <X size={16} aria-hidden="true" />
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
           ) : null}
+          {count >= room && error ? <p role="alert" className={ALERT}>{error}</p> : null}
           {serverError ? <p role="alert" className={ALERT}>{serverError}</p> : null}
           <button type="submit" disabled={saving} className={PRIMARY}>
             <Plus size={15} aria-hidden="true" />
-            {saving ? "Agregando…" : "Agregar al corral"}
+            {saving ? "Agregando…" : count > 0 ? `Agregar ${count} ${noun} al corral` : "Agregar al corral"}
           </button>
         </>
       )}

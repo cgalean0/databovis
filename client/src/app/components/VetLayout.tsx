@@ -7,6 +7,8 @@ import { vetMenus } from "./vetMenus";
 export interface VetNavItem {
   id: string;
   label: string;
+  /** Shorter text for the bottom tab when the label does not fit (e.g. "Ingresos"). */
+  shortLabel?: string;
   icon: LucideIcon;
   count?: number | null;
   /** Not built yet: shown disabled with a "Pronto" tag. */
@@ -73,12 +75,13 @@ function SidebarItem({ item, active, onPick }: SidebarItemProps) {
 
 interface BottomTabProps {
   label: string;
+  shortLabel?: string;
   icon: LucideIcon;
   active: boolean;
   onPick: () => void;
 }
 
-function BottomTab({ label, icon: Icon, active, onPick }: BottomTabProps) {
+function BottomTab({ label, shortLabel, icon: Icon, active, onPick }: BottomTabProps) {
   return (
     <li className="relative flex">
       {active ? (
@@ -90,13 +93,14 @@ function BottomTab({ label, icon: Icon, active, onPick }: BottomTabProps) {
       <button
         type="button"
         aria-current={active ? "page" : undefined}
+        aria-label={shortLabel ? label : undefined}
         onClick={onPick}
         className={`flex min-h-[60px] w-full flex-col items-center justify-center gap-1 px-1 py-2 text-[11px] font-semibold transition-colors touch-manipulation focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#d8d1b8] ${
           active ? "bg-[#2b3f19] text-[#fbf8f1]" : "text-[#d5d0c0]/80 hover:text-[#fbf8f1]"
         }`}
       >
         <Icon size={18} strokeWidth={active ? 2.25 : 1.8} aria-hidden="true" />
-        <span className="truncate">{label}</span>
+        <span className="block max-w-full truncate">{shortLabel ?? label}</span>
       </button>
     </li>
   );
@@ -248,10 +252,11 @@ export default function VetLayout({
         }}
       >
         <ul className="grid h-full" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
-          {bottomItems.map(({ id, label, icon }) => (
+          {bottomItems.map(({ id, label, shortLabel, icon }) => (
             <BottomTab
               key={id}
               label={label}
+              shortLabel={shortLabel}
               icon={icon}
               active={activeId === id}
               onPick={() => {

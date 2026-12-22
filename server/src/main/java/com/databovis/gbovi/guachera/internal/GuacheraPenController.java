@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.databovis.gbovi.guachera.internal.GuacheraPenDtos.AssignManyRequest;
 import com.databovis.gbovi.guachera.internal.GuacheraPenDtos.AssignPenRequest;
 import com.databovis.gbovi.guachera.internal.GuacheraPenDtos.PenMoveResponse;
 import com.databovis.gbovi.guachera.internal.GuacheraPenDtos.PenRequest;
@@ -48,6 +49,11 @@ class GuacheraPenController extends GuacheraPenExceptions.Handler {
 	@PostMapping("/calves/{id}/pen")
 	PenResponse assign(@PathVariable UUID id, @Valid @RequestBody AssignPenRequest request) {
 		return service.assign(id, request.penId(), request.performedBy());
+	}
+
+	@PostMapping("/pens/{id}/calves")
+	PenResponse assignMany(@PathVariable UUID id, @Valid @RequestBody AssignManyRequest request) {
+		return service.assignMany(id, request.calfIds(), request.performedBy());
 	}
 
 	@GetMapping("/calves/{id}/pen-moves")

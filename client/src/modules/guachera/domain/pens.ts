@@ -75,10 +75,88 @@ export function applyPenStages(calves: readonly Ternero[], pens: readonly Guache
   });
 }
 
-/** Same messages as the server. */
-export function validatePenName(name: string): string | null {
+/** What makes two pen names the same, as on the server: case and extra spaces do not count. */
+function penNameKey(name: string): string {
+  return name.trim().replace(/\s+/g, " ").toLowerCase();
+}
+
+/** Same messages as the server; a name already used by another pen is rejected (fix). */
+export function validatePenName(name: string, pens: readonly GuacheraPen[] = []): string | null {
   const trimmed = name.trim();
   if (!trimmed) return "Poné un nombre al corral.";
   if (trimmed.length > 60) return "El nombre del corral no puede superar los 60 caracteres.";
-  return null;
+  const taken = pens.find((p) => penNameKey(p.name) === penNameKey(trimmed));
+  return taken ? `Ya existe un corral llamado «${taken.name}».` : null;
+}
+
+/** Places left in the pen. */
+export function freePlaces(pen: GuacheraPen): number {
+  return Math.max(0, PEN_CAPACITY - pen.calfIds.length);
+}
+
+/**
+ * Adds a calf to the list the vet puts in the pen in one step (fix): no repeats, and never more
+ * than the pen's free places, with the server's message when it is full.
+ */
+export function addToBatch(ids: readonly string[], id: string, pen: GuacheraPen): { ids: string[]; error: string | null } {
+  if (ids.includes(id)) return { ids: [...ids], error: null };
+  const room = freePlaces(pen);
+  if (ids.length >= room) {
+    return {
+      ids: [...ids],
+      error:
+        room === 0
+          ? `El corral ya tiene ${PEN_CAPACITY} animales.`
+          : `El corral tiene lugar para ${room} ${room === 1 ? "animal más" : "animales más"}.`,
+    };
+  }
+  return { ids: [...ids, id], error: null };
+}
+
+/** What the vet was doing in "Corrales": the open pen and, per pen, the calves listed to add (fix). */
+export interface PenDraft {
+  openPenId: string | null;
+  batches: Record<string, string[]>;
+}
+
+const PEN_DRAFT_KEY = "databovis.guachera.penDraft.v1";
+type DraftStorage = Pick<Storage, "getItem" | "setItem">;
+
+function sessionStore(): DraftStorage | undefined {
+  return typeof window === "undefined" ? undefined : window.sessionStorage;
+}
+
+function isPenDraft(value: unknown): value is PenDraft {
+  if (typeof value !== "object" || value === null) return false;
+  const v = value as Record<string, unknown>;
+  const batches = v.batches;
+  return (
+    (v.openPenId === null || typeof v.openPenId === "string") &&
+    typeof batches === "object" &&
+    batches !== null &&
+    Object.values(batches).every((ids) => Array.isArray(ids) && ids.every((id) => typeof id === "string"))
+  );
+}
+
+/**
+ * The draft survives leaving "Corrales" to look something up (the section unmounts), and lasts
+ * until the tab closes: it lives in session storage, not in the server.
+ */
+export function readPenDraft(storage: DraftStorage | undefined = sessionStore()): PenDraft {
+  try {
+    const raw = storage?.getItem(PEN_DRAFT_KEY);
+    const parsed: unknown = raw ? JSON.parse(raw) : null;
+    if (isPenDraft(parsed)) return parsed;
+  } catch {
+    // Broken value: start over.
+  }
+  return { openPenId: null, batches: {} };
+}
+
+export function writePenDraft(draft: PenDraft, storage: DraftStorage | undefined = sessionStore()): void {
+  try {
+    storage?.setItem(PEN_DRAFT_KEY, JSON.stringify(draft));
+  } catch {
+    // Storage full or blocked: the draft only lives on screen.
+  }
 }

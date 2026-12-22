@@ -1,60 +1,56 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { receivePlan, type ArrivalGroup } from "./receive.ts";
+import { ARRIVAL_PAGE_SIZE, arrivalGroups, receivePlan, type ArrivalGroup } from "./receive.ts";
+
+const calf = (id: string, caravana: string | null = null) => ({
+  id,
+  senasaId: `000000000${id.length}`,
+  caravana,
+  sex: "M",
+  admittedAt: null,
+});
 
 const group: ArrivalGroup = {
   groupId: "g1",
   sentBy: "vet@campo.com",
   sentAt: "2026-12-20T09:00:00",
-  calves: [
-    { id: "a", senasaId: "0000000001", caravana: "CAR-1", sex: "M", admittedAt: null },
-    { id: "b", senasaId: "0000000002", caravana: null, sex: "M", admittedAt: null },
-  ],
+  calves: [calf("a", "0000000011"), calf("b", "0000000022"), calf("c", "0000000033")],
 };
 
-describe("recría receives a group (spec 024 S5)", () => {
-  const ok = { accept: true, reason: "", idOk: true };
-
-  it("accepts every corroborated calf into the chosen pen", () => {
-    const plan = receivePlan(group, { a: ok, b: ok }, "p1");
-    assert.equal(plan.error, null);
-    assert.deepEqual(plan.accepted, ["a", "b"]);
-    assert.deepEqual(plan.rejected, []);
-    assert.deepEqual(plan.idChanges, []);
+describe("recría receives a group (fix: by checkbox, no single arrivals)", () => {
+  it("shows 5 calves per page", () => {
+    assert.equal(ARRIVAL_PAGE_SIZE, 5);
   });
 
-  it("asks to corroborate the caravana and botón of each accepted calf (S7)", () => {
-    assert.equal(receivePlan(group, { a: ok }, "p1").error, "Corroborá la caravana y el botón de 0000000002.");
+  it("a calf that came alone is a group of one, never an 'enviados de a uno' list", () => {
+    const groups = arrivalGroups([
+      group,
+      { groupId: null, sentBy: null, sentAt: null, calves: [calf("x"), calf("y")] },
+    ]);
+    assert.equal(groups.length, 3);
+    assert.deepEqual(groups.map((g) => g.calves.map((c) => c.id)), [["a", "b", "c"], ["x"], ["y"]]);
+    assert.ok(groups.every((g) => g.key));
+    assert.notEqual(groups[1].key, groups[2].key);
   });
 
-  it("a calf that lost its caravana or botón gets the new numbers before it is admitted (S7)", () => {
-    const plan = receivePlan(group, { a: { accept: true, reason: "", idOk: false, newCaravana: "CAR-9", newSenasa: "" }, b: ok }, "p1");
-    assert.equal(plan.error, null);
-    assert.deepEqual(plan.idChanges, [{ calfId: "a", caravana: "CAR-9", senasaId: "0000000001" }]);
+  it("admits only the checked calves into the chosen pen; the rest keep waiting", () => {
+    const plan = receivePlan(group, { a: { mode: "ingresar", reason: "" }, c: { mode: "ingresar", reason: "" } }, "p1");
+    assert.deepEqual(plan, { accepted: ["a", "c"], rejected: [], error: null });
+  });
+
+  it("rejects with a reason, together with the admitted ones", () => {
+    const plan = receivePlan(group, { a: { mode: "ingresar", reason: "" }, b: { mode: "rechazar", reason: " Diarrea " } }, "p1");
+    assert.deepEqual(plan, { accepted: ["a"], rejected: [{ calfId: "b", reason: "Diarrea" }], error: null });
+  });
+
+  it("asks for at least one calf, a reason per rejection and the pen", () => {
+    assert.equal(receivePlan(group, {}, "p1").error, "Elegí al menos un animal.");
     assert.equal(
-      receivePlan(group, { a: { accept: true, reason: "", idOk: false }, b: ok }, "p1").error,
-      "CAR-1: Ingresá la caravana o el botón nuevo.",
+      receivePlan(group, { b: { mode: "rechazar", reason: " " } }, "").error,
+      "Indicá el motivo del rechazo de 0000000022.",
     );
-  });
-
-  it("rejects the calves marked so, each with its reason", () => {
-    const plan = receivePlan(group, { a: ok, b: { accept: false, reason: " Tos " } }, "p1");
-    assert.equal(plan.error, null);
-    assert.deepEqual(plan.accepted, ["a"]);
-    assert.deepEqual(plan.rejected, [{ calfId: "b", reason: "Tos" }]);
-  });
-
-  it("asks for the reason of each rejection, naming the calf", () => {
-    assert.equal(
-      receivePlan(group, { a: ok, b: { accept: false, reason: "" } }, "p1").error,
-      "Indicá el motivo del rechazo de 0000000002.",
-    );
-  });
-
-  it("asks for a pen only when some calf is accepted", () => {
-    assert.equal(receivePlan(group, { a: ok, b: ok }, "").error, "Elegí el corral del animal.");
-    const allRejected = receivePlan(group, { a: { accept: false, reason: "x" }, b: { accept: false, reason: "y" } }, "");
-    assert.equal(allRejected.error, null);
+    assert.equal(receivePlan(group, { a: { mode: "ingresar", reason: "" } }, "").error, "Elegí el corral del animal.");
+    assert.equal(receivePlan(group, { b: { mode: "rechazar", reason: "Bajo peso" } }, "").error, null);
   });
 });

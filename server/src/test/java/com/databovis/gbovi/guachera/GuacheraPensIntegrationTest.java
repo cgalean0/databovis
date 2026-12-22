@@ -217,6 +217,58 @@ class GuacheraPensIntegrationTest {
 				.andExpect(jsonPath("$.message").value("Elegí el corral."));
 	}
 
+	// --- Fix: unique pen names, several animals at once ----------------------------------
+
+	@Test
+	void fix_aPenNameIsUnique_ignoringCaseAndSpaces() throws Exception {
+		createPen("MACHOS", "Corral 23").andExpect(status().isCreated());
+		createPen("TRANSICION", "  corral   23 ").andExpect(status().isConflict())
+				.andExpect(jsonPath("$.message").value("Ya existe un corral llamado «Corral 23»."));
+		createPen("MACHOS", "Corral 24").andExpect(status().isCreated());
+		mvc.perform(get("/api/v1/guachera/pens")).andExpect(jsonPath("$", hasSize(2)));
+	}
+
+	@Test
+	void fix_theVetAddsSeveralAnimalsAtOnce_andEachMoveIsRecorded() throws Exception {
+		String pen = penId(createPen("MACHOS", "Corral A"));
+		String first = calfInGuachera("M");
+		String second = calfInGuachera("M");
+		String third = calfInGuachera("M");
+		assignMany(pen, first, second, third).andExpect(status().isOk()).andExpect(jsonPath("$.animals").value(3))
+				.andExpect(jsonPath("$.calfIds", hasSize(3)));
+		mvc.perform(get("/api/v1/guachera/calves/{id}/pen-moves", second)).andExpect(jsonPath("$", hasSize(1)))
+				.andExpect(jsonPath("$[0].toPenName").value("Corral A"));
+	}
+
+	@Test
+	void fix_severalAtOnce_isAllOrNothing() throws Exception {
+		String pen = penId(createPen("MACHOS", "Corral A"));
+		String male = calfInGuachera("M");
+		String female = calfInGuachera("H");
+		assignMany(pen, male, female).andExpect(status().isConflict())
+				.andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.endsWith(": En un corral de machos solo van machos.")));
+		mvc.perform(get("/api/v1/guachera/pens")).andExpect(jsonPath("$[0].animals").value(0));
+	}
+
+	@Test
+	void fix_severalAtOnce_mustFitInThePen() throws Exception {
+		String pen = penId(createPen("MACHOS", "Corral A"));
+		for (int i = 0; i < 10; i++) {
+			assign(calfInGuachera("M"), pen).andExpect(status().isOk());
+		}
+		assignMany(pen, calfInGuachera("M"), calfInGuachera("M"), calfInGuachera("M"))
+				.andExpect(status().isConflict())
+				.andExpect(jsonPath("$.message").value("El corral tiene lugar para 2 animales más."));
+		mvc.perform(get("/api/v1/guachera/pens")).andExpect(jsonPath("$[0].animals").value(10));
+	}
+
+	@Test
+	void fix_severalAtOnce_needsAtLeastOneAnimal() throws Exception {
+		String pen = penId(createPen("MACHOS", "Corral A"));
+		assignMany(pen).andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.message").value("Elegí al menos un animal."));
+	}
+
 	// --- helpers -------------------------------------------------------------------
 
 	private ResultActions createPen(String kind, String name) throws Exception {
@@ -231,6 +283,13 @@ class GuacheraPensIntegrationTest {
 	private ResultActions assign(String calfId, String penId) throws Exception {
 		return mvc.perform(post("/api/v1/guachera/calves/{id}/pen", calfId).contentType(APPLICATION_JSON)
 				.content("{\"penId\":\"" + penId + "\",\"performedBy\":\"" + VET + "\"}"));
+	}
+
+	private ResultActions assignMany(String penId, String... calfIds) throws Exception {
+		String ids = String.join("\",\"", calfIds);
+		return mvc.perform(post("/api/v1/guachera/pens/{id}/calves", penId).contentType(APPLICATION_JSON)
+				.content("{\"calfIds\":[" + (calfIds.length == 0 ? "" : "\"" + ids + "\"") + "],\"performedBy\":\""
+						+ VET + "\"}"));
 	}
 
 	private String calfInGuachera(String sex) throws Exception {

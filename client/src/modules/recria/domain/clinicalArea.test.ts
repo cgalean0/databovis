@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { filterByArea, recordArea, stampArea } from "../../../app/data/clinicalAreas.ts";
 import type { TratamientoRecord } from "../../../app/data/clinicalTypes.ts";
+import { clinicalHistory } from "./health.ts";
 
 function treatment(id: string, area?: "GUACHERA" | "RECRIA"): TratamientoRecord {
   return {
@@ -35,5 +36,26 @@ describe("clinical record area tagging", () => {
     const [stamped] = stampArea([original], "RECRIA");
     assert.equal(stamped.area, "RECRIA");
     assert.equal(original.area, undefined);
+  });
+});
+
+describe("recría clinical history carries guachera's (fix)", () => {
+  it("lists recría and guachera treatments together, newest first, each with its area", () => {
+    const old = { ...treatment("g1", "GUACHERA"), fechaInicio: "2026-10-01" };
+    const mid = { ...treatment("g2", "GUACHERA"), fechaInicio: "2026-11-15T10:00:00" };
+    const recent = { ...treatment("r1", "RECRIA"), fechaInicio: "2026-12-20" };
+    const history = clinicalHistory({ RECRIA: [recent], GUACHERA: [old, mid] });
+    assert.deepEqual(
+      history.map((h) => [h.id, h.areaLabel]),
+      [
+        ["r1", "Recría"],
+        ["g2", "Guachera"],
+        ["g1", "Guachera"],
+      ],
+    );
+  });
+
+  it("is empty when the calf had no treatments in either area", () => {
+    assert.deepEqual(clinicalHistory({ RECRIA: [], GUACHERA: [] }), []);
   });
 });
