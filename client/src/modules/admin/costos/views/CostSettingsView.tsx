@@ -348,7 +348,10 @@ export default function CostSettingsView({ currentUser }: { currentUser: Pick<Us
               <tbody className="divide-y divide-border">
                 {cpiRows(settings).map((row) => (
                   <tr key={row.month}>
-                    <td className="px-3 py-2.5 font-mono whitespace-nowrap">{row.month}</td>
+                    <td className="px-3 py-2.5 font-mono whitespace-nowrap">
+                      {row.month}
+                      {row.estimated && <span className="ml-2 font-sans text-xs text-amber-700">estimado</span>}
+                    </td>
                     <td className="px-3 py-2.5 text-right font-mono tabular-nums">{row.value.toLocaleString("es-AR", { maximumFractionDigits: 4 })}</td>
                     <td className="px-3 py-2.5 text-right font-mono tabular-nums">{row.monthlyPct === null ? "—" : `${row.monthlyPct.toLocaleString("es-AR")} %`}</td>
                   </tr>

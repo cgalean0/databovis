@@ -11,18 +11,38 @@ describe("valores precargados (AC-02)", () => {
   it("trae leche, dieta genérica e IPC con fuente", () => {
     assert.equal(priceAt(seed.milk, "2026-12-21")?.value, 559.41);
     const diet = seed.diets.find((d) => d.dietId === GENERIC_DIET_ID);
-    assert.equal(diet?.prices[0].value, 357.87);
-    assert.deepEqual(diet?.prices[0].source?.cpiAdjusted, { originalPrice: 170, originalMonth: "2024-05", toMonth: "2026-10" });
+    // M-02: 50 % corn silage, 35 % ground corn and 15 % soybean expeller (dry matter), INTA Rafaela March 2026 prices.
+    assert.equal(diet?.prices[0].value, 334.55);
+    assert.match(diet?.prices[0].source?.label ?? "", /INTA Rafaela/);
     const asFed = seed.diets.find((d) => d.dietId === GENERIC_DIET_AS_FED_ID);
-    assert.equal(asFed?.prices[0].value, 178.94);
+    assert.equal(asFed?.prices[0].value, 167.28);
     assert.equal(seed.dietBasis, "TAL_CUAL");
-    assert.equal(seed.cpi.length, 34);
-    assert.equal(seed.cpi.at(-1)?.month, "2026-10");
+  });
+
+  it("estima noviembre y diciembre con el punto medio del rango (M-02)", () => {
+    assert.equal(seed.cpi.length, 36);
+    assert.deepEqual(seed.cpi.slice(-3), [
+      { month: "2026-10", value: 12785.9321 },
+      { month: "2026-11", value: 12996.9, estimated: true },
+      { month: "2026-12", value: 13224.3458, estimated: true },
+    ]);
+  });
+
+  it("todo medicamento tiene precio: los que no se publican, estimados por compuesto (M-02)", () => {
+    assert.ok(seed.drugs.every((d) => d.prices.length > 0));
+    const perUnit = (id: string) => {
+      const { amount, price, unit } = seed.drugs.find((d) => d.id === id)!.prices[0].value;
+      return [Math.round((price / amount) * 100) / 100, unit];
+    };
+    assert.deepEqual(perUnit("meloxicam"), [349.19, "ml"]);
+    assert.deepEqual(perUnit("antibiotico"), [273.68, "ml"]);
+    assert.deepEqual(perUnit("niketamida"), [935.35, "ml"]);
+    assert.deepEqual(perUnit("rehidratacion"), [6984.96, "dosis"]);
   });
 
   it("actualiza por IPC el toltrazuril como dice el plan", () => {
     const toltrazuril = seed.drugs.find((d) => d.id === "toltrazuril");
-    assert.equal(toltrazuril?.prices[0].value.price, 18065.15);
+    assert.equal(toltrazuril?.prices[0].value.price, 18684.58);
   });
 
   it("reconoce los medicamentos del alta en Preparto (enum Drug del servidor)", () => {

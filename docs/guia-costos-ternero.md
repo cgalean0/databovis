@@ -79,9 +79,9 @@ Cada medicamento tiene un precio de referencia por **presentación**, por ejempl
   - Con 20 días pesa 55,6 kg de referencia → 7,41 ml → **$1.683,27**.
   - Pasados los 80 días sin pesaje se usan 107 kg, y el importe se marca como **estimado**.
 
-**Medicamento sin precio conocido.** Hoy son Niketamida, Meloxicam, "ATB" (antibiótico sin nombre) y las sales de rehidratación.
-- Se valoran con el **promedio de las otras dosis con precio de ese mismo animal** y se marcan como **estimado**.
-- **Ejemplo:** el ternero recibió Florfenicol ($1.362,36), Dexametasona ($247,46) y Niketamida (sin precio). La Niketamida vale ($1.362,36 + $247,46) ÷ 2 = **$804,91**. Su sanidad total es **$2.414,73**, con una dosis estimada.
+**Medicamento sin precio conocido.** Desde el 22/12/2026 el precargado trae precio para todos. Los que no tienen precio publicado (Meloxicam, Niketamida, "ATB") llevan uno **estimado por su compuesto**, con la cuenta en la nota de la fuente (mejora M-02). La regla sigue para un medicamento que se agregue sin precio:
+- Se valora con el **promedio de las otras dosis con precio de ese mismo animal** y se marca como **estimado**.
+- **Ejemplo:** el ternero recibió Florfenicol ($1.362,36), Dexametasona ($247,46) y un medicamento nuevo sin precio. Ese vale ($1.362,36 + $247,46) ÷ 2 = **$804,91**. Su sanidad total es **$2.414,73**, con una dosis estimada.
 - **Si ninguna dosis del animal tiene precio,** no hay promedio posible: la sanidad queda **incompleta**, nunca $0.
 
 **Nombres distintos para el mismo medicamento.** En los registros aparece "DEXA", "METACAM" o "Nuflor". Cada medicamento tiene **alias**, así que "DEXA" se reconoce como Dexametasona y "Nuflor" como Florfenicol. No importan mayúsculas ni acentos. El administrador puede agregar alias.
@@ -94,8 +94,8 @@ Cada medicamento tiene un precio de referencia por **presentación**, por ejempl
 
 En Recría, cada corral tiene una dieta con los **kg por animal y por día**. El administrador le pone a cada dieta un **precio por kg**. Si una dieta no tiene precio propio, se usa un **precio genérico**.
 
-- **Precio genérico precargado: $357,87 por kg.** Sale de una referencia de $170.000 por tonelada de materia seca de mayo de 2024, llevada a pesos de octubre de 2026 con la inflación (ver 5.5).
-- **Ejemplo:** un corral con 5 kg por animal y por día, durante 30 días → 5 × $357,87 × 30 = **$53.680,50** por animal.
+- **Precio genérico precargado: $334,55 por kg de materia seca** ($167,28 tal cual). Es una ración estimada de 50 % silo de maíz, 35 % maíz molido y 15 % expeller de soja, con los precios del INTA Rafaela de marzo de 2026 llevados a pesos de diciembre con la inflación (ver 5.5).
+- **Ejemplo:** un corral con 5 kg de materia seca por animal y por día, durante 30 días → 5 × $334,55 × 30 = **$50.182,50** por animal.
 
 **Duda abierta con el cliente:** no está claro si los kg de las dietas son de **materia seca** o de alimento **tal cual**. El precio genérico es por kg de materia seca. Si los kg cargados son tal cual, el costo da más alto de lo real.
 
@@ -105,11 +105,9 @@ Los precios se cargaron en diciembre de 2026, pero hay terneros nacidos antes. P
 
 **Cuenta:** precio cargado × índice de inflación (IPC) del mes del consumo ÷ IPC del mes del precio cargado.
 
-**Ejemplo:** 3 ml de Florfenicol dados en mayo de 2026. El precio cargado es $227,06 por ml, de diciembre. El IPC de mayo es 11.607,39 y el último publicado (octubre) es 12.785,93.
-- Precio en mayo: $227,06 × 11.607,39 ÷ 12.785,93 = $206,13 por ml.
-- La dosis cuesta 3 × $206,13 = **$618,39**, marcada como **aproximado por IPC**.
-
-**Meses sin IPC publicado todavía** (hoy, noviembre y diciembre de 2026): se usa el último índice, octubre. Para esos meses el precio queda igual al cargado.
+**Ejemplo:** 3 ml de Florfenicol dados en mayo de 2026. El precio cargado es $227,06 por ml, de diciembre. El IPC de mayo es 11.607,39 y el de diciembre es 13.224,35 (estimado, ver 5.5).
+- Precio en mayo: $227,06 × 11.607,39 ÷ 13.224,35 = $199,30 por ml.
+- La dosis cuesta 3 × $199,30 = **$597,90**, marcada como **aproximado por IPC**.
 
 **Si falta el IPC de un mes en el medio de la serie,** ese precio queda **Sin valor**.
 
@@ -122,9 +120,9 @@ Con inflación, $1.000 de mayo no valen lo mismo que $1.000 de octubre. Por eso 
 
 **Cuenta:** gasto del mes × IPC del último mes publicado ÷ IPC del mes del gasto.
 
-**Ejemplo:** $100.000 gastados en mayo de 2026, en pesos de octubre: $100.000 × 12.785,93 ÷ 11.607,39 = **$110.153,34**.
+**Ejemplo:** $100.000 gastados en mayo de 2026, en pesos de diciembre: $100.000 × 13.224,35 ÷ 11.607,39 = **$113.930,36**.
 
-**Meses posteriores al último IPC** (noviembre y diciembre de 2026): todavía no hay índice para ajustarlos. Se suman como están y el sistema avisa que ese tramo no está ajustado. Nunca se inventa un índice.
+**Meses que INDEC todavía no publicó** (noviembre y diciembre de 2026): van con un índice **estimado**, el punto medio del rango esperado (noviembre 1,6 % a 1,7 %, diciembre 1,6 % a 1,9 %). La pestaña Inflación los marca como estimados, y el dato oficial los reemplaza cuando el administrador lo carga.
 
 La serie de IPC (INDEC, nivel general) viene cargada desde enero de 2024. El administrador carga los meses nuevos en la pestaña Inflación, cuando INDEC los publica.
 
@@ -133,32 +131,34 @@ La serie de IPC (INDEC, nivel general) viene cargada desde enero de 2024. El adm
 **La ternera:**
 - **Nacimiento:** 28/09/2026. Al nacer, en Preparto, recibió Niketamida 2 ml y Dexametasona 1 ml.
 - **Guachera:** del 29/09 al 24/11, 56 días. El 20/10, con 22 días y sin pesaje, recibió Florfenicol "2 ml / 15 kg".
-- **Recría:** desde el 24/11 hasta hoy, 21/12, son 27 días, en un corral de 5 kg por día con dieta sin precio propio (precio genérico).
+- **Recría:** desde el 24/11 hasta hoy, 21/12, son 27 días, en un corral de 5 kg de materia seca por día con dieta sin precio propio (precio genérico).
+
+Los precios cargados son de diciembre. Lo anterior se lleva hacia atrás con el IPC de cada mes (5.4).
 
 **Leche** (308 litros en total):
-- **Septiembre** (2 días, 8 litros): a $547,52 por litro. Es el precio de noviembre llevado hacia atrás con el IPC de septiembre.
-- **Octubre** (186 litros): a $559,41, porque el IPC de noviembre todavía no se publicó y se usa el de octubre (5.4).
+- **Septiembre** (2 días, 8 litros): a $538,63 por litro, el precio de noviembre llevado a septiembre.
+- **Octubre** (186 litros): a $550,33, el precio de noviembre llevado a octubre.
 - **Noviembre** (114 litros): a $559,41, el precio cargado.
 
-**Sanidad** (todo anterior a diciembre, así que va aproximado por IPC):
-- **Dexametasona 1 ml, septiembre:** $247,46 llevado a septiembre = **$242,20**.
-- **Florfenicol, octubre:** peso de referencia a los 22 días: 57,3 kg → 2 × 57,3 ÷ 15 = 7,64 ml × $227,06 = **$1.734,74**.
-- **Niketamida 2 ml:** no tiene precio. Va el promedio de las otras dos: ($242,20 + $1.734,74) ÷ 2 = **$988,47**, estimado.
+**Sanidad:**
+- **Niketamida 2 ml, septiembre:** $935,35 por ml (estimado por compuesto) llevado a septiembre = $885,11 → **$1.770,23**.
+- **Dexametasona 1 ml, septiembre:** $247,46 llevado a septiembre = **$234,17**.
+- **Florfenicol, octubre:** peso de referencia a los 22 días: 57,3 kg → 2 × 57,3 ÷ 15 = 7,64 ml × $219,53 (llevado a octubre) = **$1.677,23**.
 
-**Dieta:** 27 días × 5 kg × $357,87 = **$48.312,45**.
+**Dieta:** 7 días de noviembre × 5 kg × $328,80 (llevado a noviembre) + 20 días de diciembre × 5 kg × $334,55 = **$44.962,86**.
 
-| Mes | Leche | Sanidad | Dieta | Total del mes (nominal) | En pesos de octubre |
+| Mes | Leche | Sanidad | Dieta | Total del mes (nominal) | En pesos de diciembre |
 |---|---|---|---|---|---|
-| Septiembre | $4.380,15 | $1.230,67 | — | $5.610,82 | $5.732,68 |
-| Octubre | $104.050,26 | $1.734,74 | — | $105.785,00 | $105.785,00 |
-| Noviembre | $63.772,74 | — | $12.525,45 | $76.298,19 | sin IPC: $76.298,19 |
-| Diciembre | — | — | $35.787,00 | $35.787,00 | sin IPC: $35.787,00 |
-| **Total** | **$172.203,15** | **$2.965,41** | **$48.312,45** | **$223.481,01** | **$223.602,87** |
+| Septiembre | $4.309,05 | $2.004,40 | — | $6.313,45 | $6.671,75 |
+| Octubre | $102.361,30 | $1.677,23 | — | $104.038,53 | $107.605,88 |
+| Noviembre | $63.772,74 | — | $11.507,86 | $75.280,60 | $76.598,01 |
+| Diciembre | — | — | $33.455,00 | $33.455,00 | $33.455,00 |
+| **Total** | **$170.443,09** | **$3.681,63** | **$44.962,86** | **$219.087,58** | **$224.330,64** |
 
 Cómo se lee:
-- **Costo nominal de la ternera hasta hoy: $223.481,01.** El 77 % es leche.
-- **Costo ajustado: $223.602,87.** Septiembre sube un poco al pasarlo a pesos de octubre. Noviembre y diciembre van sin ajustar, con aviso, porque no hay IPC todavía.
-- **Marcas que vería el usuario:** la sanidad lleva una dosis **estimada** (Niketamida) e importes **aproximados por IPC**. El costo sale igual, pero con su advertencia.
+- **Costo nominal de la ternera hasta hoy: $219.087,58.** El 78 % es leche.
+- **Costo ajustado: $224.330,64.** Cada mes llevado a pesos de diciembre. Noviembre y diciembre usan el IPC estimado (5.5).
+- **Marcas que vería el usuario:** importes **aproximados por IPC**. La Niketamida ya no va como dosis estimada: tiene un precio estimado por compuesto, que se ve en su fuente.
 
 ## 7. Costo por vaquillona lograda
 

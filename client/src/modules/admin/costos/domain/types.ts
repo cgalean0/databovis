@@ -68,6 +68,8 @@ export interface DietEntry {
 export interface CpiEntry {
   month: IsoMonth;
   value: number;
+  /** A month INDEC has not published yet, projected from the expected range (M-02); the official value replaces it. */
+  estimated?: true;
 }
 
 export type ChangeTarget =
