@@ -27,7 +27,7 @@ interface ImmunityCardProps {
 function colostrumText(brix: number | null | undefined): string {
   const quality = colostrumQuality(brix);
   if (quality == null) return "Sin dato";
-  return `${brix} % Brix · ${quality === "BUENO" ? "bueno" : "bajo (< 22 %)"}`;
+  return `${brix} % · ${quality === "BUENO" ? "bueno" : "bajo"}`;
 }
 
 /** Passive immunity of one calf: colostrum from preparto and serum Brix (feature 027 S1). */
@@ -58,20 +58,23 @@ export default function ImmunityCard({ birthDateTime, colostrumBrix, record, onR
           </span>
         )}
       </div>
-      <dl className="grid grid-cols-2 gap-x-3 gap-y-1 text-sm">
-        <dt className="text-muted-foreground">Calostro</dt>
+      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+        <dt className="text-muted-foreground">Calostro (Brix)</dt>
         <dd className="font-mono text-right">{colostrumText(colostrumBrix)}</dd>
         <dt className="text-muted-foreground">Brix sérico</dt>
         <dd className="font-mono text-right">{record ? `${record.serumBrix} %` : "—"}</dd>
         {status.kind === "MEDIDO" ? (
           <>
-            <dt className="text-muted-foreground">Medido a las</dt>
-            <dd className="font-mono text-right">
-              {status.hours} h{status.window !== "EN_VENTANA" ? ` · ${WINDOW_LABEL[status.window].toLowerCase()}` : ""}
-            </dd>
+            <dt className="text-muted-foreground">Edad al medir</dt>
+            <dd className="font-mono text-right">{status.hours} h</dd>
           </>
         ) : null}
       </dl>
+      {status.kind === "MEDIDO" && status.window !== "EN_VENTANA" ? (
+        <p className="text-xs text-amber-700">
+          Fuera de ventana: {WINDOW_LABEL[status.window].toLowerCase()} (se mide entre las 24 y 48 h).
+        </p>
+      ) : null}
       {onRecord ? (
         <button
           type="button"

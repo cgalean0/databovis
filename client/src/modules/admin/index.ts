@@ -8,3 +8,5 @@ export { costSettingsRepository } from "./costos/repository";
 export { priceAt, resolvePrice, toTodayPesos } from "./costos/domain/rules";
 export { doseCost, valueDoses } from "./costos/domain/drugPricing";
 export type { CostSettings } from "./costos/domain/types";
+// Calves with death, exit and recría dates (feature 027: guachera vet dashboard).
+export { useAdminHealthData } from "./hooks/useAdminHealthData";

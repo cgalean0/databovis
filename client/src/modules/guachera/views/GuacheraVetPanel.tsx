@@ -1,5 +1,7 @@
 import { useMemo, useState, type ReactNode } from "react";
 import {
+  BarChart3,
+  ChevronRight,
   Clock,
   Cross,
   Download,
@@ -29,6 +31,7 @@ import type { ZoneId } from "../domain/distribution";
 import GuacheraOverview from "./GuacheraOverview";
 import MilkOrderCards from "../components/MilkOrderCards";
 import GuacheraReportes from "./GuacheraReportes";
+import GuacheraDashboard from "./GuacheraDashboard";
 import GuacheraPens from "./GuacheraPens";
 import GuacheraZoneTreatments from "./GuacheraZoneTreatments";
 
@@ -41,7 +44,8 @@ type GuacheraSection =
   | "exportar"
   | "alertas-peones"
   | "reportes"
-  | "farmacia";
+  | "farmacia"
+  | "tablero";
 type GuacheraView = "litros" | "exportar" | "panel" | "gestion-etapas";
 
 const BOTTOM_ITEMS: string[] = ["alertas-peones", "guachera", "historial-clinico", "clinica", "corrales"];
@@ -204,8 +208,31 @@ export default function GuacheraVetPanel({
           />
         ) : null}
 
+        {section === "tablero" ? (
+          <GuacheraDashboard immunity={immunity} onBack={() => setSection("guachera")} />
+        ) : null}
+
         {section === "guachera" ? (
           <>
+            {/* Feature 027: the whole state of the guachera. */}
+            <button
+              type="button"
+              onClick={() => setSection("tablero")}
+              className="mb-4 flex w-full items-center justify-between gap-3 rounded-2xl border border-border bg-card px-4 py-3 text-left hover:bg-muted/50"
+            >
+              <span className="flex items-center gap-3">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#1f5d42]/10 text-[#1f5d42]">
+                  <BarChart3 size={18} aria-hidden="true" />
+                </span>
+                <span>
+                  <span className="block text-sm font-semibold text-foreground">Tablero de la guachera</span>
+                  <span className="block text-xs text-muted-foreground">
+                    Inmunidad, muertes, desleches, causas y enfermedades
+                  </span>
+                </span>
+              </span>
+              <ChevronRight size={18} className="text-muted-foreground" aria-hidden="true" />
+            </button>
             <TodayTreatmentsCard
               area="GUACHERA"
               performedBy={currentUser.email}
