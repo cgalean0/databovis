@@ -15,6 +15,8 @@ export interface CalfSummary {
   /** Finding 023-01: list views (admin transfer report) need these without loading each detail. */
   colostrumGiven?: boolean;
   exitedAt?: string | null;
+  /** Feature 027: colostrum Brix recorded at birth, shown in guachera next to the serum Brix. */
+  colostrumBrix?: number | null;
 }
 
 export interface TreatmentRequest {

@@ -18,7 +18,10 @@ import {
   Scale,
   Stethoscope,
   Syringe,
+  Droplet,
 } from "lucide-react";
+import ImmunityCard from "./ImmunityCard";
+import type { ImmunityRecord } from "../adapters/immunityApi";
 import { ADD_EVENT_OPTIONS, type AddEventKind } from "../domain/addEvents";
 import type { EtapaGuachera, Ternero } from "../../../types";
 import type {
@@ -52,6 +55,7 @@ const ADD_EVENT_ICON: Record<AddEventKind, typeof Pill> = {
   pesaje: Scale,
   evaluacion: Stethoscope,
   atraso: Clock,
+  inmunidad: Droplet,
 };
 
 // ── Shared bits ─────────────────────────────────────────────────
@@ -266,6 +270,8 @@ interface MobileAnimalDetailProps {
   onOpenEditEvent: (target: ClinicalEditTarget) => void;
   onOpenAllEvents: () => void;
   onOpenTratamientos?: () => void;
+  /** Feature 027: the calf's serum Brix record, if any. */
+  immunity?: ImmunityRecord;
 }
 
 export function MobileAnimalDetail({
@@ -281,6 +287,7 @@ export function MobileAnimalDetail({
   onOpenEditEvent,
   onOpenAllEvents,
   onOpenTratamientos,
+  immunity,
 }: MobileAnimalDetailProps) {
   const [bannerOpen, setBannerOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
@@ -389,6 +396,14 @@ export function MobileAnimalDetail({
               <InfoRow label="Peso" value={peso ? `${peso} kg` : "—"} last />
             </div>
           </section>
+
+          {/* ── Inmunidad (feature 027) ── */}
+          <ImmunityCard
+            birthDateTime={ternero.fechaNacimiento}
+            colostrumBrix={ternero.brixCalostro}
+            record={immunity}
+            onRecord={isActive ? () => onOpenCreateEvent("inmunidad") : undefined}
+          />
 
           {/* ── Últimos eventos ── */}
           <section>

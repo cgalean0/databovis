@@ -14,7 +14,10 @@ import {
   Scale,
   Stethoscope,
   Syringe,
+  Droplet,
 } from "lucide-react";
+import ImmunityCard from "./ImmunityCard";
+import type { ImmunityRecord } from "../adapters/immunityApi";
 import { ADD_EVENT_OPTIONS, type AddEventKind } from "../domain/addEvents";
 import type { EtapaGuachera, Ternero } from "../../../types";
 import type {
@@ -43,6 +46,7 @@ const ADD_EVENT_ICON: Record<AddEventKind, typeof Pill> = {
   pesaje: Scale,
   evaluacion: Stethoscope,
   atraso: Clock,
+  inmunidad: Droplet,
 };
 
 interface AnimalExpandedDetailProps {
@@ -58,6 +62,8 @@ interface AnimalExpandedDetailProps {
   onOpenCreateEvent: (tipo: AddEventKind) => void;
   onOpenEditEvent: (target: ClinicalEditTarget) => void;
   onQuickEval: () => void;
+  /** Feature 027: the calf's serum Brix record, if any. */
+  immunity?: ImmunityRecord;
 }
 
 function fmtDate(iso: string): string {
@@ -290,6 +296,7 @@ export default function AnimalExpandedDetail({
   onOpenCreateEvent,
   onOpenEditEvent,
   onQuickEval,
+  immunity,
 }: AnimalExpandedDetailProps) {
   const [editingAnimal, setEditingAnimal] = useState(false);
   const [caravana, setCaravana] = useState(ternero.caravana ?? "");
@@ -419,6 +426,14 @@ export default function AnimalExpandedDetail({
             <SummaryField
               label="Peso"
               value={`${latestPeso ? `${latestPeso} kg` : "—"}`}
+            />
+          </div>
+          <div className="mt-3 max-w-md">
+            <ImmunityCard
+              birthDateTime={ternero.fechaNacimiento}
+              colostrumBrix={ternero.brixCalostro}
+              record={immunity}
+              onRecord={isActive ? () => onOpenCreateEvent("inmunidad") : undefined}
             />
           </div>
         </div>

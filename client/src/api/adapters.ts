@@ -76,6 +76,7 @@ export function toTernero(calf: CalfSummary | CalfResponse): Ternero {
     partoDistocico: detail?.dystocicBirth ?? false,
     calostrado: detail?.colostrumGiven ?? calf.colostrumGiven ?? false,
     calidadCalostro: "",
+    brixCalostro: detail?.colostrumBrix ?? calf.colostrumBrix ?? null,
     horaCalostrado: detail?.colostrumTime ?? "",
     tratamientosPreparto: [],
     seParaNormal: detail?.stands ?? true,

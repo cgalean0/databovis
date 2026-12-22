@@ -36,5 +36,8 @@ public record CalfSummary(
 		boolean colostrumGiven,
 
 		/** When the calf exited guachera; null while it has not. */
-		LocalDateTime exitedAt) {
+		LocalDateTime exitedAt,
+
+		/** Colostrum Brix recorded at birth; guachera shows it next to the serum Brix (feature 027). */
+		BigDecimal colostrumBrix) {
 }

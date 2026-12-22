@@ -1,13 +1,14 @@
 import { MAX_DELAY_WEEKS } from "./milkOrder.ts";
 
 /** What "Agregar evento" offers on an animal; the delay moved here from Leche (feature 026 S6). */
-export type AddEventKind = "tratamiento" | "pesaje" | "evaluacion" | "atraso";
+export type AddEventKind = "tratamiento" | "pesaje" | "evaluacion" | "atraso" | "inmunidad";
 
 export const ADD_EVENT_OPTIONS: readonly { kind: AddEventKind; label: string }[] = [
   { kind: "tratamiento", label: "Tratamiento / Protocolo" },
   { kind: "pesaje", label: "Pesaje" },
   { kind: "evaluacion", label: "Evaluación" },
   { kind: "atraso", label: "Atraso de alimentación" },
+  { kind: "inmunidad", label: "Inmunidad (refractometría)" },
 ];
 
 export function delayLabel(weeks: number): string {

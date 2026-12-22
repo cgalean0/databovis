@@ -46,6 +46,8 @@ import { MobileAnimalDetail, MobileAnimalEvents } from "./MobileAnimalDetail";
 import { TratamientoScreenMobile } from "./TratamientoScreenMobile";
 import TabletAnimalDetail from "./TabletAnimalDetail";
 import FeedingDelayDialog from "./FeedingDelayDialog";
+import ImmunityDialog from "./ImmunityDialog";
+import type { Immunity } from "../hooks/useImmunity";
 import type { AddEventKind } from "../domain/addEvents";
 import type { FeedingDelays } from "../hooks/useMilk";
 
@@ -74,6 +76,8 @@ interface HistorialClinicoProps {
   setServerTerneros?: React.Dispatch<React.SetStateAction<Ternero[]>>;
   /** The panel's feeding delays, so a delay set here updates the milk order (feature 026 S6). */
   feedingDelays?: FeedingDelays;
+  /** The panel's immunity records (feature 027). */
+  immunity?: Immunity;
 }
 
 export default function HistorialClinico({
@@ -90,6 +94,7 @@ export default function HistorialClinico({
   onRequestDeath = () => {},
   setServerTerneros,
   feedingDelays,
+  immunity,
 }: HistorialClinicoProps) {
   const actingEmail = useStaff().current.email;
   const store = useClinicalLocalStore(actingEmail);
@@ -250,10 +255,17 @@ export default function HistorialClinico({
 
   // Calf whose feeding delay dialog is open (feature 026 S6).
   const [delayCalfId, setDelayCalfId] = useState<string | null>(null);
+  // Calf whose immunity dialog is open (feature 027).
+  const [immunityCalfId, setImmunityCalfId] = useState<string | null>(null);
 
   function openCreateEvent(terneroId: string, tipo: AddEventKind) {
     if (tipo === "atraso") {
       setDelayCalfId(terneroId);
+      return;
+    }
+    if (tipo === "inmunidad") {
+      immunity?.clearError();
+      setImmunityCalfId(terneroId);
       return;
     }
     setEditTarget(null);
@@ -344,6 +356,23 @@ export default function HistorialClinico({
         />
       ) : null}
 
+      {immunity && immunityCalfId ? (() => {
+        const calf = animales.find((t) => t.id === immunityCalfId);
+        return calf ? (
+          <ImmunityDialog
+            open
+            target={animalNumber(calf)}
+            birthDateTime={calf.fechaNacimiento}
+            colostrumBrix={calf.brixCalostro}
+            current={immunity.records[calf.id]}
+            saving={immunity.savingId === calf.id}
+            error={immunity.error}
+            onSave={(serumBrix, measuredAt) => immunity.save(calf.id, serumBrix, measuredAt)}
+            onClose={() => setImmunityCalfId(null)}
+          />
+        ) : null;
+      })() : null}
+
       {eventModalTargetId && (
         <ClinicalEventModal
           open={eventModalMode !== null || editTarget !== null}
@@ -407,6 +436,7 @@ export default function HistorialClinico({
         ) : (
           <MobileAnimalDetail
             ternero={mobileDetailTernero}
+            immunity={immunity?.records[mobileDetailTernero.id]}
             data={clinica}
             userNombre={userNombre}
             exitingId={exitingId}
@@ -586,6 +616,7 @@ export default function HistorialClinico({
               {selectedTabletAnimal ? (
                 <TabletAnimalDetail
                   ternero={selectedTabletAnimal}
+                  immunity={immunity?.records[selectedTabletAnimal.id]}
                   data={getClinica(selectedTabletAnimal.id)}
                   userNombre={userNombre}
                   readiness={exitReadiness[selectedTabletAnimal.id]}
@@ -861,6 +892,7 @@ export default function HistorialClinico({
                                   >
                                     <AnimalExpandedDetail
                                       ternero={t}
+                                      immunity={immunity?.records[t.id]}
                                       data={clinica}
                                       userNombre={userNombre}
                                       readiness={readiness}

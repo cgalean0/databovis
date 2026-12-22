@@ -23,6 +23,7 @@ import { useGuacheraArea } from "../hooks/useGuacheraArea";
 import HistorialClinico from "../components/HistorialClinico";
 import MilkTemperatureCard from "../components/MilkTemperatureCard";
 import { useFeedingDelays } from "../hooks/useMilk";
+import { useImmunity } from "../hooks/useImmunity";
 import { computeMilkOrder } from "../domain/milkOrder";
 import type { ZoneId } from "../domain/distribution";
 import GuacheraOverview from "./GuacheraOverview";
@@ -92,6 +93,8 @@ export default function GuacheraVetPanel({
   const { ingresados, refresh } = area;
   // One milk order feeds the Leche section and the overview, so their liters always match.
   const feeding = useFeedingDelays(currentUser.email);
+  // Serum Brix per calf (feature 027): the animal detail and the dashboard share it.
+  const immunity = useImmunity(currentUser.email);
   const milkOrder = useMemo(
     () => computeMilkOrder({ calves: ingresados, pens: area.pens.pens, delays: feeding.delays }),
     [ingresados, area.pens.pens, feeding.delays],
@@ -160,6 +163,7 @@ export default function GuacheraVetPanel({
             onRequestDeath={death.openDeathForm}
             setServerTerneros={area.setTerneros}
             feedingDelays={feeding}
+            immunity={immunity}
           />
         ) : null}
 

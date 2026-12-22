@@ -78,6 +78,8 @@ export interface Ternero {
   partoDistocico: boolean;
   calostrado: boolean;
   calidadCalostro: string;
+  /** Brix del calostro registrado al nacer (feature 027). */
+  brixCalostro?: number | null;
   horaCalostrado: string;
   tratamientosPreparto: PrePartoMedicacion[];
   seParaNormal: boolean;

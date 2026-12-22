@@ -10,6 +10,8 @@ import {
   Plus,
   Syringe,
 } from "lucide-react";
+import ImmunityCard from "./ImmunityCard";
+import type { ImmunityRecord } from "../adapters/immunityApi";
 import type { AddEventKind } from "../domain/addEvents";
 import type { Ternero } from "../../../types";
 import type {
@@ -54,6 +56,8 @@ interface TabletAnimalDetailProps {
   onOpenEditEvent: (target: ClinicalEditTarget) => void;
   onQuickEval: () => void;
   onOpenTratamientos?: () => void;
+  /** Feature 027: the calf's serum Brix record, if any. */
+  immunity?: ImmunityRecord;
 }
 
 type TimelineItem =
@@ -135,6 +139,7 @@ export default function TabletAnimalDetail({
   onOpenCreateEvent,
   onOpenEditEvent,
   onOpenTratamientos,
+  immunity,
 }: TabletAnimalDetailProps) {
   const [activeTab, setActiveTab] = useState<"tratamientos" | "vacunas">(
     "tratamientos",
@@ -396,6 +401,14 @@ export default function TabletAnimalDetail({
             )}
           </button>
       )}
+
+      {/* Inmunidad (feature 027) */}
+      <ImmunityCard
+        birthDateTime={ternero.fechaNacimiento}
+        colostrumBrix={ternero.brixCalostro}
+        record={immunity}
+        onRecord={() => onOpenCreateEvent("inmunidad")}
+      />
 
       {/* Datos del animal */}
       <section className="space-y-2.5">

@@ -6,7 +6,7 @@ describe("Agregar evento (feature 026 S6)", () => {
   it("offers the feeding delay as an event of the animal", () => {
     assert.deepEqual(
       ADD_EVENT_OPTIONS.map((o) => o.label),
-      ["Tratamiento / Protocolo", "Pesaje", "Evaluación", "Atraso de alimentación"],
+      ["Tratamiento / Protocolo", "Pesaje", "Evaluación", "Atraso de alimentación", "Inmunidad (refractometría)"],
     );
   });
 

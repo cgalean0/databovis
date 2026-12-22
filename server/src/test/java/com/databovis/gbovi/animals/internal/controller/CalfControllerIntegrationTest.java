@@ -143,6 +143,15 @@ class CalfControllerIntegrationTest {
 	}
 
 	@Test
+	void list_carriesTheColostrumBrixRecordedAtBirth() throws Exception {
+		// Feature 027: guachera shows the colostrum quality next to the serum Brix.
+		register("0000000001", NOW.minusHours(5));
+
+		mvc.perform(get("/api/v1/calves"))
+				.andExpect(jsonPath("$[0].colostrumBrix").value(22.5));
+	}
+
+	@Test
 	void list_withUnknownStatus_returns400Not500() throws Exception {
 		mvc.perform(get("/api/v1/calves").param("status", "BASURA"))
 				.andExpect(status().isBadRequest())
