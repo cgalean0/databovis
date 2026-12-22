@@ -29,7 +29,7 @@
 - [ ] T13. `useAnimalCosts` y `AnimalCostsView` (tarjeta de vaquillona y tabla por animal). Hecha la tabla por animal: costo por etapa, total, ajustado y marcas, con filtro por sexo y paginado. Probada con los 307 animales de docker a 375, 768 y 1280 px sin desborde. Falta la tarjeta de vaquillona, que espera P-02 y P-05.
 - [ ] T14. `CostSimulatorView`.
 - [x] T15. Pestaña "Por animal" dentro de la sección Costos de Administración. Para que las tres pestañas entren en un teléfono, "Costo de producción" pasa a llamarse "Producción".
-- [ ] T16. La tarjeta de la 008 lee los precios de 025.
+- [x] T16. La tarjeta de la 008 calcula con el costo por animal y los precios de 025 (D-12, AC-13). Evidencia: 5 pruebas de `productionSummary` y una del gasto por etapa y rubro. Con los datos de docker (38 terneros en Recría), el último mes da $20.211.875,68, igual que el gasto del período de Por animal salvo los segundos entre una carga y otra. `productionCosts.ts` y sus pruebas se borran.
 - [x] T16e. Histogramas en rosa y azul por sexo y costo por semana de vida (D-11, AC-12). Evidencia: 6 pruebas de `weeklyCost` y una del histograma por sexo. Con los datos de docker, en la semana 4 el 80 % de las hembras cuesta entre $28,8 mil y $32,8 mil y el de los machos, entre $18,8 mil y $20,1 mil.
 - [x] T16d. Costo por etapa (D-10, AC-11) y nombre en los ejes de los histogramas. Evidencia: 4 pruebas de `stageSummary`.
 - [x] T16c. Reemplazar la tabla por animal por los extremos por sexo y los histogramas de costo total y por día de vida (D-09, AC-01).

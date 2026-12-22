@@ -1,12 +1,13 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import type { Usuario } from "../../../types/ternero";
-import type { PeriodoAdmin } from "../../../utils/adminMetrics";
+import { rangoPeriodo, type PeriodoAdmin } from "../../../utils/adminMetrics";
 import AdminLoadStatus from "../components/AdminLoadStatus";
 import AdminProductionCosts from "../components/AdminProductionCosts";
 import PeriodSelector from "../components/PeriodSelector";
+import { productionSummary } from "../costoAnimal/domain/productionSummary";
+import { useAnimalCosts } from "../costoAnimal/hooks/useAnimalCosts";
 import AnimalCostsView from "../costoAnimal/views/AnimalCostsView";
 import CostSettingsView from "../costos/views/CostSettingsView";
-import { useAdminHealthData } from "../hooks/useAdminHealthData";
 
 type CostsTab = "produccion" | "animales" | "precios";
 const TABS: { id: CostsTab; label: string }[] = [
@@ -57,14 +58,25 @@ export default function AdminCostsSection({
   );
 }
 
-/** Mounted only while its tab is open, so the calf data is read only when it is looked at. */
+/**
+ * Mounted only while its tab is open, so the calf data is read only when it is looked at.
+ * Computed with the cost of each animal and the 025 prices (026, D-12).
+ */
 function ProductionCosts({ periodo, setPeriodo }: { periodo: PeriodoAdmin; setPeriodo: (periodo: PeriodoAdmin) => void }) {
-  const { registros, loading, error, warning, reload } = useAdminHealthData();
+  const { records, failed, now, costs, loading, error, reload } = useAnimalCosts();
+  const summary = useMemo(() => {
+    if (now === null) return null;
+    const { desde, hasta } = rangoPeriodo(periodo, new Date(now));
+    return productionSummary(
+      records.map((r) => ({ cost: costs.get(r.id) ?? null, guacheraExitedAt: r.guacheraExitedAt })),
+      { from: desde.getTime(), to: hasta.getTime() },
+    );
+  }, [records, costs, now, periodo]);
   return (
     <div className="space-y-6">
       <PeriodSelector periodo={periodo} setPeriodo={setPeriodo} />
-      <AdminLoadStatus loading={loading} error={error} warning={warning} reload={reload} />
-      {!loading && !error && <AdminProductionCosts registros={registros} periodo={periodo} />}
+      <AdminLoadStatus loading={loading} error={error} warning={failed ? `No se pudieron leer ${failed} animales; no se cuentan.` : null} reload={reload} />
+      {!loading && !error && summary && <AdminProductionCosts summary={summary} />}
     </div>
   );
 }

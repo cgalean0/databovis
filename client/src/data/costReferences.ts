@@ -1,6 +1,5 @@
-import type { Tarifas } from "../utils/productionCosts.ts";
-
 // Escenario de referencia, en ARS. No representa compras ni consumos del establecimiento.
+// Son los precios iniciales de la configuración de costos (025); el cálculo usa esa configuración (026, D-12).
 export const referencias = {
   consulta: "2026-12-15",
   leche: {
@@ -21,15 +20,3 @@ export const referencias = {
     fuentePrecio: "https://elgalpon.ar/product-category/alimento-balanceado/bovinos/",
   },
 } as const;
-
-const { leche, iniciador } = referencias;
-const gramosSecos = iniciador.gramosSecosPorSemana.reduce((suma, gramos) => suma + gramos, 0);
-const dias = iniciador.gramosSecosPorSemana.length * 7;
-const kgPorDia = gramosSecos / 1000 / iniciador.fraccionSeca / dias;
-
-// Solo leche e iniciador. No incluye sanidad, otros alimentos ni Preparto.
-export const subtotalDiarioGuachera =
-  leche.litrosDia * leche.precioLitro + kgPorDia * (iniciador.precioBolsa / iniciador.kgBolsa);
-
-// La ausencia de precios verificados no equivale a un costo cero.
-export const tarifasCompletas: Tarifas | null = null;
