@@ -1,6 +1,7 @@
 import { formatAnimalId } from "../../../../utils/ids.ts";
 import type { AnimalRecord } from "../data/costRecords.ts";
 import type { AnimalCost } from "../domain/animalCost.ts";
+import type { Sexo } from "../../../../types/ternero.ts";
 import type { SexFilter } from "./presenters.ts";
 
 // How the animal costs spread by sex (spec 026, D-09): the extremes and the
@@ -8,6 +9,7 @@ import type { SexFilter } from "./presenters.ts";
 
 export interface LabelledTotal {
   label: string;
+  sex: Sexo;
   total: number;
   /** Total over the days of life (at least one, so a newborn does not blow up). */
   perDay: number;
@@ -29,7 +31,7 @@ export function sexTotals(records: readonly AnimalRecord[], costs: ReadonlyMap<s
       continue;
     }
     const days = cost.stages.reduce((sum, s) => sum + s.days, 0);
-    values.push({ label: formatAnimalId(r.caravana ?? r.senasaId), total, perDay: Math.round((total / Math.max(1, days)) * 100) / 100 });
+    values.push({ label: formatAnimalId(r.caravana ?? r.senasaId), sex: r.input.sex, total, perDay: Math.round((total / Math.max(1, days)) * 100) / 100 });
   }
   return { values, incomplete };
 }
@@ -55,6 +57,9 @@ export interface HistogramBin {
   from: number;
   to: number;
   count: number;
+  /** The count split by sex, for the bars stacked in pink and blue. */
+  H: number;
+  M: number;
   /** Share of the animals in the chart, rounded to one decimal. */
   pct: number;
 }
@@ -66,16 +71,21 @@ function niceStep(span: number, targetBins: number): number {
   return ([1, 2, 2.5, 5, 10].find((m) => m * power >= raw) as number) * power;
 }
 
-/** Ranges of cost [from, to) with how many animals fall in each, from the cheapest range to the most expensive. */
-export function costHistogram(values: readonly number[], targetBins = 12): { bins: HistogramBin[]; step: number } {
-  if (values.length === 0) return { bins: [], step: 0 };
+/** Ranges of cost [from, to) with how many animals of each sex fall in each, from the cheapest range to the most expensive. */
+export function costHistogram(items: readonly { value: number; sex: Sexo }[], targetBins = 12): { bins: HistogramBin[]; step: number } {
+  if (items.length === 0) return { bins: [], step: 0 };
+  const values = items.map((i) => i.value);
   const min = Math.min(...values);
   const max = Math.max(...values);
   const step = niceStep(max - min, targetBins);
   const start = Math.floor(min / step) * step;
   const count = Math.floor((max - start) / step) + 1;
-  const bins: HistogramBin[] = Array.from({ length: count }, (_, i) => ({ from: start + i * step, to: start + (i + 1) * step, count: 0, pct: 0 }));
-  for (const v of values) bins[Math.min(count - 1, Math.floor((v - start) / step))].count++;
+  const bins: HistogramBin[] = Array.from({ length: count }, (_, i) => ({ from: start + i * step, to: start + (i + 1) * step, count: 0, H: 0, M: 0, pct: 0 }));
+  for (const { value, sex } of items) {
+    const bin = bins[Math.min(count - 1, Math.floor((value - start) / step))];
+    bin.count++;
+    bin[sex]++;
+  }
   for (const b of bins) b.pct = Math.round((b.count / values.length) * 1000) / 10;
   return { bins, step };
 }
