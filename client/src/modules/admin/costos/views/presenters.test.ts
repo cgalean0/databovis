@@ -67,6 +67,39 @@ describe("filas de la pantalla", () => {
     assert.equal(rows[0].what, "Precio de Florfenicol 30 %");
   });
 
+  it("historial: entre cambios de la misma hora, la vigencia más actual arriba", () => {
+    const at = "2026-12-22T12:00:00.000Z";
+    const settings = {
+      ...SETTINGS,
+      changes: [
+        { ...change("ipc", at, { kind: "cpiSeries", from: "2024-01", to: "2026-12" }), validFrom: "2024-01-01" },
+        { ...change("leche", at, { kind: "milk" }), validFrom: "2026-11-01" },
+        { ...change("droga", at, { kind: "drugPrice", drugId: "florfenicol" }), validFrom: "2026-12-22" },
+        { ...change("nuevo", "2026-12-23T08:00:00.000Z", { kind: "milk" }), validFrom: "2026-12-01" },
+      ],
+    };
+    assert.deepEqual(historyRows(settings).map((r) => r.id), ["nuevo", "droga", "leche", "ipc"]);
+  });
+
+  it("historial: separa el valor anterior y el nuevo, y si rige desde una fecha", () => {
+    const settings = {
+      ...SETTINGS,
+      changes: [
+        { ...change("1", "2026-12-21T10:00:00.000Z", { kind: "milk" }), from: 500, to: 559.41 },
+        change("2", "2026-12-21T11:00:00.000Z", { kind: "milk" }),
+        { ...change("3", "2026-12-21T12:00:00.000Z", { kind: "cpiSeries", from: "2024-01", to: "2026-12" }), to: null },
+        { ...change("4", "2026-12-21T13:00:00.000Z", { kind: "dietBasis" }), from: "MS", to: "TAL_CUAL" },
+      ],
+    };
+    const byId = new Map(historyRows(settings).map((r) => [r.id, r]));
+    assert.deepEqual([byId.get("1")?.before, byId.get("1")?.after], ["$ 500,00", "$ 559,41"]);
+    // A first value has nothing before; a whole series has no single value.
+    assert.deepEqual([byId.get("2")?.before, byId.get("2")?.after], [null, "$ 1,00"]);
+    assert.deepEqual([byId.get("3")?.before, byId.get("3")?.after], [null, null]);
+    assert.deepEqual([byId.get("4")?.after, byId.get("4")?.dated], ["Tal cual", false]);
+    assert.equal(byId.get("1")?.dated, true);
+  });
+
   it("describe todos los destinos de un cambio", () => {
     assert.equal(describeTarget({ kind: "milk" }, SETTINGS), "Precio de la leche");
     assert.equal(describeTarget({ kind: "drugAliases", drugId: "florfenicol" }, SETTINGS), "Alias de Florfenicol 30 %");

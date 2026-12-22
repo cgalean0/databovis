@@ -7,10 +7,10 @@ import {
   distribucionCausas,
   calcularMortalidad,
   compararMortalidad,
+  describirVariacion,
   curvaSupervivencia,
   muertesPorEtapaInterna,
   muertesPorSemanaDeVida,
-  proyeccionDesleche,
 } from "./adminMetrics.ts";
 
 const HOY = new Date("2026-12-15T12:00:00");
@@ -100,6 +100,33 @@ describe("adminMetrics — mortalidad y comparación", () => {
     assert.equal(general.muertos, 2);
   });
 
+  it("cuenta Recría aparte: ingresaron a Recría en el período y murieron después de ingresar", () => {
+    const dataset: Ternero[] = [
+      // Murió en Recría: no es una muerte de Guachera.
+      crearTernero({
+        id: "r1",
+        fechaNacimiento: diasAntes(120),
+        fechaIngresoGuachera: diasAntes(119),
+        fechaIngresoRecria: diasAntes(20),
+        fechaMuerte: diasAntes(4),
+        causaMuerte: "NEUMONIA_RESPIRATORIA",
+      }),
+      // Ingresó a Recría en el período y sigue vivo.
+      crearTernero({ id: "r2", fechaNacimiento: diasAntes(80), fechaIngresoGuachera: diasAntes(79), fechaIngresoRecria: diasAntes(10) }),
+      // Murió en Guachera.
+      crearTernero({ id: "g1", fechaNacimiento: diasAntes(30), fechaIngresoGuachera: diasAntes(29), fechaMuerte: diasAntes(2) }),
+    ];
+
+    const recria = calcularMortalidad(dataset, "RECRIA", "mensual", HOY);
+    assert.equal(recria.etiquetaBase, "Ingresaron");
+    assert.equal(recria.base, 2);
+    assert.equal(recria.muertos, 1);
+    assert.equal(recria.porcentaje, 50);
+    assert.equal(calcularMortalidad(dataset, "GUACHERA", "mensual", HOY).muertos, 1);
+    assert.equal(calcularMortalidad(dataset, "GENERAL", "mensual", HOY).muertos, 2);
+    assert.deepEqual(calcularMorbilidad(dataset, "RECRIA", "mensual", HOY).ranking.map((r) => r.cantidad), [1]);
+  });
+
   it("compara contra el período anterior y devuelve null si no hubo base previa", () => {
     const sinPrevio = [
       crearTernero({ fechaNacimiento: diasAntes(4), fechaMuerte: diasAntes(2) }),
@@ -121,6 +148,25 @@ describe("adminMetrics — mortalidad y comparación", () => {
     assert.equal(comp.actual.porcentaje, 100);
     assert.equal(comp.anterior.porcentaje, 50);
     assert.equal(comp.variacionPuntos, 50);
+  });
+
+  it("compara cada etapa contra su período anterior y lo describe en puntos", () => {
+    const dataset = [
+      // Período actual: 1 de 2 ingresados muere en Guachera.
+      crearTernero({ id: "a1", fechaNacimiento: diasAntes(12), fechaIngresoGuachera: diasAntes(11), fechaMuerte: diasAntes(3) }),
+      crearTernero({ id: "a2", fechaNacimiento: diasAntes(12), fechaIngresoGuachera: diasAntes(11) }),
+      // Período anterior: 1 de 4 ingresados muere en Guachera.
+      crearTernero({ id: "p1", fechaNacimiento: diasAntes(50), fechaIngresoGuachera: diasAntes(49), fechaMuerte: diasAntes(40) }),
+      ...["p2", "p3", "p4"].map((id) => crearTernero({ id, fechaNacimiento: diasAntes(50), fechaIngresoGuachera: diasAntes(49) })),
+    ];
+    const comp = compararMortalidad(dataset, "GUACHERA", "mensual", HOY);
+    assert.equal(comp.variacionPuntos, 25);
+    assert.equal(compararMortalidad(dataset, "RECRIA", "mensual", HOY).variacionPuntos, null);
+
+    assert.deepEqual(describirVariacion(25), { texto: "+25.0 pp vs período anterior", tono: "sube" });
+    assert.deepEqual(describirVariacion(-1.5), { texto: "-1.5 pp vs período anterior", tono: "baja" });
+    assert.deepEqual(describirVariacion(0), { texto: "+0.0 pp vs período anterior", tono: "igual" });
+    assert.deepEqual(describirVariacion(null), { texto: "Sin comparación anterior", tono: "igual" });
   });
 });
 
@@ -192,6 +238,15 @@ describe("adminMetrics — morbilidad y dos dimensiones de etapa de muerte", () 
     assert.equal(semanas[1].guachera, 1);
     assert.equal(semanas[8].guachera, 1);
     assert.equal(semanas[8].total, 1);
+
+    // A Recría death goes to its own series, in week 9+.
+    const conRecria = muertesPorSemanaDeVida([
+      ...dataset,
+      crearTernero({ id: "4", fechaNacimiento: diasAntes(100), fechaIngresoGuachera: diasAntes(99), fechaIngresoRecria: diasAntes(40), fechaMuerte: diasAntes(6) }),
+    ], "mensual", HOY);
+    assert.equal(conRecria[8].recria, 1);
+    assert.equal(conRecria[8].guachera, 1);
+    assert.equal(conRecria[8].total, 2);
   });
 
   it("desglosa bajas de Guachera por etapa interna con fallback Otra / sin etapa", () => {
@@ -219,7 +274,7 @@ describe("adminMetrics — morbilidad y dos dimensiones de etapa de muerte", () 
   });
 });
 
-describe("adminMetrics — curva de supervivencia y proyección de desleche", () => {
+describe("adminMetrics — curva de supervivencia", () => {
   it("mantiene la curva monótona no creciente en los 7 hitos definidos", () => {
     const dataset: Ternero[] = [
       crearTernero({ id: "1", fechaNacimiento: diasAntes(25), fechaMuerte: diasAntes(20) }), // día 5
@@ -243,53 +298,15 @@ describe("adminMetrics — curva de supervivencia y proyección de desleche", ()
     assert.equal(res.tramoMayorCaida?.hastaDia, 7);
   });
 
-  it("proyecta desleche a 56 días de forma coherente con Salen esta semana y Próximos 30 días", () => {
-    const dataset: Ternero[] = [
-      // Ingresó hace 53 días -> sale en 3 días (Esta semana + 30 días)
-      crearTernero({
-        id: "1",
-        fechaIngresoGuachera: diasAntes(53),
-        estadoPreparto: "INGRESADO",
-      }),
-      // Ingresó hace 46 días -> sale en 10 días (Sem 2 + 30 días)
-      crearTernero({
-        id: "2",
-        fechaIngresoGuachera: diasAntes(46),
-        estadoPreparto: "INGRESADO",
-      }),
-      // Ya egresado -> no cuenta
-      crearTernero({
-        id: "3",
-        fechaIngresoGuachera: diasAntes(60),
-        fechaEgreso: diasAntes(2),
-        estadoPreparto: "EGRESADO",
-      }),
-      // Muerto -> no cuenta
-      crearTernero({
-        id: "4",
-        fechaIngresoGuachera: diasAntes(50),
-        fechaMuerte: diasAntes(5),
-      }),
-    ];
-
-    const proy = proyeccionDesleche(dataset, HOY);
-    assert.equal(proy.salenEstaSemana, 1);
-    assert.equal(proy.proximos30Dias, 2);
-    assert.equal(proy.semanas[0].cantidad, proy.salenEstaSemana);
-    assert.equal(proy.semanas[1].cantidad, 1);
-  });
-
   it("devuelve ceros sin romper con conjunto vacío", () => {
     const mort = calcularMortalidad([], "GENERAL", "mensual", HOY);
     const morb = calcularMorbilidad([], "GENERAL", "mensual", HOY);
     const curva = curvaSupervivencia([], "mensual", HOY);
-    const proy = proyeccionDesleche([], HOY);
     const semanas = muertesPorSemanaDeVida([], "mensual", HOY);
 
     assert.equal(mort.porcentaje, 0);
     assert.equal(morb.ranking.length, 0);
     assert.equal(curva.totalCohorte, 0);
-    assert.equal(proy.proximos30Dias, 0);
     assert.equal(semanas.every((s) => s.total === 0), true);
   });
 });

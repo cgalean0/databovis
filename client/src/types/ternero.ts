@@ -85,6 +85,8 @@ export interface Ternero {
   estadoPreparto: EstadoPreparto;
   readyByPartero?: boolean;
   fechaIngresoGuachera?: string;
+  /** Último ingreso a Recría (evento `RECRIA_ADMITTED`), si pasó por Recría. */
+  fechaIngresoRecria?: string;
   fechaEgreso?: string;
   etapaActual?: EtapaGuachera;
   historialEtapas?: CambioEtapa[];

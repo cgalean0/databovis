@@ -33,10 +33,10 @@ Implementación en dos bloques coordinados para mantener PRs revisables (≤ 400
 - **Adaptador (`client/src/api/adapters.ts`):** conservar `fechaIngresoGuachera` en bajas admitidas previamente y mapear `deathAt`, `deathCategory` y `deathDetail`.
 - **Cálculo puro + tests (`client/src/utils/adminMetrics.ts`, `client/src/utils/adminMetrics.test.ts`):**
   - Ventanas por período (`mensual` = último mes calendario, `6-meses`, `anual`) y período anterior equivalente.
-  - Mortalidad general y por etapa (Preparto vs Guachera, cada una con su denominador).
+  - Mortalidad general y por etapa (Preparto, Guachera y, desde M-04, Recría; cada una con su denominador).
   - En el panorama general, reutilizar el ranking por `causaMuerte` y el total de fallecidos del mismo corte. Mostrar cantidades y porcentajes en un único bloque, sin alterar los rankings por etapa.
   - Distribución de muertes en dos dimensiones: etapa productiva (Preparto vs Guachera) y semanas de vida desde `fechaNacimiento` hasta `fechaMuerte`.
-  - Curva de supervivencia (días 0, 7, 14, 21, 30, 45, 60) y proyección de desleche (56 días desde ingreso).
+  - Curva de supervivencia (días 0, 7, 14, 21, 30, 45, 60). La proyección de desleche se quitó en M-04.
   - Muertes por etapa interna de Guachera (con fallback visible "Otra / sin etapa" mientras backend no registre etapa interna).
 - **Hook de datos (`client/src/modules/admin/hooks/useAdminHealthData.ts`):** consulta `listCalves()` y `getCalf(id)` solo para `MUERTO` con `Promise.allSettled`, exponiendo `terneros`, `loading`, `error`, `warning`, `reload`.
 - **UI Admin (`client/src/modules/admin/components/`):** `AdminHealthPanel`, `AdminHealthGeneral`, `AdminHealthStages`, `AdminHealthCharts`.

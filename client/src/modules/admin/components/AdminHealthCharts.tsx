@@ -1,6 +1,7 @@
 import {
   Bar,
   BarChart,
+  Legend,
   CartesianGrid,
   Line,
   LineChart,
@@ -10,7 +11,7 @@ import {
   YAxis,
 } from "recharts";
 
-import type { FilaMuerteSemanaVida, PuntoSupervivencia } from "../../../utils/adminMetrics";
+import type { DescripcionVariacion, FilaMuerteSemanaVida, PuntoSupervivencia } from "../../../utils/adminMetrics";
 
 export function RankingCausas({
   ranking,
@@ -102,8 +103,21 @@ export function MuertesSemanaChart({ filas }: { filas: FilaMuerteSemanaVida[] })
           <Tooltip />
           <Bar dataKey="preparto" name="Pre-parto" stackId="muertes" fill="#f59e0b" />
           <Bar dataKey="guachera" name="Guachera" stackId="muertes" fill="#ef4444" />
+          <Bar dataKey="recria" name="Recría" stackId="muertes" fill="#2f6fd0" />
+          <Legend iconType="square" wrapperStyle={{ fontSize: 12 }} />
         </BarChart>
       </ResponsiveContainer>
     </div>
   );
+}
+
+const TONO_VARIACION: Record<DescripcionVariacion["tono"], string> = {
+  sube: "text-red-700",
+  baja: "text-emerald-700",
+  igual: "text-muted-foreground",
+};
+
+/** Variación contra el período anterior: roja si la mortalidad sube, verde si baja. */
+export function VariacionMortalidad({ variacion }: { variacion: DescripcionVariacion }) {
+  return <p className={`text-xs font-medium mt-2 ${TONO_VARIACION[variacion.tono]}`}>{variacion.texto}</p>;
 }

@@ -8,7 +8,7 @@ import PriceChangeDialog, { primaryButtonClass, secondaryButtonClass } from "../
 import { useCostSettings } from "../hooks/useCostSettings";
 import { costSettingsRepository } from "../repository";
 import type { DietBasis, DrugPresentation, PriceSource } from "../domain/types";
-import { cpiRows, DIET_BASIS_LABEL, dietRows, drugRows, formatChangeValue, formatMoney, formatPresentation, historyRows, milkRows, type ServerDiet } from "./presenters";
+import { cpiRows, DIET_BASIS_LABEL, dietRows, drugRows, formatMoney, formatPresentation, historyRows, milkRows, type ServerDiet } from "./presenters";
 import { actionsCell, blockCell, tableClass, tbodyClass, tdClass, theadClass, titleCell, trClass, valueCell } from "../../components/responsiveTable";
 
 type Tab = "leche" | "medicamentos" | "dietas" | "inflacion" | "historial";
@@ -367,18 +367,41 @@ export default function CostSettingsView({ currentUser }: { currentUser: Pick<Us
           <h2 id="costos-historial" className="font-serif text-lg text-foreground flex items-center gap-2">
             <History size={18} aria-hidden="true" /> Historial de cambios
           </h2>
-          <ol className="space-y-2">
+          <ol className="space-y-3">
             {historyRows(settings).map((row) => (
-              <li key={row.id} className="rounded-xl border border-border bg-card px-4 py-3 text-sm">
-                <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <span className="font-semibold text-foreground">{row.what}</span>
-                  <span className="text-xs text-muted-foreground">{DATE_TIME.format(new Date(row.at))} · {row.actor.name}</span>
+              <li key={row.id} className="rounded-xl border border-border bg-card p-4">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                  <h3 className="text-base font-semibold text-foreground">{row.what}</h3>
+                  <p className="text-sm text-muted-foreground">
+                    {DATE_TIME.format(new Date(row.at))} · {row.actor.name}
+                  </p>
                 </div>
-                <p className="mt-1 font-mono text-xs tabular-nums text-foreground break-words">
-                  {formatChangeValue(row.from, row.target)} → {formatChangeValue(row.to, row.target)}
-                  {row.target.kind !== "dietBasis" && ` · vigente desde ${formatDate(row.validFrom)}`}
-                </p>
-                <p className="mt-1 text-muted-foreground break-words">{row.reason}</p>
+                {(row.after !== null || row.dated) && (
+                  <dl className="mt-3 grid gap-3 sm:grid-cols-3">
+                    {row.after !== null && (
+                      <>
+                        <div>
+                          <dt className="text-xs font-medium text-muted-foreground">Antes</dt>
+                          <dd className="mt-0.5 text-sm tabular-nums text-foreground break-words">{row.before ?? "Sin valor"}</dd>
+                        </div>
+                        <div>
+                          <dt className="text-xs font-medium text-muted-foreground">Ahora</dt>
+                          <dd className="mt-0.5 text-base font-semibold tabular-nums text-foreground break-words">{row.after}</dd>
+                        </div>
+                      </>
+                    )}
+                    {row.dated && (
+                      <div>
+                        <dt className="text-xs font-medium text-muted-foreground">Vigente desde</dt>
+                        <dd className="mt-0.5 text-sm tabular-nums text-foreground">{formatDate(row.validFrom)}</dd>
+                      </div>
+                    )}
+                  </dl>
+                )}
+                <div className="mt-3 border-t border-border pt-3">
+                  <p className="text-xs font-medium text-muted-foreground">Motivo</p>
+                  <p className="mt-0.5 text-sm leading-relaxed text-foreground break-words">{row.reason}</p>
+                </div>
               </li>
             ))}
           </ol>

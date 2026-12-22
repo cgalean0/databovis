@@ -63,8 +63,8 @@ class RecriaDatasetSeeder implements ApplicationRunner {
 
 	private static final int WEIGHING_EVERY_DAYS = 30;
 
-	/** One calf in this many dies during Recría (about 4 %). */
-	private static final int DEATH_EVERY = 25;
+	/** One calf in this many dies during Recría (about 12 %), so every month has several Recría deaths. */
+	private static final int DEATH_EVERY = 8;
 
 	private static final DeathCategory[] DEATH_CAUSES = { DeathCategory.NEUMONIA_RESPIRATORIA,
 			DeathCategory.ACCIDENTE_LESION, DeathCategory.DIARREA, DeathCategory.NEUMONIA_RESPIRATORIA,
@@ -128,7 +128,9 @@ class RecriaDatasetSeeder implements ApplicationRunner {
 			moves.save(new PenMove(calf.id(), null, pen.getId(), OPERARIO, admitted));
 
 			LocalDateTime leaves = admitted.plusDays(heifer ? 300 + i % 45 : 120 + i % 30);
-			LocalDateTime dies = i % DEATH_EVERY == DEATH_EVERY - 1 ? admitted.plusDays(15 + i % 90) : null;
+			// 15 to 75 days after admission, before anyone leaves: then the calves admitted
+			// in the last months have already died and the latest month has deaths too.
+			LocalDateTime dies = i % DEATH_EVERY == DEATH_EVERY - 1 ? admitted.plusDays(15 + i % 61) : null;
 			LocalDateTime end = earliest(now, leaves, dies);
 			weigh(calf, heifer, admitted, end);
 

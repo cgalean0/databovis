@@ -62,6 +62,15 @@ class RecriaDatasetSeederIntegrationTest {
 				.filter(calf -> byCalf.containsKey(calf.id()))
 				.toList();
 		assertTrue(diedInRecria.size() >= 5, "expected deaths in Recría, got " + diedInRecria.size());
+		// The dashboard counts Recría deaths too: every 30-day window of the last six has several.
+		java.time.LocalDateTime now = java.time.LocalDateTime.now();
+		for (int window = 0; window < 6; window++) {
+			java.time.LocalDateTime to = now.minusDays(30L * window);
+			java.time.LocalDateTime from = to.minusDays(30);
+			long inWindow = diedInRecria.stream().map(calf -> byCalf.get(calf.id()).getExitedAt())
+					.filter(at -> !at.isBefore(from) && at.isBefore(to)).count();
+			assertTrue(inWindow >= 3, "expected at least 3 Recría deaths in window " + window + ", got " + inWindow);
+		}
 		assertTrue(diedInRecria.stream().map(calf -> byCalf.get(calf.id()))
 				.allMatch(stay -> stay.getExitedAt() != null && stay.getDestination() == null));
 
