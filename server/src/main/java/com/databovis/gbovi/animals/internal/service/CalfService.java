@@ -65,9 +65,9 @@ public interface CalfService {
 	/** {@link #exitBlocker} without the 8-week rule (feature 026 S10). */
 	Optional<String> exitBlockerUnderAge(UUID id, LocalDateTime at);
 
-	CalfResponse admitToRecria(UUID id, String performedBy);
+	CalfResponse admitToRecria(UUID id, String performedBy, LocalDateTime at);
 
-	CalfResponse exitRecria(UUID id, String performedBy, String destinationLabel);
+	CalfResponse exitRecria(UUID id, String performedBy, String destinationLabel, LocalDateTime at);
 
 	/**
 	 * Read projection for the public port; empty when the calf does not exist.

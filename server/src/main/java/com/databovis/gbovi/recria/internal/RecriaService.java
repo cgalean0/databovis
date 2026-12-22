@@ -76,8 +76,8 @@ class RecriaService {
 
 	CalfResponse admit(UUID id, UUID penId, String performedBy) {
 		Pen pen = penService.requirePen(penId);
-		CalfResponse calf = animals.admitToRecria(id, performedBy);
 		LocalDateTime now = LocalDateTime.now(clock);
+		CalfResponse calf = animals.admitToRecria(id, performedBy, now);
 		stays.save(new RecriaStay(id, now, performedBy.trim(), pen.getId()));
 		penService.recordFirstMove(id, pen.getId(), performedBy.trim(), now);
 		return calf;
@@ -151,8 +151,8 @@ class RecriaService {
 	}
 
 	CalfResponse exit(UUID id, ExitDestination destination, String performedBy) {
-		CalfResponse calf = animals.exitRecria(id, performedBy, destination.label());
 		LocalDateTime now = LocalDateTime.now(clock);
+		CalfResponse calf = animals.exitRecria(id, performedBy, destination.label(), now);
 		stays.findByCalfId(id).ifPresent(stay -> stay.close(now, performedBy.trim(), destination));
 		events.publishEvent(new CalfLeftRecria(calf.id(), calf.senasaId(), destination, performedBy.trim(), now));
 		return calf;

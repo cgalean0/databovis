@@ -6,7 +6,7 @@ Regla base: `dev` siempre arranca y pasa tests. Todo cambio de código entra por
 
 - `dev`: integración. Las ramas salen de `dev` y los PR apuntan a `dev`. Nadie pushea directo.
 - `master`: demo-ready. Nadie pushea directo.
-- `feature/NNN-slug` para una feature del roadmap. `fix/slug`, `docs/slug`, `chore/slug` para el resto.
+- `feature/NNN-slug` para una feature del roadmap. `mejora/slug` para mejorar lo que ya existe ([`spec/mejoras`](mejoras/README.md)). `fix/slug`, `docs/slug`, `chore/slug` para el resto.
 - Vida corta: si una rama no cierra en ~3 días, se parte.
 - Antes de pedir review: `git fetch && git rebase origin/dev`.
 

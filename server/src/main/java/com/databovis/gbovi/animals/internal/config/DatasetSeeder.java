@@ -13,6 +13,7 @@ import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Profile;
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
 import com.databovis.gbovi.animals.CalfStatus;
@@ -64,6 +65,8 @@ import com.databovis.gbovi.animals.internal.repository.CalfRepository;
 @Component
 @Profile("seed")
 @ConditionalOnProperty(name = "app.dataset.seed", havingValue = "true")
+// Before the Recría part of the dataset (RecriaDatasetSeeder, order 200), which starts from these exits.
+@Order(150)
 public class DatasetSeeder implements ApplicationRunner {
 
 	private static final Logger log = LoggerFactory.getLogger(DatasetSeeder.class);

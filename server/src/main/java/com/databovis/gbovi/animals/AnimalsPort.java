@@ -83,14 +83,16 @@ public interface AnimalsPort {
 
 	/**
 	 * Admits a calf that exited Guachera ({@code EGRESADO_TRANSICION}) into
-	 * Recría; any other state is a conflict.
+	 * Recría at {@code at}; any other state is a conflict. {@code at} cannot be
+	 * in the future nor before the Guachera exit.
 	 */
-	CalfResponse admitToRecria(UUID id, String performedBy);
+	CalfResponse admitToRecria(UUID id, String performedBy, LocalDateTime at);
 
 	/**
 	 * Exits a Recría calf. {@code destinationLabel} is the human readable
 	 * destination recorded on the timeline; the destination itself belongs to
-	 * the recría module.
+	 * the recría module. {@code at} cannot be in the future nor before the
+	 * Recría admission.
 	 */
-	CalfResponse exitRecria(UUID id, String performedBy, String destinationLabel);
+	CalfResponse exitRecria(UUID id, String performedBy, String destinationLabel, LocalDateTime at);
 }
