@@ -7,7 +7,7 @@ import {
   emptyCostSettings,
   type CommandContext,
 } from "../domain/rules.ts";
-import { GENERIC_DIET_AS_FED_ID, GENERIC_DIET_ID, type Actor, type CostSettings, type DrugEntry, type DrugPresentation, type PriceSource } from "../domain/types.ts";
+import { GENERIC_DIET_AS_FED_ID, GENERIC_DIET_ID, type Actor, type CostSettings, type CpiEntry, type DrugEntry, type DrugPresentation, type PriceSource } from "../domain/types.ts";
 
 // Reference values preloaded for the proposal (spec 025, D-07). Sources and
 // dates are documented in spec/features/025-admin-configuracion-costos/plan.md,
@@ -15,8 +15,8 @@ import { GENERIC_DIET_AS_FED_ID, GENERIC_DIET_ID, type Actor, type CostSettings,
 // seed is always a state the rules themselves accept, and each value shows up
 // as the first entry of the change history.
 
-const CONSULTED_ON = "2026-12-21";
-const REASON = "Valor de referencia precargado (investigación del 21/12/2026)";
+const CONSULTED_ON = "2026-12-22";
+const REASON = "Valor de referencia precargado (investigación del 21 y 22/12/2026)";
 const SYSTEM: Actor = { id: "sistema", name: "Valores de referencia", role: "ADMIN" };
 
 /**
@@ -36,7 +36,13 @@ const CPI: ReadonlyArray<readonly [string, number]> = [
   ["2026-05", 11607.3937], ["2026-06", 11826.4103], ["2026-07", 12076.3937], ["2026-08", 12276.766],
   ["2026-09", 12514.1508], ["2026-10", 12785.9321],
 ];
-const LAST_CPI_MONTH = "2026-10";
+/**
+ * M-02: months INDEC has not published yet, at the midpoint of the expected
+ * range: November 1,6 % to 1,7 % and December 1,6 % to 1,9 %. Rounded to four
+ * decimals like the official series; the official value replaces them.
+ */
+const ESTIMATED_CPI: ReadonlyArray<readonly [string, number]> = [["2026-11", 0.0165], ["2026-12", 0.0175]];
+const LAST_CPI_MONTH = "2026-12";
 
 interface DrugSeed {
   id: string;
@@ -46,7 +52,11 @@ interface DrugSeed {
   price?: { presentation: DrugPresentation; source: Omit<PriceSource, "consultedOn"> };
 }
 
-const cpiSeries = CPI.map(([month, value]) => ({ month, value }));
+const cpiSeries: CpiEntry[] = CPI.map(([month, value]) => ({ month, value }));
+for (const [month, rate] of ESTIMATED_CPI) {
+  const value = Math.round(cpiSeries[cpiSeries.length - 1].value * (1 + rate) * 10_000) / 10_000;
+  cpiSeries.push({ month, value, estimated: true });
+}
 
 /** D-10: an old price brought to the last CPI month, rounded to cents. */
 function updated(price: number, month: string): { price: number; cpiAdjusted: PriceSource["cpiAdjusted"] } {
@@ -56,15 +66,33 @@ function updated(price: number, month: string): { price: number; cpiAdjusted: Pr
 }
 
 const toltrazuril = updated(16_400, "2026-05");
-const genericDiet = updated(170, "2024-05"); // $170.000 per tonne of dry matter = $170 per kg
+/**
+ * M-02: generic recría ration from the INTA Rafaela reference prices of March
+ * 2026 (N.º 118), brought to the last CPI month. The mix is an estimate: 50 %
+ * corn silage, 35 % ground corn and 15 % soybean expeller, in dry matter.
+ * Silage: cost of a first-crop bagged corn silage hectare over its medium yield.
+ */
+const INTA_MONTH = "2026-03";
+const RATION = [
+  { share: 0.5, pricePerKg: 1_189_141 / 9_000, dryMatter: 1 }, // $/ha over kg MS/ha
+  { share: 0.35, pricePerKg: 319, dryMatter: 0.87 }, // maíz molido, as fed
+  { share: 0.15, pricePerKg: 515, dryMatter: 0.9 }, // expeller de soja, as fed
+];
+const rationDryMatterPrice =
+  (adjustByCpi(RATION.reduce((sum, i) => sum + (i.share * i.pricePerKg) / i.dryMatter, 0), INTA_MONTH, LAST_CPI_MONTH, cpiSeries) as number);
+const genericDiet = Math.round(rationDryMatterPrice * 100) / 100;
 /** D-13: dry matter share of a typical recría ration (corn silage, concentrate and hay). */
 const RATION_DRY_MATTER = 0.5;
 // From the unrounded dry matter price, so the cents do not drift.
-const genericDietAsFed = Math.round((adjustByCpi(170, "2024-05", LAST_CPI_MONTH, cpiSeries) as number) * RATION_DRY_MATTER * 100) / 100;
+const genericDietAsFed = Math.round(rationDryMatterPrice * RATION_DRY_MATTER * 100) / 100;
+const INTA_SOURCE = {
+  label: "INTA Rafaela, precios de referencia marzo 2026",
+  url: "https://www.ocla.org.ar/contents/news/details/36047018-inta-precios-de-referencia-marzo-2026",
+};
 
 const DRUGS: DrugSeed[] = [
   { id: "florfenicol", name: "Florfenicol 30 %", aliases: ["Florfenicol", "Florfenicol 300", "Nuflor"],
-    price: { presentation: { amount: 100, unit: "ml", price: 22_706 }, source: { label: "La San Martín", url: "https://lasanmartin.com/producto/florfenicol-300-100-ml/" } } },
+    price: { presentation: { amount: 100, unit: "ml", price: 22_706 }, source: { label: "La San Martín", url: "https://lasanmartin.com/producto/florfenicol-300-100-ml/", note: "La página ya no está (22/12/2026); en EE. UU. el Nuflor de 100 ml sale US$ 89,95 (Upco)" } } },
   { id: "oxitetraciclina", name: "Oxitetraciclina LA 20 %", aliases: ["Oxitetraciclina", "Oxitetraciclina LA"],
     price: { presentation: { amount: 250, unit: "ml", price: 80_074 }, source: { label: "Veterinaria Online", url: "https://veterinariaonline.com.ar/producto/oxitetraciclina-l-a-elanco/" } } },
   { id: "flunixin", name: "Flunixin meglumina", aliases: ["Flunixin"],
@@ -84,11 +112,16 @@ const DRUGS: DrugSeed[] = [
     price: { presentation: { amount: 100, unit: "ml", price: 28_874 }, source: { label: "Veterinaria Online", url: "https://veterinariaonline.com.ar/producto/vitaminico-ade/" } } },
   { id: "oxitocina", name: "Oxitocina", aliases: [],
     price: { presentation: { amount: 50, unit: "ml", price: 35_196 }, source: { label: "Campo y Ciudad", url: "https://campociudad.com.ar/productos/oxitocina-x-50ml-over-6ju8g/", note: "Sin stock al consultar" } } },
-  // No published price: valued with the average dose cost and flagged (D-03).
-  { id: "meloxicam", name: "Meloxicam 2 %", aliases: ["METACAM", "Meloxicam"] },
-  { id: "niketamida", name: "Niketamida", aliases: [] },
-  { id: "antibiotico", name: "Antibiótico genérico", aliases: ["ATB"] },
-  { id: "rehidratacion", name: "Sales de rehidratación oral", aliases: ["Electrolitos", "Rehidratante"] },
+  // M-02: no published price here or abroad (Australia and the UK ask for an account), so estimated by its compound:
+  // the same cost per treatment as flunixin, the other NSAID (2 ml / 45 kg at $196,42/ml vs 2,5 ml / 100 kg).
+  { id: "meloxicam", name: "Meloxicam 2 %", aliases: ["METACAM", "Meloxicam"],
+    price: { presentation: { amount: 100, unit: "ml", price: 34_919 }, source: { label: "Estimado por compuesto", note: "Estimado: sin precio publicado en Argentina ni afuera. Mismo costo por tratamiento que el flunixin ($196,42/ml, 2 ml cada 45 kg) con la dosis del meloxicam (2,5 ml cada 100 kg)" } } },
+  { id: "niketamida", name: "Niketamida", aliases: [],
+    price: { presentation: { amount: 10, unit: "ml", price: 9_353.45 }, source: { label: "Agro-Veterinaria", url: "https://agro-veterinaria.com.ar/categoria-producto/medicamentos/estimulante-del-sistema-nervioso-central/", note: "Estimado: sin precio publicado de niketamida. Se toma Cardioton x 10 ml, estimulante del sistema nervioso central de la misma categoría" } } },
+  { id: "antibiotico", name: "Antibiótico genérico", aliases: ["ATB"],
+    price: { presentation: { amount: 100, unit: "ml", price: 27_368 }, source: { label: "Estimado por compuesto", note: "Estimado: promedio por ml del florfenicol ($227,06) y la oxitetraciclina ($320,30) precargados" } } },
+  { id: "rehidratacion", name: "Sales de rehidratación oral", aliases: ["Electrolitos", "Rehidratante"],
+    price: { presentation: { amount: 24, unit: "dosis", price: 167_639 }, source: { label: "Veterinaria Online", url: "https://veterinariaonline.com.ar/categoria/sales-rehidratantes/", note: "Diakur Plus, 24 sobres de 100 g para terneros: un sobre por toma" } } },
 ];
 
 export function seedCostSettings(): CostSettings {
@@ -105,7 +138,7 @@ export function seedCostSettings(): CostSettings {
       from: null,
       to: null,
       validFrom: `${CPI[0][0]}-01`,
-      reason: "Serie oficial del IPC (INDEC, Datos Argentina) precargada",
+      reason: "Serie oficial del IPC (INDEC, Datos Argentina) precargada; noviembre y diciembre de 2026 estimados",
       actor: { id: SYSTEM.id, name: SYSTEM.name },
       at: ctx.now,
     }],
@@ -133,15 +166,13 @@ export function seedCostSettings(): CostSettings {
   state = changeDietPrice(state, {
     dietId: GENERIC_DIET_ID,
     dietName: "Genérica, materia seca",
-    value: genericDiet.price,
+    value: genericDiet,
     validFrom: CONSULTED_ON,
     reason: REASON,
     source: {
-      label: "De Frente al Campo",
-      url: "https://www.defrentealcampo.com.ar/cria-recria-vs-recria-feedlot-quien-da-mas/",
+      ...INTA_SOURCE,
       consultedOn: CONSULTED_ON,
-      note: "$170.000 por tonelada de materia seca, de hace unos 949 días. Estimado hasta tener el costo real del cliente",
-      cpiAdjusted: genericDiet.cpiAdjusted,
+      note: "Estimado: 50 % silo de maíz ($132/kg MS), 35 % maíz molido ($319/kg) y 15 % expeller de soja ($515/kg) en materia seca, de marzo de 2026, actualizado por IPC. Hasta tener el costo real del cliente",
     },
   }, SYSTEM, ctx).state;
 
@@ -152,11 +183,9 @@ export function seedCostSettings(): CostSettings {
     validFrom: CONSULTED_ON,
     reason: REASON,
     source: {
-      label: "De Frente al Campo",
-      url: "https://www.defrentealcampo.com.ar/cria-recria-vs-recria-feedlot-quien-da-mas/",
+      ...INTA_SOURCE,
       consultedOn: CONSULTED_ON,
-      // No cpiAdjusted: its original $170 is per kg of dry matter, so showing it here would mislead.
-      note: "El genérico de materia seca ($357,87/kg, actualizado por IPC) × 50 % de MS, el de una ración de recría típica con silo de maíz, concentrado y heno. Estimado hasta tener el costo real del cliente",
+      note: "Estimado: el genérico de materia seca × 50 % de MS, el de una ración de recría con silo de maíz y concentrado. Hasta tener el costo real del cliente",
     },
   }, SYSTEM, ctx).state;
 

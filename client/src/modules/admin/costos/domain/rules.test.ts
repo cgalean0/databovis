@@ -216,6 +216,12 @@ describe("inflación (D-06, D-10, R-08, AC-09)", () => {
     assert.throws(() => setCpi(state, { month: "2026-11", value: 0, reason: "Valor cero" }, ADMIN, ctx()), CostSettingsError);
     assert.throws(() => setCpi(state, { month: "2027-01", value: 1, reason: "Mes futuro" }, ADMIN, ctx()), CostSettingsError);
   });
+
+  it("el dato oficial reemplaza al estimado (M-02)", () => {
+    const estimated = { ...emptyCostSettings(), cpi: [{ month: "2026-11", value: 12996.9, estimated: true }] };
+    const { state } = setCpi(estimated, { month: "2026-11", value: 12977.72, reason: "Dato del INDEC" }, ADMIN, ctx());
+    assert.deepEqual(state.cpi, [{ month: "2026-11", value: 12977.72 }]);
+  });
 });
 
 describe("precios hacia atrás con IPC (D-12, AC-13)", () => {

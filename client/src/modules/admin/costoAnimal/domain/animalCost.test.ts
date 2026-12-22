@@ -29,13 +29,14 @@ describe("costo real de un animal", () => {
     const cost = animalCost(input, { ...seedCostSettings(), dietBasis: "MS" }, NOW);
     assert.ok(cost);
     const sum = (key: "milk" | "health" | "diet") => cost.stages.reduce((s, st) => s + (st[key] ?? 0), 0);
-    near(sum("milk"), 172_203.15);
-    near(sum("health"), 2_965.41);
-    near(sum("diet"), 48_312.45);
-    near(cost.total, 223_481.01);
-    near(cost.adjusted.value, 223_602.87);
-    assert.deepEqual(cost.adjusted.missingMonths, ["2026-11", "2026-12"]);
-    assert.equal(cost.notes.estimatedDoses, 1);
+    near(sum("milk"), 170_443.09);
+    near(sum("health"), 3_681.63);
+    near(sum("diet"), 44_962.86);
+    near(cost.total, 219_087.58);
+    near(cost.adjusted.value, 224_330.64);
+    // M-02: November and December carry an estimated CPI, and every preloaded drug has a price.
+    assert.deepEqual(cost.adjusted.missingMonths, []);
+    assert.equal(cost.notes.estimatedDoses, 0);
     assert.equal(cost.notes.cpiApproximated, true);
     assert.deepEqual(cost.notes.incomplete, []);
     // D-12: each day's spending keeps its stage and item, and adds up to the stage amounts.

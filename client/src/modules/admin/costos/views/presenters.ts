@@ -170,6 +170,7 @@ export interface CpiRow {
   value: number;
   /** Change against the previous month, in percent with one decimal; null when it is missing. */
   monthlyPct: number | null;
+  estimated: boolean;
 }
 
 export function cpiRows(settings: CostSettings): CpiRow[] {
@@ -180,8 +181,8 @@ export function cpiRows(settings: CostSettings): CpiRow[] {
   };
   return [...settings.cpi]
     .sort((a, b) => b.month.localeCompare(a.month))
-    .map(({ month, value }) => {
+    .map(({ month, value, estimated }) => {
       const prev = byMonth.get(previousMonth(month));
-      return { month, value, monthlyPct: prev ? Math.round((value / prev - 1) * 1000) / 10 : null };
+      return { month, value, monthlyPct: prev ? Math.round((value / prev - 1) * 1000) / 10 : null, estimated: estimated === true };
     });
 }

@@ -119,7 +119,7 @@ Cuando el buscador informa la antigüedad aproximada de la página, el precio se
 
 | Medicamento (alias) | Presentación | Precio | Precio por unidad | Fuente | Nota |
 |---|---|---:|---:|---|---|
-| Florfenicol 30 % | 100 ml | $22.706 | $227,06/ml | [La San Martín](https://lasanmartin.com/producto/florfenicol-300-100-ml/) | Sin fecha: se toma como actual. Otra tienda: $21.625,70 de hace unos 832 días (sep. 2024), que por IPC da $38.822,71 hoy ([El Jockey](https://veterinariaeljockey.com.ar/product/florfenicol300/)). La diferencia sugiere que el de La San Martín también puede ser viejo |
+| Florfenicol 30 % | 100 ml | $22.706 | $227,06/ml | [La San Martín](https://lasanmartin.com/producto/florfenicol-300-100-ml/) | Sin fecha: se toma como actual. Otra tienda: $21.625,70 de hace unos 832 días (sep. 2024), que por IPC da $38.822,71 hoy ([El Jockey](https://veterinariaeljockey.com.ar/product/florfenicol300/)). La diferencia sugiere que el de La San Martín también puede ser viejo. El 22/12/2026 la página ya no estaba; en EE. UU. el Nuflor de 100 ml sale US$ 89,95 ([Upco](https://upco.com/product/nuflor-florfenicol/)), unos $146.400 al dólar del BCRA de $1.628. Se mantiene el precio local |
 | Oxitetraciclina LA 20 % | 250 ml | $80.074 | $320,30/ml | [Veterinaria Online](https://veterinariaonline.com.ar/producto/oxitetraciclina-l-a-elanco/) | Elanco |
 | Flunixin meglumina | 50 ml | $9.821 | $196,42/ml | [Campo y Ciudad](https://campociudad.com.ar/productos/antiinflamatorio-flunixin-x-50-cc-ganafort-nf5q3/) | Sin stock. El de 250 ml figura a $27.810 + IVA ([Campo y Ciudad Vet](https://www.campociudadvet.com.ar/ganaderia-flunixin-x-250-cc-ganafort--det--120)) |
 | Bromhexina (Bisolvon) | 100 ml | $23.657,92 | $236,58/ml | [Agro-Veterinaria](https://agro-veterinaria.com.ar/producto/bromhexina-inyectable-x-100-ml/) | 300 mg/100 ml |
@@ -129,10 +129,10 @@ Cuando el buscador informa la antigüedad aproximada de la página, el precio se
 | Vacuna clostridial polivalente | 50 dosis | $25.458 | $509,16/dosis | [Mundo Veterinario](https://www.mundoveterinario.com.ar/productos/ZOOCLOSTRIVAC-MAX-X-250-ML-50-DS-199) | En stock. Otra: $25.557 ([Campo y Ciudad](https://www.campociudad.com.ar/productos/c-d-v-cdvac-clostridial-poliv-trad-x-50-ds/)) |
 | Vitamina ADE | 100 ml | $28.874 | $288,74/ml | [Veterinaria Online](https://veterinariaonline.com.ar/producto/vitaminico-ade/) | Otra: $33.066,88 ([Agro-Veterinaria](https://agro-veterinaria.com.ar/producto/vitamina-ade-x-100-ml/)) |
 | Oxitocina | 50 ml | $35.196 | $703,92/ml | [Campo y Ciudad](https://campociudad.com.ar/productos/oxitocina-x-50ml-over-6ju8g/) | Sin stock. Es de uso en la vaca, no en el ternero |
-| Meloxicam 2 % (Metacam) | — | Sin valor | — | No se encontró precio publicado del inyectable bovino | Usa el promedio por dosis (D-03) |
-| Niketamida | — | Sin valor | — | [Rebenque](https://www.rebenque.com.ar/productos/niketamida-rio-de-janeiro-x-10ml/) lista el producto sin precio | Usa el promedio por dosis |
-| Antibiótico genérico (ATB) | — | Sin valor | — | No es un producto concreto | Usa el promedio por dosis, o el administrador le asigna un antibiótico |
-| Sales de rehidratación oral | — | Sin valor | — | Ninguna tienda publica precio ([Electrolac, Ceva](https://rumiantes.ceva.com.ar/products/electrolac/)) | Usa el promedio por dosis |
+| Meloxicam 2 % (Metacam) | 100 ml | $34.919 | $349,19/ml | Estimado por compuesto (M-02) | Sin precio publicado en Argentina; las tiendas de Australia y Reino Unido piden cuenta. Mismo costo por tratamiento que el flunixin: $196,42/ml × 2 ml cada 45 kg = $349,19/ml × 2,5 ml cada 100 kg |
+| Niketamida | 10 ml | $9.353,45 | $935,35/ml | [Agro-Veterinaria](https://agro-veterinaria.com.ar/categoria-producto/medicamentos/estimulante-del-sistema-nervioso-central/) | Estimado (M-02): sin precio de niketamida en Argentina, Perú ni México. Se toma Cardioton x 10 ml, estimulante del sistema nervioso central de la misma categoría |
+| Antibiótico genérico (ATB) | 100 ml | $27.368 | $273,68/ml | Estimado por compuesto (M-02) | Promedio por ml del florfenicol y la oxitetraciclina precargados |
+| Sales de rehidratación oral | 24 dosis | $167.639 | $6.984,96/dosis | [Veterinaria Online](https://veterinariaonline.com.ar/categoria/sales-rehidratantes/) | Diakur Plus, 24 sobres de 100 g para terneros, un sobre por toma. Consulta del 22/12/2026 (M-02) |
 
 ### Peso de referencia (P-01)
 
@@ -146,7 +146,7 @@ Serie oficial: IPC nacional, nivel general, base diciembre 2016 = 100, publicada
 curl "https://apis.datos.gob.ar/series/api/series/?ids=148.3_INIVELNAL_DICI_M_26&format=csv&start_date=2024-01-01"
 ```
 
-Último mes oficial en la serie: **octubre de 2026 = 12.785,9321**. Noviembre (+1,5 %, [INDEC](https://www.indec.gob.ar/indec/web/Nivel4-Tema-3-5-31)) todavía no figura en la API; se agrega cuando aparezca. Valores usados en las actualizaciones de este plan:
+Último mes oficial en la serie: **octubre de 2026 = 12.785,9321**. El 22/12/2026 la API todavía no tenía noviembre. **M-02:** noviembre y diciembre van **estimados** con el punto medio del rango que dio el usuario (noviembre 1,6 % a 1,7 % → 1,65 %; diciembre 1,6 % a 1,9 % → 1,75 %): **noviembre = 12.996,9000** y **diciembre = 13.224,3458**. La pestaña Inflación los marca como estimados y el dato oficial los reemplaza. Los precios viejos se llevan a pesos de diciembre. Valores usados en las actualizaciones de este plan:
 
 | Mes | Índice |
 |---|---:|
@@ -159,6 +159,16 @@ curl "https://apis.datos.gob.ar/series/api/series/?ids=148.3_INIVELNAL_DICI_M_26
 El seed carga la serie completa desde el mes del primer nacimiento registrado, con la misma consulta.
 
 ### Dieta de Recría
+
+**Desde M-02 (22/12/2026)** el genérico sale del informe [Precios agropecuarios de referencia del INTA Rafaela, n.º 118, marzo de 2026](https://www.ocla.org.ar/contents/news/details/36047018-inta-precios-de-referencia-marzo-2026) (publicado por OCLA), llevado a pesos de diciembre por IPC (× 1,19385). El informe no trae una ración de recría, así que la mezcla es **estimada**: 50 % silo de maíz, 35 % maíz molido y 15 % expeller de soja, en materia seca.
+
+| Ingrediente | Marzo 2026 | Por kg de MS |
+|---|---:|---:|
+| Silo de maíz de 1.ª embolsado | $1.189.141/ha ÷ 9.000 kg MS/ha (rinde medio) | $132,13 |
+| Maíz molido | $319/kg tal cual, 87 % MS | $366,67 |
+| Expeller de soja | $515/kg tal cual, 90 % MS | $572,22 |
+
+Mezcla: $280,23/kg MS en marzo → **$334,55/kg MS** en diciembre, y **$167,28/kg tal cual** con 50 % de MS. Lo que sigue es la referencia anterior, que queda como antecedente.
 
 No se encontró un precio de 2026 por kg de ración de recría. La referencia más cercana es $170.000 por tonelada de materia seca, de un artículo de hace unos 949 días, sin composición de la dieta ([De Frente al Campo](https://www.defrentealcampo.com.ar/cria-recria-vs-recria-feedlot-quien-da-mas/)).
 

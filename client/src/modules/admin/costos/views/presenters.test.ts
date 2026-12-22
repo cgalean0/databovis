@@ -136,6 +136,11 @@ describe("dietas e IPC (D-04, R-08)", () => {
     const rows = cpiRows(settings);
     assert.deepEqual(rows.map((r) => [r.month, r.monthlyPct]), [["2026-10", 2.2], ["2026-09", null]]);
   });
+
+  it("IPC: marca los meses estimados (M-02)", () => {
+    const rows = cpiRows({ ...settings, cpi: [{ month: "2026-10", value: 100 }, { month: "2026-11", value: 101.65, estimated: true }] });
+    assert.deepEqual(rows.map((r) => [r.month, r.estimated]), [["2026-11", true], ["2026-10", false]]);
+  });
 });
 
 describe("lectura de importes escritos a mano", () => {
