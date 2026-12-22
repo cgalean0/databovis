@@ -2,6 +2,7 @@ package com.databovis.gbovi.preparto;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.http.MediaType.APPLICATION_JSON;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -146,20 +147,67 @@ class PrepartoEditIntegrationTest {
 				.andExpect(jsonPath("$.events", hasSize(1)));
 	}
 
+	@Test
+	void register_withColostrumDonor_storesAndReturnsIt() throws Exception {
+		String id = JsonPath.read(mvc.perform(post("/api/v1/preparto/calves").contentType(APPLICATION_JSON)
+				.content(registration("0000000001").replace("\"colostrumBrix\":22.5,",
+						"\"colostrumBrix\":22.5,\"colostrumDonorCow\":\"0000000222\",")))
+				.andExpect(status().isCreated())
+				.andExpect(jsonPath("$.colostrumDonorCow").value("0000000222"))
+				.andReturn().getResponse().getContentAsString(), "$.id");
+
+		mvc.perform(get("/api/v1/calves/" + id)).andExpect(jsonPath("$.colostrumDonorCow").value("0000000222"));
+	}
+
+	@Test
+	void register_withoutColostrumDonor_stillWorksAndReturnsNull() throws Exception {
+		String id = register("0000000001");
+
+		mvc.perform(get("/api/v1/calves/" + id))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.colostrumDonorCow").value(nullValue()));
+	}
+
+	@Test
+	void register_withColostrumDonorOutOfFormat_returns400() throws Exception {
+		mvc.perform(post("/api/v1/preparto/calves").contentType(APPLICATION_JSON)
+				.content(registration("0000000001").replace("\"colostrumBrix\":22.5,",
+						"\"colostrumBrix\":22.5,\"colostrumDonorCow\":\"VCA-1\",")))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.message").value(containsString("donante")));
+	}
+
+	@Test
+	void edit_setsTheColostrumDonorAndLogsTheChange() throws Exception {
+		String id = register("0000000001");
+
+		mvc.perform(put("/api/v1/preparto/calves/" + id).contentType(APPLICATION_JSON)
+				.content(edit("0000000001", "1234567890", 38.0, "ESTABLE", "[]").replace("\"colostrumBrix\":22.5,",
+						"\"colostrumBrix\":22.5,\"colostrumDonorCow\":\"0000000222\",")))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.colostrumDonorCow").value("0000000222"))
+				.andExpect(jsonPath("$.events", hasSize(2)))
+				.andExpect(jsonPath("$.events[1].detail").value(containsString("Donante calostro")));
+	}
+
 	private String register(String senasaId) throws Exception {
 		String response = mvc.perform(post("/api/v1/preparto/calves").contentType(APPLICATION_JSON)
-				.content("""
-						{"senasaId":"%s","caravana":"1234567890","birthDateTime":"%s","birthType":"A1","sex":"M",
-						 "weightKg":38.0,"motherCow":"0000000147","colostrumGiven":true,"colostrumTime":"07:00:00",
-						 "colostrumBrix":22.5,"generalState":"ESTABLE","mucousColor":"ROSADO",
-						 "suctionReflex":"NORMAL","stands":true,"notes":"",
-						 "treatments":[{"drug":"ATB","dose":"5 ml","appliedAt":"06:00:00"}],"createdBy":"%s"}
-						""".formatted(senasaId, NOW.minusHours(5), PARTERO)))
+				.content(registration(senasaId)))
 				.andExpect(status().isCreated())
 				.andReturn()
 				.getResponse()
 				.getContentAsString();
 		return JsonPath.read(response, "$.id");
+	}
+
+	private String registration(String senasaId) {
+		return """
+				{"senasaId":"%s","caravana":"1234567890","birthDateTime":"%s","birthType":"A1","sex":"M",
+				 "weightKg":38.0,"motherCow":"0000000147","colostrumGiven":true,"colostrumTime":"07:00:00",
+				 "colostrumBrix":22.5,"generalState":"ESTABLE","mucousColor":"ROSADO",
+				 "suctionReflex":"NORMAL","stands":true,"notes":"",
+				 "treatments":[{"drug":"ATB","dose":"5 ml","appliedAt":"06:00:00"}],"createdBy":"%s"}
+				""".formatted(senasaId, NOW.minusHours(5), PARTERO);
 	}
 
 	/** The same registration fields, with the author of the edit and only the treatments to add. */

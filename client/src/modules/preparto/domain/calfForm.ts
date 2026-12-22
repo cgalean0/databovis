@@ -23,6 +23,7 @@ export interface FormValues {
   weightKg: string;
   calostrado: "si" | "no";
   colostrumBrix: string;
+  colostrumDonorCow: string;
   horaCalostrado: string;
   niketamida: boolean;
   niketamidaHora: string;
@@ -111,6 +112,8 @@ export function buildRequest(values: FormValues): PrePartoFormData {
   if (values.calostrado === "si") {
     payload.colostrumTime = normalizeTime(values.horaCalostrado);
     payload.colostrumBrix = Number(values.colostrumBrix);
+    const donor = values.colostrumDonorCow.trim().toUpperCase();
+    if (donor) payload.colostrumDonorCow = donor;
   }
 
   return payload;
@@ -138,6 +141,7 @@ export const EMPTY_FORM: FormValues = {
   weightKg: "",
   calostrado: "no",
   colostrumBrix: "",
+  colostrumDonorCow: "",
   horaCalostrado: "",
   niketamida: false,
   niketamidaHora: "",
@@ -183,6 +187,7 @@ export function valuesFromCalf(calf: CalfResponse): FormValues {
     weightKg: calf.weightKg == null ? "" : String(calf.weightKg),
     calostrado: calf.colostrumGiven ? "si" : "no",
     colostrumBrix: calf.colostrumBrix == null ? "" : String(calf.colostrumBrix),
+    colostrumDonorCow: calf.colostrumDonorCow ?? "",
     horaCalostrado: hhmm(calf.colostrumTime),
     estadoGeneral: calf.generalState as EstadoGeneral,
     colorMucosas: calf.mucousColor as ColorMucosas,

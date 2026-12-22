@@ -240,6 +240,7 @@ Todo lo crea Hibernate en el perfil `demo`; no hay migración en esta feature.
 | `colostrum_given` | `BOOLEAN` | not null |
 | `colostrum_time` | `TIME` | null; obligatorio si `colostrum_given` |
 | `colostrum_brix` | `NUMERIC(4,1)` | null; `0.0`–`40.0`; obligatorio si `colostrum_given` |
+| `colostrum_donor_cow` | `VARCHAR(10)` | null; formato SENASA `^[0-9]{10}$`; madre donante del calostro (V15) |
 | `general_state` | `VARCHAR(16)` | `ESTABLE`, `DEPRIMIDO`, `CRITICO` |
 | `mucous_color` | `VARCHAR(16)` | `ROSADO`, `PALIDO`, `CIANOTICO`, `ICTERICO` |
 | `suction_reflex` | `VARCHAR(16)` | `NORMAL`, `DEBIL`, `AUSENTE` |

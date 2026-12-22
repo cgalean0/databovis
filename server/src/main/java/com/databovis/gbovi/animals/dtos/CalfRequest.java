@@ -68,6 +68,9 @@ public record CalfRequest(
 		@Digits(integer = 2, fraction = 1, message = "Los grados Brix admiten un decimal como máximo.")
 		BigDecimal colostrumBrix,
 
+		@Pattern(regexp = SENASA_PATTERN, message = "La vaca donante de calostro no cumple el formato SENASA.")
+		String colostrumDonorCow,
+
 		@NotNull(message = "El estado general es obligatorio.")
 		GeneralState generalState,
 
@@ -102,6 +105,7 @@ public record CalfRequest(
 	public CalfRequest {
 		senasaId = senasaId == null ? null : senasaId.trim().toUpperCase(Locale.ROOT);
 		motherCow = motherCow == null ? null : motherCow.trim().toUpperCase(Locale.ROOT);
+		colostrumDonorCow = colostrumDonorCow == null ? null : colostrumDonorCow.trim().toUpperCase(Locale.ROOT);
 		treatments = treatments == null
 				? List.of()
 				: Collections.unmodifiableList(new ArrayList<>(treatments));

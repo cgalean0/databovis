@@ -34,6 +34,8 @@ export interface CalfRequest {
   colostrumGiven: boolean;
   colostrumTime?: string;
   colostrumBrix?: number;
+  /** Cow whose colostrum fed the calf: optional, 10-digit SENASA like motherCow. */
+  colostrumDonorCow?: string;
   generalState: "ESTABLE" | "DEPRIMIDO" | "CRITICO";
   mucousColor: "ROSADO" | "PALIDO" | "CIANOTICO" | "ICTERICO";
   suctionReflex: "NORMAL" | "DEBIL" | "AUSENTE";
@@ -53,6 +55,7 @@ export interface CalfResponse extends CalfSummary {
   colostrumGiven: boolean;
   colostrumTime: string | null;
   colostrumBrix: number | null;
+  colostrumDonorCow?: string | null;
   generalState: string;
   mucousColor: string;
   suctionReflex: string;

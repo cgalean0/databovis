@@ -16,6 +16,7 @@ const calf = {
   colostrumGiven: true,
   colostrumTime: "07:00:00",
   colostrumBrix: 22.5,
+  colostrumDonorCow: "0000000222",
   generalState: "DEPRIMIDO",
   mucousColor: "PALIDO",
   suctionReflex: "DEBIL",
@@ -38,6 +39,7 @@ describe("partero calf form (feature 025)", () => {
     assert.equal(v.calostrado, "si");
     assert.equal(v.horaCalostrado, "07:00");
     assert.equal(v.colostrumBrix, "22.5");
+    assert.equal(v.colostrumDonorCow, "0000000222");
     assert.equal(v.estadoGeneral, "DEPRIMIDO");
     assert.equal(v.stands, false);
     assert.equal(v.dystocicBirth, true);
@@ -82,5 +84,20 @@ describe("partero calf form (feature 025)", () => {
     const request = buildRequest(values);
     assert.equal(request.birthDateTime, "2026-12-21T05:10:00");
     assert.deepEqual(request.treatments, [{ drug: "ATB", dose: "5 ml", appliedAt: "06:00:00" }]);
+  });
+
+  it("sends the colostrum donor cow when the calf was given colostrum", () => {
+    const values = { ...valuesFromCalf(calf), colostrumDonorCow: " 0000000333 " };
+    assert.equal(buildRequest(values).colostrumDonorCow, "0000000333");
+  });
+
+  it("omits the colostrum donor cow when it is empty or the calf got no colostrum", () => {
+    assert.equal("colostrumDonorCow" in buildRequest({ ...valuesFromCalf(calf), colostrumDonorCow: "" }), false);
+    const noColostrum = { ...valuesFromCalf(calf), calostrado: "no" as const };
+    assert.equal("colostrumDonorCow" in buildRequest(noColostrum), false);
+  });
+
+  it("leaves the donor empty for a calf recorded without one", () => {
+    assert.equal(valuesFromCalf({ ...calf, colostrumDonorCow: null }).colostrumDonorCow, "");
   });
 });

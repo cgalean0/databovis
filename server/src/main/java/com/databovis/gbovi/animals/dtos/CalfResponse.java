@@ -48,6 +48,8 @@ public record CalfResponse(
 
 		BigDecimal colostrumBrix,
 
+		String colostrumDonorCow,
+
 		GeneralState generalState,
 
 		MucousColor mucousColor,

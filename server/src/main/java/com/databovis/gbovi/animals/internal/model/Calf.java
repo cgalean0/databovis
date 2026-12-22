@@ -82,6 +82,9 @@ public class Calf {
 	@Column(name = "colostrum_brix", precision = 4, scale = 1)
 	private BigDecimal colostrumBrix;
 
+	@Column(name = "colostrum_donor_cow", length = 10)
+	private String colostrumDonorCow;
+
 	@Enumerated(EnumType.STRING)
 	@Column(name = "general_state", nullable = false, length = 16)
 	private GeneralState generalState;

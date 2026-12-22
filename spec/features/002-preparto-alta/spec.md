@@ -26,7 +26,7 @@ Incluye:
   - `birthType` selector simple `A0`–`A9`.
   - `sex` `M`/`H`.
   - `weightKg` opcional (1 decimal); no hardcodear 0.
-  - Calostro: `colostrumGiven`; si sí, `colostrumTime` + `colostrumBrix` (0.0–40.0) obligatorios.
+  - Calostro: `colostrumGiven`; si sí, `colostrumTime` + `colostrumBrix` (0.0–40.0) obligatorios, y `colostrumDonorCow` (número SENASA de la madre donante, 10 dígitos) opcional.
   - Tratamientos activados: `drug` (`NIKETAMIDA|DEXA|METACAM|BISOLVON|ATB`), `dose`, `appliedAt`; solo se envían los completos.
   - Evaluación clínica: `generalState`, `mucousColor`, `suctionReflex`, `stands`, `breathingDifficulty`, `weakness`, `malformations`, `dystocicBirth`.
   - `createdBy` = email de la sesión mock.

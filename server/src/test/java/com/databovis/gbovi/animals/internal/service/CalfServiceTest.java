@@ -325,7 +325,7 @@ class CalfServiceTest {
 
 	private CalfRequest request(String senasaId) {
 		return new CalfRequest(senasaId, "1234567890", BIRTH, BirthType.A1, "M", new BigDecimal("38.0"),
-				"VCA-147", true, LocalTime.of(7, 0), new BigDecimal("22.5"),
+				"VCA-147", true, LocalTime.of(7, 0), new BigDecimal("22.5"), null,
 				GeneralState.ESTABLE, MucousColor.ROSADO, SuctionReflex.NORMAL,
 				true, false, false, false, false, "", List.of(), "partero@campo.com");
 	}

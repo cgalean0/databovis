@@ -326,6 +326,28 @@ export default function PrePartoForm({
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-foreground mb-1.5">
+                      Número de madre donante (opcional)
+                    </label>
+                    <input
+                      type="text"
+                      {...register("colostrumDonorCow", {
+                        setValueAs: (v) => padAnimalId(v),
+                        validate: (v) =>
+                          v.trim() === "" ||
+                          SENASA_PATTERN.test(v.trim().toUpperCase()) ||
+                          "Formato caravana inválido",
+                      })}
+                      placeholder="ej. 3222"
+                      className={`${INPUT_CLS} font-mono ${errors.colostrumDonorCow ? "border-red-400" : ""}`}
+                    />
+                    {errors.colostrumDonorCow && (
+                      <p className="text-xs text-red-600 mt-1 font-mono">
+                        {errors.colostrumDonorCow.message}
+                      </p>
+                    )}
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-foreground mb-1.5">
                       Hora de calostrado *
                     </label>
                     <input

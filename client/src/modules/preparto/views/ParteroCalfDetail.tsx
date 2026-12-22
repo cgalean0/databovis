@@ -146,6 +146,7 @@ export default function ParteroCalfDetail({
                 <>
                   <Row label="Hora" value={<span className="font-mono">{calf.colostrumTime?.slice(0, 5) ?? "—"}</span>} />
                   <Row label="Brix" value={calf.colostrumBrix ?? "—"} />
+                  <Row label="Madre donante" value={<span className="font-mono">{formatAnimalId(calf.colostrumDonorCow)}</span>} />
                 </>
               ) : null}
             </Section>

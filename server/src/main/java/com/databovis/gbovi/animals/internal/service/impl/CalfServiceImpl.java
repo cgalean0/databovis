@@ -123,6 +123,7 @@ public class CalfServiceImpl implements CalfService {
 		track(changes, "Calostro", calf.isColostrumGiven(), request.colostrumGiven());
 		track(changes, "Hora calostro", calf.getColostrumTime(), request.colostrumTime());
 		track(changes, "Brix", calf.getColostrumBrix(), request.colostrumBrix());
+		track(changes, "Donante calostro", calf.getColostrumDonorCow(), blankToNull(request.colostrumDonorCow()));
 		track(changes, "Estado general", calf.getGeneralState(), request.generalState());
 		track(changes, "Mucosas", calf.getMucousColor(), request.mucousColor());
 		track(changes, "Reflejo de succión", calf.getSuctionReflex(), request.suctionReflex());
@@ -142,6 +143,7 @@ public class CalfServiceImpl implements CalfService {
 		calf.setColostrumGiven(request.colostrumGiven());
 		calf.setColostrumTime(request.colostrumTime());
 		calf.setColostrumBrix(request.colostrumBrix());
+		calf.setColostrumDonorCow(blankToNull(request.colostrumDonorCow()));
 		calf.setGeneralState(request.generalState());
 		calf.setMucousColor(request.mucousColor());
 		calf.setSuctionReflex(request.suctionReflex());
