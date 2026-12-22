@@ -4,9 +4,9 @@ Desde el 22/12/2026 los cambios sobre lo que ya existe entran como **mejora** (r
 
 | Id | Mejora | Rama · PR | Estado |
 |---|---|---|---|
-| M-01 | Seed con Recría completa: ingresos, pesajes, dietas por corral, egresos a servicio y feedlot, y muertes en Recría. Con eso el seed tiene muertes en las tres etapas. | `mejora/seed-recria` | en revisión |
-| M-02 | Precios del precargado de costos (025) con mejores fuentes. | — | pendiente |
-| M-03 | Seed con sanidad: tratamientos de Guachera con sus dosis dadas y dosis al nacer en las camadas. | `mejora/seed-sanidad` | en revisión |
+| M-01 | Seed con Recría completa: ingresos, pesajes, dietas por corral, egresos a servicio y feedlot, y muertes en Recría. Con eso el seed tiene muertes en las tres etapas. | #55 | hecha |
+| M-02 | Precios del precargado de costos (025) con mejores fuentes. Detalle en [M-02-precios.md](M-02-precios.md). | #56 | hecha |
+| M-03 | Seed con sanidad: tratamientos de Guachera con sus dosis dadas y dosis al nacer en las camadas. | #57 | en revisión |
 
 ## M-01 · Seed con Recría completa
 
