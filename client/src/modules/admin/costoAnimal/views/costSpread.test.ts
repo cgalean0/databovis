@@ -29,7 +29,7 @@ describe("costos por sexo (026, D-09)", () => {
 
   it("calcula el costo por día de vida, con un día como mínimo", () => {
     const { values } = sexTotals(RECORDS, COSTS, "H");
-    assert.deepEqual(values.map((v) => v.perDay), [30, 100]);
+    assert.deepEqual(values.map((v) => [v.perDay, v.sex]), [[30, "H"], [100, "H"]]);
   });
 
   it("da los costos de un sexo sin los de Pre-parto, para el resumen por etapa", () => {
@@ -44,7 +44,8 @@ describe("costos por sexo (026, D-09)", () => {
 
 describe("histograma de costos (026, D-09)", () => {
   it("agrupa en rangos redondos con cantidad y porcentaje", () => {
-    const { bins, step } = costHistogram([10_000, 24_000, 26_000, 49_000, 120_000], 5);
+    const items = ([[10_000, "H"], [24_000, "M"], [26_000, "H"], [49_000, "H"], [120_000, "M"]] as const).map(([value, sex]) => ({ value, sex }));
+    const { bins, step } = costHistogram(items, 5);
     assert.equal(step, 25_000);
     assert.deepEqual(bins.map((b) => [b.from, b.to, b.count]), [
       [0, 25_000, 2], [25_000, 50_000, 2], [50_000, 75_000, 0], [75_000, 100_000, 0], [100_000, 125_000, 1],
@@ -52,8 +53,13 @@ describe("histograma de costos (026, D-09)", () => {
     assert.deepEqual(bins.map((b) => b.pct), [40, 40, 0, 0, 20]);
   });
 
+  it("separa hembras y machos en cada rango", () => {
+    const { bins } = costHistogram([{ value: 10, sex: "H" }, { value: 12, sex: "M" }, { value: 14, sex: "H" }], 1);
+    assert.deepEqual(bins.map((b) => [b.H, b.M, b.count]), [[2, 1, 3]]);
+  });
+
   it("un solo valor o ninguno no rompe", () => {
-    assert.equal(costHistogram([5_000]).bins.length, 1);
+    assert.equal(costHistogram([{ value: 5_000, sex: "M" }]).bins.length, 1);
     assert.deepEqual(costHistogram([]).bins, []);
   });
 });

@@ -30,6 +30,7 @@
 - [ ] T14. `CostSimulatorView`.
 - [x] T15. Pestaña "Por animal" dentro de la sección Costos de Administración. Para que las tres pestañas entren en un teléfono, "Costo de producción" pasa a llamarse "Producción".
 - [ ] T16. La tarjeta de la 008 lee los precios de 025.
+- [x] T16e. Histogramas en rosa y azul por sexo y costo por semana de vida (D-11, AC-12). Evidencia: 6 pruebas de `weeklyCost` y una del histograma por sexo. Con los datos de docker, en la semana 4 el 80 % de las hembras cuesta entre $28,8 mil y $32,8 mil y el de los machos, entre $18,8 mil y $20,1 mil.
 - [x] T16d. Costo por etapa (D-10, AC-11) y nombre en los ejes de los histogramas. Evidencia: 4 pruebas de `stageSummary`.
 - [x] T16c. Reemplazar la tabla por animal por los extremos por sexo y los histogramas de costo total y por día de vida (D-09, AC-01).
 - [x] T16b. Gasto del período por sexo (D-08, AC-10): el costo guarda el gasto de cada día y la pestaña Por animal muestra el total y el promedio de hembras y machos del período. Evidencia: 3 pruebas de `periodSummary` y una del gasto diario. Con los datos de docker, el último mes da $11.928.148,31 en 152 hembras y $9.267.705,63 en 155 machos, sin desborde a 375 y 1280 px.
