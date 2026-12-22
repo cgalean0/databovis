@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -66,6 +67,18 @@ class DatasetSeederIntegrationTest {
 		long prepartoDeaths = deaths.size() - guacheraDeaths;
 		assertTrue(guacheraDeaths > 0, "expected deaths during Guachera");
 		assertTrue(prepartoDeaths > 0, "expected deaths during Pre-parto");
+
+		// Every week of life has deaths in any 30-day window, grouped as the admin dashboard does (Sem 1 to 9+).
+		LocalDateTime now = LocalDateTime.now();
+		for (int window = 0; window < 6; window++) {
+			LocalDateTime to = now.minusDays(30L * window);
+			LocalDateTime from = to.minusDays(30);
+			Set<Long> weeks = deaths.stream()
+					.filter(c -> !c.deathAt().isBefore(from) && c.deathAt().isBefore(to))
+					.map(c -> Math.min(java.time.Duration.between(c.birthDateTime(), c.deathAt()).toDays() / 7 + 1, 9))
+					.collect(Collectors.toSet());
+			assertEquals(Set.of(1L, 2L, 3L, 4L, 5L, 6L, 7L, 8L, 9L), weeks, "weeks of life with deaths, window " + window);
+		}
 
 		// Most calves of every cohort get doses at birth, so Pre-parto has a health cost.
 		long withBirthDoses = deaths.stream().filter(c -> !c.birthTreatments().isEmpty()).count();

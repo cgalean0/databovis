@@ -7,13 +7,15 @@ import {
   type CalfSummary,
   type CalfResponse,
 } from "../../../api/calves";
-import { completarRegistros } from "../data/adminRecords";
+import { completarRegistros, type Completado } from "../data/adminRecords";
 import { toTernero } from "../../../api/adapters";
 import type { Ternero } from "../../../types";
 
+type Registro = (CalfSummary | CalfResponse) & { recriaAdmittedAt?: Completado["recriaAdmittedAt"] };
+
 export interface UseAdminHealthDataResult {
   terneros: Ternero[];
-  registros: (CalfSummary | CalfResponse)[];
+  registros: Registro[];
   loading: boolean;
   /** Error bloqueante cuando falla la carga inicial de la lista. */
   error: string | null;
@@ -24,7 +26,7 @@ export interface UseAdminHealthDataResult {
 
 /** Una sola lectura para salud (007) y costos (008). */
 export function useAdminHealthData(): UseAdminHealthDataResult {
-  const [registros, setRegistros] = useState<(CalfSummary | CalfResponse)[]>([]);
+  const [registros, setRegistros] = useState<Registro[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [warning, setWarning] = useState<string | null>(null);
@@ -49,10 +51,11 @@ export function useAdminHealthData(): UseAdminHealthDataResult {
         setRegistros(datos);
         const faltantes = datos.filter(r =>
           (r.status === "MUERTO" && !r.deathAt) ||
-          (r.status === "EGRESADO_TRANSICION" && !r.exitedAt)
+          (r.status === "EGRESADO_TRANSICION" && !r.exitedAt) ||
+          ((r.status === "EN_RECRIA" || r.status === "EGRESADO_RECRIA") && !r.recriaAdmittedAt)
         );
         setWarning(faltantes.length
-          ? "Faltan fechas de baja o egreso. Los indicadores pueden estar incompletos."
+          ? "Faltan fechas de baja, egreso o ingreso a Recría. Los indicadores pueden estar incompletos."
           : null);
       } catch (err) {
         if (cancelled) return;
@@ -72,5 +75,6 @@ export function useAdminHealthData(): UseAdminHealthDataResult {
     };
   }, [refreshKey]);
 
-  return { registros, terneros: registros.map(toTernero), loading, error, warning, reload };
+  const terneros = registros.map((r) => ({ ...toTernero(r), fechaIngresoRecria: r.recriaAdmittedAt }));
+  return { registros, terneros, loading, error, warning, reload };
 }

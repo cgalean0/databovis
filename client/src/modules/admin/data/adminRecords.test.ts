@@ -42,6 +42,23 @@ it("conserva los demás registros si falla una baja o un egreso y no inventa cos
   }
 });
 
+it("lee el ingreso a Recría del detalle de los terneros que pasaron por Recría", async () => {
+  const enRecria: CalfSummary = { ...activo, id: "r", status: "EN_RECRIA" };
+  const salioDeRecria: CalfSummary = { ...activo, id: "s", status: "EGRESADO_RECRIA" };
+  const pedidos: string[] = [];
+  const datos = await completarRegistros([activo, enRecria, salioDeRecria], async id => {
+    pedidos.push(id);
+    return {
+      id, status: id === "r" ? enRecria.status : salioDeRecria.status, deathAt: null, exitedAt: fecha,
+      events: [{ type: "RECRIA_ADMITTED", at: "2026-12-04T00:00:00Z" }, { type: "RECRIA_ADMITTED", at: "2026-12-05T00:00:00Z" }],
+    };
+  });
+  assert.deepEqual(pedidos, ["r", "s"]);
+  assert.equal(datos[0].recriaAdmittedAt, undefined);
+  assert.equal(datos[1].recriaAdmittedAt, "2026-12-05T00:00:00Z");
+  assert.equal(datos[2].recriaAdmittedAt, "2026-12-05T00:00:00Z");
+});
+
 it("limita los pedidos simultáneos y no lanza otros lotes tras abandonar la vista", async () => {
   const registros = Array.from({ length: 20 }, (_, i) => ({ ...baja, id: String(i) }));
   let pedidos = 0;
@@ -49,5 +66,5 @@ it("limita los pedidos simultáneos y no lanza otros lotes tras abandonar la vis
     pedidos++;
     return { id, status: baja.status, deathAt: fecha, exitedAt: null };
   }, () => pedidos > 0);
-  assert.equal(pedidos, 8);
+  assert.equal(pedidos, 16);
 });

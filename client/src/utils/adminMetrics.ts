@@ -4,7 +4,6 @@ import {
   type EtapaGuachera,
   type Ternero,
 } from "../types/ternero.ts";
-import { isDeslechado } from "./stages.ts";
 
 /** Selector de período compartido con la vista de Administración. */
 export type PeriodoAdmin = "mensual" | "6-meses" | "anual";
@@ -22,7 +21,6 @@ const MESES_POR_PERIODO: Record<PeriodoAdmin, number> = {
 };
 
 const MS_POR_DIA = 86_400_000;
-const DIAS_DESLECHE = 56;
 const HITOS_SUPERVIVENCIA = [0, 7, 14, 21, 30, 45, 60] as const;
 
 const ETIQUETA_CAUSA = new Map<CausaMuerte, string>(
@@ -80,23 +78,33 @@ function redondearDecimal(valor: number): number {
   return Math.round(valor * 10) / 10;
 }
 
-/**
- * Determina la etapa productiva de muerte (D-005):
- * Guachera si murió en o después de `fechaIngresoGuachera`; caso contrario, Pre-parto.
- */
-export function murioEnGuachera(ternero: Ternero): boolean {
+function murioDespuesDe(ternero: Ternero, ingreso: string | undefined): boolean {
   const muerteMs = parseMs(ternero.fechaMuerte);
-  const ingresoMs = parseMs(ternero.fechaIngresoGuachera);
+  const ingresoMs = parseMs(ingreso);
   if (muerteMs === null || ingresoMs === null) return false;
   return muerteMs >= ingresoMs;
 }
 
-export type EtapaMortalidad = "PREPARTO" | "GUACHERA" | "GENERAL";
+/** Murió en Recría: en o después de `fechaIngresoRecria`. */
+export function murioEnRecria(ternero: Ternero): boolean {
+  return murioDespuesDe(ternero, ternero.fechaIngresoRecria);
+}
+
+/**
+ * Determina la etapa productiva de muerte (D-005): Guachera si murió en o
+ * después de `fechaIngresoGuachera` y no en Recría; caso contrario, Pre-parto.
+ */
+export function murioEnGuachera(ternero: Ternero): boolean {
+  return murioDespuesDe(ternero, ternero.fechaIngresoGuachera) && !murioEnRecria(ternero);
+}
+
+export type EtapaMortalidad = "PREPARTO" | "GUACHERA" | "RECRIA" | "GENERAL";
 
 interface MuertesDelPeriodo {
   todas: Ternero[];
   preparto: Ternero[];
   guachera: Ternero[];
+  recria: Ternero[];
 }
 
 function muertesEnRango(
@@ -104,9 +112,10 @@ function muertesEnRango(
   rango: RangoPeriodo
 ): MuertesDelPeriodo {
   const todas = terneros.filter((t) => estaEnRango(t.fechaMuerte, rango));
+  const recria = todas.filter(murioEnRecria);
   const guachera = todas.filter(murioEnGuachera);
-  const preparto = todas.filter((t) => !murioEnGuachera(t));
-  return { todas, preparto, guachera };
+  const preparto = todas.filter((t) => !murioEnGuachera(t) && !murioEnRecria(t));
+  return { todas, preparto, guachera, recria };
 }
 
 function muertesDeEtapa(
@@ -114,6 +123,7 @@ function muertesDeEtapa(
   etapa: EtapaMortalidad
 ): Ternero[] {
   if (etapa === "GUACHERA") return muertes.guachera;
+  if (etapa === "RECRIA") return muertes.recria;
   if (etapa === "PREPARTO") return muertes.preparto;
   return muertes.todas;
 }
@@ -128,6 +138,12 @@ function baseDeEtapa(
       etiquetaBase: "Ingresaron",
       base: terneros.filter((t) => estaEnRango(t.fechaIngresoGuachera, rango))
         .length,
+    };
+  }
+  if (etapa === "RECRIA") {
+    return {
+      etiquetaBase: "Ingresaron",
+      base: terneros.filter((t) => estaEnRango(t.fechaIngresoRecria, rango)).length,
     };
   }
   return {
@@ -201,6 +217,20 @@ export function compararMortalidad(
       anterior.base > 0
         ? redondearDecimal(actual.porcentaje - anterior.porcentaje)
         : null,
+  };
+}
+
+/** Cómo leer una variación de mortalidad: subir es peor, bajar es mejor. */
+export interface DescripcionVariacion {
+  texto: string;
+  tono: "sube" | "baja" | "igual";
+}
+
+export function describirVariacion(variacionPuntos: number | null): DescripcionVariacion {
+  if (variacionPuntos === null) return { texto: "Sin comparación anterior", tono: "igual" };
+  return {
+    texto: `${variacionPuntos >= 0 ? "+" : ""}${variacionPuntos.toFixed(1)} pp vs período anterior`,
+    tono: variacionPuntos > 0 ? "sube" : variacionPuntos < 0 ? "baja" : "igual",
   };
 }
 
@@ -288,6 +318,7 @@ export interface FilaMuerteSemanaVida {
   rangoDias: string;
   preparto: number;
   guachera: number;
+  recria: number;
   total: number;
 }
 
@@ -309,7 +340,7 @@ const BUCKETS_SEMANAS: ReadonlyArray<{
 
 /**
  * Agrupa las bajas del período por semana de vida desde el nacimiento y
- * distingue cuántas ocurrieron en Pre-parto vs. Guachera (D-005).
+ * distingue cuántas ocurrieron en Pre-parto, Guachera o Recría (D-005).
  */
 export function muertesPorSemanaDeVida(
   terneros: Ternero[],
@@ -322,6 +353,7 @@ export function muertesPorSemanaDeVida(
     ...b,
     preparto: 0,
     guachera: 0,
+    recria: 0,
     total: 0,
   }));
 
@@ -334,7 +366,9 @@ export function muertesPorSemanaDeVida(
     const semana = Math.min(Math.floor(dias / 7) + 1, 9);
     const fila = filas[semana - 1];
 
-    if (murioEnGuachera(baja)) {
+    if (murioEnRecria(baja)) {
+      fila.recria += 1;
+    } else if (murioEnGuachera(baja)) {
       fila.guachera += 1;
     } else {
       fila.preparto += 1;
@@ -413,83 +447,6 @@ export function curvaSupervivencia(
   }
 
   return { totalCohorte, puntos, tramoMayorCaida };
-}
-
-// ── Salidas y proyección de desleche (56 días desde ingreso) ────────────────
-
-export interface SemanaProyeccionDesleche {
-  etiqueta: string;
-  rangoDias: string;
-  cantidad: number;
-}
-
-export interface ResumenProyeccionDesleche {
-  salenEstaSemana: number;
-  proximos30Dias: number;
-  semanas: SemanaProyeccionDesleche[];
-}
-
-function inicioDelDia(fecha: Date): Date {
-  const copia = new Date(fecha);
-  copia.setHours(0, 0, 0, 0);
-  return copia;
-}
-
-function esCandidatoADesleche(t: Ternero): boolean {
-  if (!t.fechaIngresoGuachera) return false;
-  if (t.fechaMuerte) return false;
-  if (t.fechaEgreso || t.estadoPreparto === "EGRESADO") return false;
-  if (t.etapaActual && isDeslechado(t.etapaActual)) return false;
-  return true;
-}
-
-/**
- * Estima cuándo cumplen 56 días en Guachera los terneros activos (D-004).
- * Quienes ya cumplieron los 56 días y siguen en Guachera se cuentan en la
- * semana actual (día 0) para mantener coherencia con "Salen esta semana".
- */
-export function proyeccionDesleche(
-  terneros: Ternero[],
-  hoy: Date = new Date()
-): ResumenProyeccionDesleche {
-  const baseHoy = inicioDelDia(hoy).getTime();
-  const semanas: SemanaProyeccionDesleche[] = [
-    { etiqueta: "Esta sem.", rangoDias: "0-6 días", cantidad: 0 },
-    { etiqueta: "Sem 2", rangoDias: "7-13 días", cantidad: 0 },
-    { etiqueta: "Sem 3", rangoDias: "14-20 días", cantidad: 0 },
-    { etiqueta: "Sem 4", rangoDias: "21-27 días", cantidad: 0 },
-  ];
-
-  let salenEstaSemana = 0;
-  let proximos30Dias = 0;
-
-  for (const t of terneros) {
-    if (!esCandidatoADesleche(t)) continue;
-    const ingresoMs = parseMs(t.fechaIngresoGuachera);
-    if (ingresoMs === null) continue;
-
-    const fechaDesleche = inicioDelDia(
-      new Date(ingresoMs + DIAS_DESLECHE * MS_POR_DIA)
-    ).getTime();
-    const diasRestantes = Math.max(
-      0,
-      Math.round((fechaDesleche - baseHoy) / MS_POR_DIA)
-    );
-
-    if (diasRestantes <= 6) {
-      salenEstaSemana += 1;
-    }
-    if (diasRestantes <= 29) {
-      proximos30Dias += 1;
-    }
-
-    if (diasRestantes <= 27) {
-      const idx = Math.floor(diasRestantes / 7);
-      semanas[idx].cantidad += 1;
-    }
-  }
-
-  return { salenEstaSemana, proximos30Dias, semanas };
 }
 
 // ── Muertes por etapa interna de Guachera ───────────────────────────────────

@@ -75,7 +75,19 @@ public class DatasetSeeder implements ApplicationRunner {
 	private static final int MONTHS_OF_HISTORY = 24;
 
 	/** Births per 30-day bucket. Keeps every period denominator non-zero. */
-	private static final int COHORT_SIZE = 26;
+	private static final int COHORT_SIZE = 40;
+
+	/**
+	 * Age in days of the Guachera deaths of every cohort: one in each week of life
+	 * (1st to 9th), as the admin dashboard groups them. They sit at fixed positions
+	 * of the cohort ({@link #FIRST_GUACHERA_DEATH} on), so births 30 days apart give
+	 * any 30-day window one death of each age; the ages keep those deaths away from
+	 * the edges of the windows.
+	 */
+	private static final int[] GUACHERA_DEATH_AGES = { 4, 10, 17, 24, 31, 38, 45, 52, 56 };
+
+	/** After the Pre-parto deaths, which are at most three. */
+	private static final int FIRST_GUACHERA_DEATH = 3;
 
 	/** Matches the service exit window (56 days). */
 	private static final long EXIT_WINDOW_DAYS = 56;
@@ -142,7 +154,6 @@ public class DatasetSeeder implements ApplicationRunner {
 		long seq = startSeq;
 		for (int month = 0; month < MONTHS_OF_HISTORY; month++) {
 			int prepartoDeaths = month >= 12 ? 3 : month >= 6 ? 2 : 1;
-			int guacheraDeaths = month >= 15 ? 4 : month >= 6 ? 3 : 2;
 			for (int i = 0; i < COHORT_SIZE; i++) {
 				long id = seq++;
 				long daysAgo = (long) month * 30 + 2 + i;
@@ -154,18 +165,13 @@ public class DatasetSeeder implements ApplicationRunner {
 				if (i < prepartoDeaths) {
 					DeathCategory cause = prepartoCause(id);
 					dieInPreparto(calf, deathSoonAfter(birth, now, 1 + (int) (id % 5)), cause);
-				} else if (i < prepartoDeaths + guacheraDeaths) {
+				} else if (i >= FIRST_GUACHERA_DEATH && i < FIRST_GUACHERA_DEATH + GUACHERA_DEATH_AGES.length
+						&& birth.plusDays(GUACHERA_DEATH_AGES[i - FIRST_GUACHERA_DEATH]).isBefore(now.minusHours(3))) {
+					// A death that would fall in the future leaves the calf alive, in the branch below.
+					int age = GUACHERA_DEATH_AGES[i - FIRST_GUACHERA_DEATH];
 					LocalDateTime admitted = birth.plusDays(1);
 					admit(calf, admitted, id);
-					int stayDays = 2 + (int) ((id * 7) % 68);
-					LocalDateTime deathAt = admitted.plusDays(stayDays);
-					if (deathAt.isAfter(now)) {
-						deathAt = now.minusHours(3);
-					}
-					if (!deathAt.isAfter(admitted)) {
-						deathAt = admitted.plusHours(6);
-					}
-					dieInGuachera(calf, deathAt, guacheraCause(stayDays, id));
+					dieInGuachera(calf, birth.plusDays(age), guacheraCause(age - 1, id));
 				} else {
 					LocalDateTime admitted = birth.plusDays(1 + id % 2);
 					boolean exitDue = admitted.plusDays(EXIT_WINDOW_DAYS).isBefore(now);
