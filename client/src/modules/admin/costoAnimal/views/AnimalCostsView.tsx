@@ -188,7 +188,7 @@ export default function AnimalCostsView({ periodo, setPeriodo }: { periodo: Peri
               <div className="grid gap-3 lg:grid-cols-2">
                 <CostHistogram
                   title="Costo total"
-                  hint="Desde que nació hasta hoy, su egreso o su muerte. Los más viejos cuestan más."
+                  hint="Desde que nació hasta hoy, su egreso o su muerte."
                   axis="Costo total del ternero"
                   items={byTotal}
                   sexes={sexes}

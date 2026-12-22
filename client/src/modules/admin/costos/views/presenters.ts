@@ -117,12 +117,25 @@ export function drugRows(settings: CostSettings, today: IsoDate): DrugRow[] {
 
 export interface HistoryRow extends CostChange {
   what: string;
+  /** The value before the change, or null when there was none (a first value). */
+  before: string | null;
+  /** The new value, or null when the change has no single value (a whole CPI series). */
+  after: string | null;
+  /** Whether the change applies from `validFrom`; the diet basis applies to everything. */
+  dated: boolean;
 }
 
+/** Newest change first; changes made at the same time (the preloaded values) by the newest valid-from date. */
 export function historyRows(settings: CostSettings): HistoryRow[] {
   return [...settings.changes]
-    .sort((a, b) => b.at.localeCompare(a.at))
-    .map((change) => ({ ...change, what: describeTarget(change.target, settings) }));
+    .sort((a, b) => b.at.localeCompare(a.at) || b.validFrom.localeCompare(a.validFrom))
+    .map((change) => ({
+      ...change,
+      what: describeTarget(change.target, settings),
+      before: change.from === null ? null : formatChangeValue(change.from, change.target),
+      after: change.to === null ? null : formatChangeValue(change.to, change.target),
+      dated: change.target.kind !== "dietBasis",
+    }));
 }
 
 /** A recría diet as the server lists it (spec 021). */

@@ -66,25 +66,23 @@ function BinTooltip({ active, payload }: { active?: boolean; payload?: { payload
   );
 }
 
-/** One histogram of the cost spread (D-09): ranges of cost and how many calves of each sex fall in each. */
-export function CostHistogram({ title, hint, axis, items, sexes }: { title: string; hint: string; axis: string; items: readonly { value: number; sex: Sexo }[]; sexes: readonly Sexo[] }) {
+/** One histogram of the cost spread (D-09): ranges of cost and how many calves of each sex fall in each, the sexes side by side. */
+export function CostHistogram({ title, hint, axis, items, sexes }: { title: string; hint?: string; axis: string; items: readonly { value: number; sex: Sexo }[]; sexes: readonly Sexo[] }) {
   const { bins } = costHistogram(items);
   return (
     <article className="min-w-0 rounded-xl border border-border bg-card p-4">
       <h3 className="text-sm font-semibold text-foreground">{title}</h3>
-      <p className="mb-2 text-xs text-muted-foreground">
-        {hint} {items.length} terneros.
-      </p>
+      {hint && <p className="mb-2 text-xs text-muted-foreground">{hint}</p>}
       <SexLegend sexes={sexes} />
       <div className="h-64" role="img" aria-label={`${title}: ${bins.map((b) => `${rangeLabel(b)}, ${b.count} terneros`).join("; ")}`}>
         <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={bins} margin={{ top: 8, right: 8, left: 0, bottom: 16 }} barCategoryGap={2}>
+          <BarChart data={bins} margin={{ top: 8, right: 8, left: 0, bottom: 16 }} barCategoryGap="12%" barGap={2}>
             <CartesianGrid strokeDasharray="3 3" stroke={GRID} vertical={false} />
             <XAxis dataKey="from" tickFormatter={compactMoney} tick={TICK} tickLine={false} axisLine={false} interval="preserveStartEnd" label={{ value: axis, position: "insideBottom", offset: -12, ...AXIS_LABEL }} />
             <YAxis allowDecimals={false} width={44} tick={TICK} tickLine={false} axisLine={false} label={Y_LABEL} />
             <Tooltip content={<BinTooltip />} cursor={{ fill: "rgba(44,30,9,0.05)" }} />
-            {sexes.map((s, i) => (
-              <Bar key={s} dataKey={s} name={SEX_LABEL[s]} stackId="sexo" fill={SEX_COLOR[s]} stroke="var(--card)" strokeWidth={1} radius={i === sexes.length - 1 ? [4, 4, 0, 0] : 0} />
+            {sexes.map((s) => (
+              <Bar key={s} dataKey={s} name={SEX_LABEL[s]} fill={SEX_COLOR[s]} radius={[4, 4, 0, 0]} />
             ))}
           </BarChart>
         </ResponsiveContainer>

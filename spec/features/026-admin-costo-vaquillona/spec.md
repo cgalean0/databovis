@@ -70,8 +70,8 @@ No incluye:
 - **D-09 Distribución en lugar de la lista** (pedido del usuario, 21/12/2026): al administrador no le interesa el costo de cada ternero.
   - **Extremos:** para cada sexo, el animal que más costó y el que menos.
   - **Histogramas:** dos, lado a lado, con la cantidad de terneros y su porcentaje en cada rango de costo, para ver dónde se agrupan. Se filtran por sexo.
-    - *Costo total:* hasta hoy, el egreso o la muerte. Los más viejos cuestan más.
-    - *Por sexo:* cada barra se apila en hembras (rosa) y machos (azul), con leyenda. Así se ve que cada pico del costo por día es un sexo.
+    - *Costo total:* hasta hoy, el egreso o la muerte.
+    - *Por sexo:* en cada rango, una barra de hembras (rosa) y una de machos (azul), lado a lado y no apiladas (M-05), con leyenda. Así se ve que cada pico del costo por día es un sexo.
     - *Ejes con nombre:* el vertical es la cantidad de terneros; el horizontal, el costo que mide cada gráfico.
     - *Costo por día de vida:* el total dividido los días de vida (mínimo un día). Compara terneros de distinta edad.
   - **Pre-parto:** los que siguen ahí no tienen costo todavía y quedan fuera de los extremos y los gráficos.

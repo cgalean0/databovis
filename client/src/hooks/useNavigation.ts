@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 /** Sections of the admin menu. Guachera, Feedlot and Tambo left it: they were placeholders or duplicated the Guachera module. */
-export type AdminArea = "dashboard" | "preparto" | "costos";
+export type AdminArea = "dashboard" | "costos";
 
 /** Admin navigation state. Each area module keeps its own section state inside its panel. */
 export function useNavigation() {

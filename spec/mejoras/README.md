@@ -8,6 +8,7 @@ Desde el 22/12/2026 los cambios sobre lo que ya existe entran como **mejora** (r
 | M-02 | Precios del precargado de costos (025) con mejores fuentes. Detalle en [M-02-precios.md](M-02-precios.md). | #56 | hecha |
 | M-03 | Seed con sanidad: tratamientos de Guachera con sus dosis dadas y dosis al nacer en las camadas. | #57 | hecha |
 | M-04 | Tablero de mortalidad con Recría, comparación por etapa y sin proyección de desleche; seed con muertes en todas las semanas de vida y en Recría todos los meses. | `mejora/tablero-mortalidad` | en revisión |
+| M-05 | Administración más simple: sin Pre-parto en el menú, histogramas de Por animal con barras lado a lado y sin aclaraciones de más, e historial de precios más legible. | `mejora/tablero-mortalidad` | en revisión |
 
 ## M-01 · Seed con Recría completa
 
@@ -51,3 +52,17 @@ Cambios pedidos el 22/12/2026 sobre el tablero de salud de Administración (feat
   - En Recría muere uno de cada 8 (antes 25), entre 15 y 75 días después de ingresar, así que cada uno de los últimos seis meses tiene al menos 3 muertes en Recría.
 - **Cuentas con Postgres vacío:** 972 terneros; Recría con 615 ingresos, 352 egresos y 72 muertes (entre 3 y 4 por mes); 309 tratamientos. En las últimas cuatro ventanas de 30 días hay muertes en las semanas 1 a 9+.
 - **Para verlo en un stack que ya tenía datos** hay que empezar con la base vacía, porque los seeders no hacen nada si ya hay terneros.
+
+## M-05 · Administración más simple
+
+Pedido del 22/12/2026. Va en la misma rama que M-04, que junta los cambios en un solo PR.
+
+- **Menú:** se quitó «Pre-parto» de Administración. La vista repetía la del partero y el panel general ya cuenta la mortalidad de Pre-parto. Con ella se fue la carga de los terneros de Pre-parto que solo usaba esa vista.
+- **Por animal (026, D-09):**
+  - En los histogramas, hembras y machos van en barras lado a lado y no apiladas: así se comparan alturas desde la misma base.
+  - Se quitaron dos aclaraciones del costo total que no hacían falta: «Los más viejos cuestan más» y la cantidad de terneros. Las demás aclaraciones quedan.
+- **Historial de precios (025, D-07):** cada cambio muestra con su rótulo el valor anterior, el nuevo (destacado), desde cuándo rige y el motivo.
+  - Antes iba todo en una línea chica de texto monoespaciado («— → $ 559,41 · vigente desde…»).
+  - Si no había valor anterior dice «Sin valor».
+  - Una serie de IPC entera no muestra valores sueltos.
+  - Lo más actual va arriba. Los valores precargados se cargan todos en el mismo momento, así que entre ellos manda la vigencia más reciente; antes quedaba el orden de carga y arriba aparecía el IPC desde 2024.
