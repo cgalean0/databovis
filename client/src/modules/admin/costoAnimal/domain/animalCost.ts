@@ -4,7 +4,7 @@ import type { CostSettings, IsoDate, IsoMonth } from "../../costos/domain/types.
 import type { Sexo } from "../../../../types/ternero.ts";
 import { feedingSpans, type DietChangeInput, type PenMoveInput } from "./feeding.ts";
 import { milkLitersPerDay } from "./milk.ts";
-import { DAY_MS, isoDateOf, nextMidnight, stagesOf, toMs, type CalfDates, type StageSpan } from "./timeline.ts";
+import { DAY_MS, isoDateOf, nextMidnight, stagesOf, toMs, type CalfDates, type Stage, type StageSpan } from "./timeline.ts";
 
 // Real cost of one animal (spec 026, D-01, D-02, D-07, R-01 to R-03): each
 // piece of a day is valued with the price valid that day, and each month is
@@ -23,6 +23,16 @@ export interface AnimalCostInput {
   dates: CalfDates;
   doses: readonly DoseInput[];
   feeding: { moves: readonly PenMoveInput[]; changesByPen: Readonly<Record<number, readonly DietChangeInput[]>> };
+}
+
+export type CostItem = "milk" | "health" | "diet";
+
+/** What was spent on one farm day, in one stage and on one item (D-12). */
+export interface Spend {
+  date: IsoDate;
+  stage: Stage;
+  item: CostItem;
+  amount: number;
 }
 
 /** Why an amount is missing (D-07): never added as $0. */
@@ -45,6 +55,8 @@ export interface AnimalCost {
   adjusted: { value: number | null; missingMonths: IsoMonth[] };
   /** Nominal spending of each farm day, of the parts that could be valued (D-08). */
   daily: Readonly<Record<IsoDate, number>>;
+  /** The same spending, with its stage and item, for the production summary (D-12). */
+  spending: readonly Spend[];
   notes: { estimatedDoses: number; cpiApproximated: boolean; incomplete: IncompleteReason[] };
 }
 
@@ -66,11 +78,13 @@ function pieces(start: number, end: number, cutsEvery?: { from: number; step: nu
 
 class Ledger {
   readonly byDay: Record<IsoDate, number> = {};
+  readonly spending: Spend[] = [];
   readonly incomplete = new Set<IncompleteReason>();
   cpiApproximated = false;
 
-  add(date: IsoDate, amount: number) {
+  add(date: IsoDate, amount: number, stage: Stage, item: CostItem) {
     this.byDay[date] = (this.byDay[date] ?? 0) + amount;
+    this.spending.push({ date, stage, item, amount });
   }
 
   byMonth(): [IsoMonth, number][] {
@@ -92,7 +106,7 @@ function milkCost(span: StageSpan, sex: Sexo, settings: CostSettings, ledger: Le
       return null;
     }
     ledger.cpiApproximated ||= price.cpiApproximated;
-    ledger.add(date, liters * price.value);
+    ledger.add(date, liters * price.value, span.stage, "milk");
     total += liters * price.value;
   }
   return cents(total);
@@ -117,7 +131,7 @@ function dietCost(span: StageSpan, input: AnimalCostInput, settings: CostSetting
       }
       ledger.cpiApproximated ||= price.cpiApproximated;
       const amount = feeding.kg * ((to - from) / DAY_MS) * price.value;
-      ledger.add(date, amount);
+      ledger.add(date, amount, span.stage, "diet");
       total += amount;
     }
   }
@@ -149,7 +163,7 @@ function healthCosts(stages: readonly StageSpan[], input: AnimalCostInput, setti
     if (!("amount" in item)) return;
     const index = stageOf(given[i].ms);
     if (item.kind === "priced") ledger.cpiApproximated ||= item.cpiApproximated;
-    ledger.add(applied[i].givenOn, item.amount);
+    ledger.add(applied[i].givenOn, item.amount, stages[index].stage, "health");
     perStage[index] = cents((perStage[index] as number) + item.amount);
   });
   return { perStage, estimated: valued.estimated };
@@ -182,6 +196,7 @@ export function animalCost(input: AnimalCostInput, settings: CostSettings, now: 
     total,
     adjusted: { value: total === null ? null : cents(adjusted), missingMonths },
     daily: ledger.byDay,
+    spending: ledger.spending,
     notes: { estimatedDoses: health.estimated, cpiApproximated: ledger.cpiApproximated, incomplete: REASON_ORDER.filter((r) => ledger.incomplete.has(r)) },
   };
 }

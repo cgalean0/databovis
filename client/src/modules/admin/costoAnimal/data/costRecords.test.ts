@@ -93,5 +93,7 @@ describe("carga en lotes (026, T11)", () => {
     assert.equal(calls.filter((c) => c.startsWith("diet")).length, 1);
     // Diet names are matched to the price list id ignoring case and accents.
     assert.deepEqual(records[0].input.feeding.changesByPen, { 3: [{ at: "2026-11-01T00:00:00", dietId: "dieta-1", kg: 5 }] });
+    // D-12: the Guachera exit, for the cost per calf that left Guachera.
+    assert.equal(records[0].guacheraExitedAt, "2026-11-24T00:00:00");
   });
 });

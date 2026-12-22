@@ -32,7 +32,7 @@ Cambios fuera del submódulo, mínimos:
 - `client/src/modules/guachera/index.ts`: exportar `RECIBIDOR_LITERS` y `TOMAS_PER_DAY`, para no duplicar la regla de leche.
 - `client/src/modules/recria/index.ts`: exportar la lectura de movimientos de corral (`listPenMoves`) y de cambios de dieta (`listDietChanges`).
 - `client/src/hooks/useNavigation.ts` y `AdminDashboard.tsx`: entrada "Costos por animal", igual que 025.
-- La tarjeta de costos de la 008 (`AdminProductionCosts.tsx`) pasa a leer los precios de 025 en lugar de las constantes. Su cálculo (`productionCosts.ts`) no cambia.
+- La tarjeta de costos de la 008 (`AdminProductionCosts.tsx`) pasa a calcular con el costo por animal de esta feature y los precios de 025 (D-12). Su cálculo anterior (`productionCosts.ts`) se borra: no conocía Recría y descartaba el período entero cuando un ternero había pasado a esa etapa.
 
 ### Base de datos
 

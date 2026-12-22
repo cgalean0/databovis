@@ -5,7 +5,7 @@ import type { AnimalCost } from "../domain/animalCost.ts";
 import { costExtremes, costHistogram, sexCosts, sexTotals } from "./costSpread.ts";
 
 const record = (id: string, sex: "H" | "M", caravana: string | null = null, status: AnimalRecord["status"] = "EN_GUACHERA"): AnimalRecord => ({
-  id, caravana, senasaId: `AR${id}`, status,
+  id, caravana, senasaId: `AR${id}`, status, guacheraExitedAt: null,
   input: { sex, dates: { birth: "", admittedAt: null, recriaAdmittedAt: null, recriaExitedAt: null, deathAt: null }, doses: [], feeding: { moves: [], changesByPen: {} } },
 });
 const cost = (total: number | null, days = 10) => ({ total, stages: [{ days: days / 2 }, { days: days / 2 }] }) as AnimalCost;

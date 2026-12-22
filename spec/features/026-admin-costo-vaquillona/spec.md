@@ -39,6 +39,7 @@ Incluye:
 - **Costo real por animal** (hembras y machos), por etapa: Preparto, Guachera y Recría. Nominal y ajustado por inflación (D-05 de 025). Se calcula por animal, pero la pantalla no lista los animales uno por uno: muestra cómo se reparten los costos (D-09).
 - **Costo de la vaquillona hasta la primera inseminación**: promedio de las hembras que llegaron al servicio.
 - **Gasto del período por sexo** (pedido del usuario, 21/12/2026): cuánto se gastó en el período elegido en hembras y en machos, en total y por animal (D-08).
+- **Producción con los precios de 025** (T16, aprobado por el usuario el 22/12/2026): la pestaña Producción calcula con el costo por animal de esta feature, no con las constantes de la 008 (D-12).
 - **Simulador teórico**: costo esperado de una hembra y de un macho con duraciones estándar y los precios vigentes de hoy.
 - Ubicación en Administración: sección "Costos por animal", junto a la configuración de 025.
 
@@ -84,6 +85,12 @@ No incluye:
   - **Solo semanas completas:** si hoy, el egreso o la muerte caen dentro de una semana, esa semana no cuenta para ese ternero, para no bajar el promedio.
   - **Medidas:** la franja va del percentil 10 al 90 (el 80 % de los terneros cuesta entre esos valores) y la línea es la mediana.
   - **Corte:** se muestran las semanas mientras al menos 5 terneros las hayan terminado.
+- **D-12 Producción usa el costo por animal** (T16, 22/12/2026). La tarjeta de la 008 se calculaba con constantes de referencia (6 L de leche por día, iniciador), sin sanidad ni Recría, y descartaba todo el período si un ternero había pasado a Recría. Ahora usa el gasto diario de cada animal de esta feature, con los precios de 025. Se conservan las tres tarjetas y las reglas D-006 a D-008 de la 008, ampliadas con Recría:
+  - **Costo del período (D-006):** lo gastado en los días del período, por etapa (Pre-parto, Guachera, Recría) y por rubro (leche, sanidad, dieta). Nominal.
+  - **Pérdida por mortalidad (D-007, D-008):** los animales que murieron en el período, con todo lo que costaron desde que nacieron. No se suma al costo del período.
+  - **Costo por ternero egresado (D-003):** por etapa. Pre-parto y Guachera del período dividido los terneros que salieron de Guachera en el período; Recría del período dividido los que salieron de Recría. Sin egresos no se divide.
+  - **Incompletos (D-07):** un animal con un importe faltante no se suma y se avisa cuántos son.
+  - `productionCosts.ts` y las constantes que solo usaba la tarjeta se borran. `referencias` queda, porque son los precios iniciales de 025.
 - **D-08 Gasto del período por sexo.** El período es el mismo de Administración (último mes, 6 meses o año, hasta hoy).
   - **Gasto del período:** lo que costaron, en los días de ese período, los animales que estuvieron en el campo, separado en hembras y machos (nominal).
   - **Por animal:** ese gasto dividido por los animales de cada sexo que estuvieron algún día del período.
@@ -113,6 +120,7 @@ No incluye:
 | AC-10 | La pestaña Por animal muestra, para el período elegido, el gasto total y por animal de hembras y de machos. Solo cuentan los días dentro del período, y los animales incompletos quedan afuera con aviso. | Test de cálculo + manual |
 | AC-11 | Para cada etapa, el administrador ve el costo por día (por animal en Pre-parto), el promedio por animal y qué parte es leche, sanidad y dieta, filtrado por sexo (D-10). | Test de cálculo + manual |
 | AC-12 | Para cada semana de vida, el administrador ve entre qué valores cuesta el 80 % de los terneros y la mediana, por sexo, y cuántos terneros la terminaron (D-11). | Test de cálculo + manual |
+| AC-13 | La pestaña Producción muestra el costo del período por etapa y rubro, la pérdida por mortalidad y el costo por ternero egresado por etapa, con los precios de 025, aunque haya terneros en Recría (D-12). | Test de cálculo + manual |
 
 ## Contrato de API
 
