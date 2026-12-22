@@ -423,29 +423,34 @@ public class CalfServiceImpl implements CalfService {
 	}
 
 	@Override
-	public CalfResponse admitToRecria(UUID id, String performedBy) {
+	public CalfResponse admitToRecria(UUID id, String performedBy, LocalDateTime at) {
 		Calf calf = load(id);
 		requireNotTerminal(calf);
 		if (calf.getStatus() != CalfStatus.EGRESADO_TRANSICION) {
 			throw new InvalidTransitionException(
 					"Sólo un ternero egresado de Guachera puede ingresar a Recría.");
 		}
-		LocalDateTime now = LocalDateTime.now(clock);
+		requireBetween(at, calf.getExitedAt(), "El ingreso a Recría no puede ser anterior al egreso de Guachera.");
 		calf.setStatus(CalfStatus.EN_RECRIA);
-		calf.addEvent(new CalfEvent(CalfEventType.RECRIA_ADMITTED, now, performedBy.trim(), "Ingreso a Recría"));
+		calf.addEvent(new CalfEvent(CalfEventType.RECRIA_ADMITTED, at, performedBy.trim(), "Ingreso a Recría"));
 		return toResponse(repository.save(calf));
 	}
 
 	@Override
-	public CalfResponse exitRecria(UUID id, String performedBy, String destinationLabel) {
+	public CalfResponse exitRecria(UUID id, String performedBy, String destinationLabel, LocalDateTime at) {
 		Calf calf = load(id);
 		requireNotTerminal(calf);
 		if (calf.getStatus() != CalfStatus.EN_RECRIA) {
 			throw new InvalidTransitionException("Sólo un ternero en Recría puede egresar de Recría.");
 		}
-		LocalDateTime now = LocalDateTime.now(clock);
+		LocalDateTime admitted = calf.getEvents().stream()
+				.filter(event -> event.getType() == CalfEventType.RECRIA_ADMITTED)
+				.map(CalfEvent::getAt)
+				.reduce((first, last) -> last)
+				.orElse(null);
+		requireBetween(at, admitted, "El egreso de Recría no puede ser anterior al ingreso.");
 		calf.setStatus(CalfStatus.EGRESADO_RECRIA);
-		calf.addEvent(new CalfEvent(CalfEventType.RECRIA_EXITED, now, performedBy.trim(),
+		calf.addEvent(new CalfEvent(CalfEventType.RECRIA_EXITED, at, performedBy.trim(),
 				"Egreso de Recría: " + destinationLabel));
 		return toResponse(repository.save(calf));
 	}
@@ -463,6 +468,16 @@ public class CalfServiceImpl implements CalfService {
 	private void requireNotTerminal(Calf calf) {
 		if (calf.getStatus().isTerminal()) {
 			throw new InvalidTransitionException("El ternero está en un estado terminal; no admite transiciones.");
+		}
+	}
+
+	/** {@code at} is not in the future nor before {@code earliest} (skipped when null). */
+	private void requireBetween(LocalDateTime at, LocalDateTime earliest, String beforeMessage) {
+		if (at.isAfter(LocalDateTime.now(clock))) {
+			throw new InvalidDateException("La fecha no puede ser posterior al ahora.");
+		}
+		if (earliest != null && at.isBefore(earliest)) {
+			throw new InvalidDateException(beforeMessage);
 		}
 	}
 

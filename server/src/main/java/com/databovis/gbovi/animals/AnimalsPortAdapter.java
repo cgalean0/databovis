@@ -112,12 +112,12 @@ public class AnimalsPortAdapter implements AnimalsPort {
 	}
 
 	@Override
-	public CalfResponse admitToRecria(UUID id, String performedBy) {
-		return calfService.admitToRecria(id, performedBy);
+	public CalfResponse admitToRecria(UUID id, String performedBy, LocalDateTime at) {
+		return calfService.admitToRecria(id, performedBy, at);
 	}
 
 	@Override
-	public CalfResponse exitRecria(UUID id, String performedBy, String destinationLabel) {
-		return calfService.exitRecria(id, performedBy, destinationLabel);
+	public CalfResponse exitRecria(UUID id, String performedBy, String destinationLabel, LocalDateTime at) {
+		return calfService.exitRecria(id, performedBy, destinationLabel, at);
 	}
 }
