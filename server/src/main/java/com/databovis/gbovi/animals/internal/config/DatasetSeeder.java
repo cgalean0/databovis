@@ -149,6 +149,7 @@ public class DatasetSeeder implements ApplicationRunner {
 				LocalDateTime birth = birthAt(now, daysAgo, id);
 				Calf calf = registered(id, birth, now, sex(id), birthType(id),
 						month >= 2 ? "Ciclo cumplido." : "En crianza.");
+				birthDoses(calf, birth, id);
 
 				if (i < prepartoDeaths) {
 					DeathCategory cause = prepartoCause(id);
@@ -226,6 +227,20 @@ public class DatasetSeeder implements ApplicationRunner {
 		calf.setCreatedAt(createdAt);
 		calf.addEvent(new CalfEvent(CalfEventType.CREATED, createdAt, PARTERO, "Alta en Pre-parto"));
 		return calf;
+	}
+
+	/** Doses at birth, so Pre-parto has a health cost: DEXA to most calves, niketamida or bromhexine to some. */
+	private void birthDoses(Calf calf, LocalDateTime birth, long id) {
+		LocalTime at = birth.plusMinutes(30).toLocalTime();
+		if (id % 10 < 7) {
+			calf.addTreatment(new CalfTreatment(Drug.DEXA, "1 ml", at));
+		}
+		if (id % 3 == 0) {
+			calf.addTreatment(new CalfTreatment(Drug.NIKETAMIDA, "2 ml", at));
+		}
+		if (id % 4 == 1) {
+			calf.addTreatment(new CalfTreatment(Drug.BISOLVON, "2 ml", at));
+		}
 	}
 
 	private void readyByPartero(Calf calf, LocalDateTime at) {

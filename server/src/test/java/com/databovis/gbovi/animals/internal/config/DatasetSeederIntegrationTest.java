@@ -67,6 +67,10 @@ class DatasetSeederIntegrationTest {
 		assertTrue(guacheraDeaths > 0, "expected deaths during Guachera");
 		assertTrue(prepartoDeaths > 0, "expected deaths during Pre-parto");
 
+		// Most calves of every cohort get doses at birth, so Pre-parto has a health cost.
+		long withBirthDoses = deaths.stream().filter(c -> !c.birthTreatments().isEmpty()).count();
+		assertTrue(withBirthDoses * 2 > deaths.size(), "expected birth doses on most calves, got " + withBirthDoses);
+
 		seeder.run(null);
 		assertEquals(total, repository.count(), "seeder must be idempotent");
 	}
