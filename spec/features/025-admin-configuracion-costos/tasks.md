@@ -59,4 +59,4 @@
 
 ## 7. Cierre
 
-- [ ] T21. Actualizar el roadmap y la 008 (sus constantes de leche pasan a ser el seed de esta feature).
+- [x] T21. Actualizar el roadmap y la 008 (sus constantes de leche pasan a ser el seed de esta feature). Evidencia: `costos/data/seed.ts` toma sus valores de `referencias`; la nota de la 008 y el roadmap lo dicen desde el #52, y la tarjeta de la 008 calcula con los precios de esta feature desde el #53 (D-12 de la 026).
