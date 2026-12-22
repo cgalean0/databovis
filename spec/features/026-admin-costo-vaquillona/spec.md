@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Estado | `propuesta` |
+| Estado | `en implementación` |
 | Depende de | 025 (precios), 020 (Recría), 021 (dietas por corral), 024 (tratamientos y plan de leche) |
 | Bloquea | — |
 | Requisitos | RNF-01 (responsive) |

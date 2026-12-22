@@ -15,7 +15,7 @@
 
 ## 2. Presentación y cierre
 
-- [ ] T08. Integrar el bloque en Administración: total, desglose, mortalidad, costo por egresado, nota de referencia y avisos (AC-01 a AC-07).
+- [ ] T08. Integrar el bloque en Administración: total, desglose, mortalidad, costo por egresado, nota de referencia y avisos (AC-01 a AC-07). El bloque está en Costos → Producción. Desde el #53 calcula con el costo por animal de la 026 y los precios de la 025 (D-12 de la 026), así que la nota de referencia de AC-02 ya no aplica.
 - [x] T09. Verificar los tres períodos y capturar la vista móvil, tablet y escritorio (AC-06 a AC-08).
 - [ ] T10. Ejecutar pruebas y compilación según el plan (AC-09), registrar evidencia, actualizar el roadmap y preparar la revisión.
 

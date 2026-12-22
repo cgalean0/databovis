@@ -26,7 +26,7 @@
 
 ## 3. Frontend
 
-- [ ] T13. `useAnimalCosts` y `AnimalCostsView` (tarjeta de vaquillona y tabla por animal). Hecha la tabla por animal: costo por etapa, total, ajustado y marcas, con filtro por sexo y paginado. Probada con los 307 animales de docker a 375, 768 y 1280 px sin desborde. Falta la tarjeta de vaquillona, que espera P-02 y P-05.
+- [ ] T13. `useAnimalCosts` y `AnimalCostsView` (tarjeta de vaquillona y tabla por animal). La tabla por animal se hizo (#45) y después se reemplazó por la distribución de costos (T16c, D-09). Falta la tarjeta de vaquillona, que espera P-02 y P-05.
 - [ ] T14. `CostSimulatorView`.
 - [x] T15. Pestaña "Por animal" dentro de la sección Costos de Administración. Para que las tres pestañas entren en un teléfono, "Costo de producción" pasa a llamarse "Producción".
 - [x] T16. La tarjeta de la 008 calcula con el costo por animal y los precios de 025 (D-12, AC-13). Evidencia: 5 pruebas de `productionSummary` y una del gasto por etapa y rubro. Con los datos de docker (38 terneros en Recría), el último mes da $20.211.875,68, igual que el gasto del período de Por animal salvo los segundos entre una carga y otra. `productionCosts.ts` y sus pruebas se borran.
@@ -37,7 +37,7 @@
 
 ## 4. Verificación
 
-- [ ] T17. Pruebas de Node (incluida la de límites) y `pnpm build` en verde.
+- [ ] T17. Pruebas de Node (incluida la de límites) y `pnpm build` en verde. Parcial, 22/12/2026 sobre `dev` con #53: 418/418 pruebas (46 de `costoAnimal`), la de límites pasa y `vite build` compila. Se vuelve a correr cuando entren la tarjeta de vaquillona y el simulador.
 - [ ] T18. Recorrido con datos de demo a 360 px, tablet y escritorio, con capturas en el PR.
 
 ## 5. Cierre
