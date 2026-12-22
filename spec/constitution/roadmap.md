@@ -64,7 +64,7 @@ Se agrega al recorrido:
 2. **027 → 028** (Farmacia), en paralelo con 025/026 si lo toma el otro desarrollador. 028 depende de 027: dos apps en direcciones distintas no comparten `localStorage`, así que sin servidor la app aparte no vería los pedidos.
 3. Correcciones de `spec/fixes-pendientes/`, cuando se decida. No se mezclan con 025–028.
 
-Con 025 y 026 hechas, la 008 se cierra: su cálculo (`client/src/utils/productionCosts.ts`) se reutiliza y sus referencias pasan a ser los valores iniciales de 025.
+Con 025 y 026 hechas, la 008 se cierra: sus referencias pasan a ser los valores iniciales de 025, y su tarjeta calcula con el costo por animal de la 026 (D-12). Su cálculo propio (`client/src/utils/productionCosts.ts`) se reemplaza.
 
 ## Temas del backlog anterior
 

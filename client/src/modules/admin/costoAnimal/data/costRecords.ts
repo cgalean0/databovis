@@ -28,6 +28,8 @@ export interface AnimalRecord {
   caravana: string | null;
   senasaId: string;
   status: CalfStatus;
+  /** When it left Guachera; null if it has not (D-12). */
+  guacheraExitedAt: string | null;
   input: AnimalCostInput;
 }
 
@@ -115,7 +117,7 @@ export async function loadCostRecords(
           inRecria ? sources.listWeighings(id) : Promise.resolve([]),
         ]);
         const input = toCostInput(calf, { treatments, moves, weighings, changesByPen });
-        return { id, caravana: calf.caravana, senasaId: calf.senasaId, status: calf.status, input };
+        return { id, caravana: calf.caravana, senasaId: calf.senasaId, status: calf.status, guacheraExitedAt: calf.exitedAt, input };
       }),
     );
     for (const result of results) {

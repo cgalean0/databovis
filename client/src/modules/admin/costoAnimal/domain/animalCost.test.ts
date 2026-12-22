@@ -38,6 +38,14 @@ describe("costo real de un animal", () => {
     assert.equal(cost.notes.estimatedDoses, 1);
     assert.equal(cost.notes.cpiApproximated, true);
     assert.deepEqual(cost.notes.incomplete, []);
+    // D-12: each day's spending keeps its stage and item, and adds up to the stage amounts.
+    const of = (stage: string, item: string) => cost.spending.filter((x) => x.stage === stage && x.item === item).reduce((s, x) => s + x.amount, 0);
+    for (const st of cost.stages) {
+      near(of(st.stage, "milk"), st.milk ?? 0);
+      near(of(st.stage, "health"), st.health ?? 0);
+      near(of(st.stage, "diet"), st.diet ?? 0);
+    }
+    assert.ok(cost.spending.some((x) => x.stage === "PREPARTO" && x.item === "health" && x.date === "2026-09-28"));
   });
 
   it("cada día usa el precio vigente ese día (AC-05)", () => {
