@@ -51,7 +51,8 @@ export function topDiseases(
 ): DiseaseRow[] {
   const groups = new Map<string, { cases: number; calves: Set<string> }>();
   for (const t of treatments) {
-    const label = symptomGroup(t.pathology?.trim() ? `${t.pathology} ${t.reason}` : t.reason);
+    // The protocol's pathology names the disease; the free-text reason only when there is none.
+    const label = symptomGroup(t.pathology?.trim() || t.reason);
     if (!label) continue;
     const row = groups.get(label) ?? { cases: 0, calves: new Set<string>() };
     row.cases += 1;

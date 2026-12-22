@@ -45,6 +45,12 @@ describe("guachera vet dashboard (feature 027 S2)", () => {
     ]);
   });
 
+  it("names an unknown disease once when the pathology and the reason repeat it", () => {
+    assert.deepEqual(topDiseases([{ calfId: "a", pathology: "Artritis", reason: "Artritis" }]), [
+      { label: "Artritis", cases: 1, calves: 1 },
+    ]);
+  });
+
   it("counts guachera deaths per month of the year", () => {
     const terneros = [
       calf({ id: "a", fechaIngresoGuachera: "2026-01-02T08:00:00", fechaMuerte: "2026-01-20T08:00:00" }),

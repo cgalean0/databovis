@@ -407,7 +407,7 @@ export default function TabletAnimalDetail({
         birthDateTime={ternero.fechaNacimiento}
         colostrumBrix={ternero.brixCalostro}
         record={immunity}
-        onRecord={() => onOpenCreateEvent("inmunidad")}
+        onRecord={ternero.estadoPreparto === "INGRESADO" ? () => onOpenCreateEvent("inmunidad") : undefined}
       />
 
       {/* Datos del animal */}

@@ -79,9 +79,11 @@ export default function GuacheraDashboard({ immunity, onBack }: GuacheraDashboar
   const health = useAdminHealthData();
   const [treatments, setTreatments] = useState<TreatmentJson[]>([]);
   const [treatmentsError, setTreatmentsError] = useState<string | null>(null);
+  const [treatmentsKey, setTreatmentsKey] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
+    setTreatmentsError(null);
     listTreatmentsByArea("GUACHERA")
       .then((list) => !cancelled && setTreatments(list))
       .catch((e) => {
@@ -92,7 +94,7 @@ export default function GuacheraDashboard({ immunity, onBack }: GuacheraDashboar
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [treatmentsKey]);
 
   const now = useMemo(() => new Date(), []);
   const range = useMemo(() => rangoPeriodo(periodo, now), [periodo, now]);
@@ -165,6 +167,7 @@ export default function GuacheraDashboard({ immunity, onBack }: GuacheraDashboar
             onClick={() => {
               health.reload();
               void immunity.refresh();
+              setTreatmentsKey((key) => key + 1);
             }}
             aria-label="Actualizar"
             className="flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-card hover:bg-muted"
