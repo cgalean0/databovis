@@ -32,7 +32,7 @@ export default function DashboardLayout({
     <>
       <div className="px-4 py-5 border-b border-white/10 flex-shrink-0">
         <p className="font-serif text-lg text-white/90 leading-none">Databovis</p>
-        <p className="font-mono text-xs tracking-widest text-white/40 uppercase mt-1">Campo "La Mascota"</p>
+        <p className="font-mono text-xs tracking-widest text-white/40 uppercase mt-1">Gestiona la salud de tus animales"</p>
       </div>
       {renderNavigation(() => setMenuOpen(false))}
     </>
