@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { loadStaff } from "../adapters/staffDirectory";
+import { loadStaff, visibleStaff } from "../adapters/staffDirectory";
 import { SEED_STAFF } from "../data/seed";
 import type { StaffDirectory, StaffUser } from "../domain/types";
 
@@ -15,9 +15,11 @@ interface StaffState {
   current: StaffUser;
 }
 
+const INITIAL_STAFF = visibleStaff(SEED_STAFF);
+
 let state: StaffState = {
-  directory: { users: SEED_STAFF, source: "seed" },
-  current: SEED_STAFF.find((u) => u.email === DEFAULT_EMAIL) ?? SEED_STAFF[0],
+  directory: { users: INITIAL_STAFF, source: "seed" },
+  current: INITIAL_STAFF.find((u) => u.email === DEFAULT_EMAIL) ?? INITIAL_STAFF[0],
 };
 const listeners = new Set<() => void>();
 let loading: Promise<void> | null = null;

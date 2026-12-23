@@ -12,6 +12,21 @@ type Fetcher = (url: string) => Promise<Response>;
 
 const AREA_ORDER: AreaCode[] = ["PREPARTO", "GUACHERA", "RECRIA", "FARMACIA", "ADMINISTRACION"];
 
+/**
+ * Online demo only: `VITE_DEMO_AREAS=PREPARTO,GUACHERA` at build time hides the
+ * users of any other area from the switcher. Unset (the default) shows everyone.
+ * It is not a security control: the API still answers for every module.
+ */
+export function visibleStaff(
+  users: StaffUser[],
+  demoAreas: string | undefined = import.meta.env?.VITE_DEMO_AREAS,
+): StaffUser[] {
+  const allowed = (demoAreas ?? "").split(",").map((a) => a.trim()).filter(Boolean);
+  if (allowed.length === 0) return users;
+  const visible = users.filter((u) => u.areas.length > 0 && u.areas.every((a) => allowed.includes(a)));
+  return visible.length > 0 ? visible : users;
+}
+
 function toStaffUser(dto: UserDto): StaffUser {
   return {
     email: dto.email,
@@ -30,11 +45,11 @@ function toStaffUser(dto: UserDto): StaffUser {
 export async function loadStaff(fetcher: Fetcher = (url) => fetch(url)): Promise<StaffDirectory> {
   try {
     const response = await fetcher("/api/v1/users");
-    if (!response.ok) return { users: SEED_STAFF, source: "seed" };
+    if (!response.ok) return { users: visibleStaff(SEED_STAFF), source: "seed" };
     const body = (await response.json()) as UserDto[];
-    if (!Array.isArray(body) || body.length === 0) return { users: SEED_STAFF, source: "seed" };
-    return { users: body.map(toStaffUser), source: "server" };
+    if (!Array.isArray(body) || body.length === 0) return { users: visibleStaff(SEED_STAFF), source: "seed" };
+    return { users: visibleStaff(body.map(toStaffUser)), source: "server" };
   } catch {
-    return { users: SEED_STAFF, source: "seed" };
+    return { users: visibleStaff(SEED_STAFF), source: "seed" };
   }
 }
