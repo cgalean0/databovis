@@ -39,8 +39,7 @@ public class StaffSeeder implements ApplicationRunner {
 		directory.register("partero@campo.com", "Ramón Sosa", Role.PARTERO, Set.of(Area.PREPARTO));
 		directory.register("guachera@campo.com", "Julio Ferreyra", Role.PEON_GUACHERA, Set.of(Area.GUACHERA));
 		directory.register("recria@campo.com", "Pedro Gómez", Role.OPERARIO_RECRIA, Set.of(Area.RECRIA));
-		directory.register("veterinario@campo.com", "Dr. Marcos Villalba", Role.VETERINARIO,
-				Set.of(Area.PREPARTO, Area.GUACHERA));
+		directory.register("veterinario@campo.com", "Dr. Marcos Villalba", Role.VETERINARIO, Set.of(Area.GUACHERA));
 		directory.register("vet.recria@campo.com", "Dra. Ana Quiroga", Role.VETERINARIO, Set.of(Area.RECRIA));
 		directory.register("admin@campo.com", "Santiago Peralta", Role.ADMIN, Set.of(Area.ADMINISTRACION));
 		directory.register("farmacia@campo.com", "Laura Benítez", Role.ENCARGADO_FARMACIA, Set.of(Area.FARMACIA));

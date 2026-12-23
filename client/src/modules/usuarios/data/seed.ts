@@ -10,7 +10,7 @@ export const SEED_STAFF: StaffUser[] = [
     email: "veterinario@campo.com",
     nombre: "Dr. Marcos Villalba",
     rol: "VETERINARIO",
-    areas: ["PREPARTO", "GUACHERA"],
+    areas: ["GUACHERA"],
   },
   { email: "vet.recria@campo.com", nombre: "Dra. Ana Quiroga", rol: "VETERINARIO", areas: ["RECRIA"] },
   { email: "admin@campo.com", nombre: "Santiago Peralta", rol: "ADMIN", areas: ["ADMINISTRACION"] },

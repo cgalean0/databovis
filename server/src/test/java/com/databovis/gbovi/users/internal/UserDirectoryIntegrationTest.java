@@ -52,7 +52,7 @@ class UserDirectoryIntegrationTest {
 				.andExpect(jsonPath("$[?(@.email == 'partero@campo.com')].role").value("PARTERO"))
 				.andExpect(jsonPath("$[?(@.email == 'partero@campo.com')].areas[0]").value("PREPARTO"))
 				.andExpect(jsonPath("$[?(@.email == 'veterinario@campo.com')].areas[*]",
-						containsInAnyOrder("PREPARTO", "GUACHERA")))
+						containsInAnyOrder("GUACHERA")))
 				.andExpect(jsonPath("$[?(@.email == 'vet.recria@campo.com')].areas[*]",
 						containsInAnyOrder("RECRIA")))
 				.andExpect(jsonPath("$[?(@.email == 'farmacia@campo.com')].areas[*]",
@@ -69,7 +69,9 @@ class UserDirectoryIntegrationTest {
 				.andExpect(jsonPath("$[0].code").value("PREPARTO"))
 				.andExpect(jsonPath("$[0].label").value("Preparto"))
 				.andExpect(jsonPath("$[0].productive").value(true))
-				.andExpect(jsonPath("$[0].vetInCharge").value("veterinario@campo.com"))
+				.andExpect(jsonPath("$[0].vetInCharge").value(nullValue()))
+				.andExpect(jsonPath("$[1].code").value("GUACHERA"))
+				.andExpect(jsonPath("$[1].vetInCharge").value("veterinario@campo.com"))
 				.andExpect(jsonPath("$[2].code").value("RECRIA"))
 				.andExpect(jsonPath("$[2].label").value("Recría"))
 				.andExpect(jsonPath("$[2].vetInCharge").value("vet.recria@campo.com"))
@@ -130,7 +132,7 @@ class UserDirectoryIntegrationTest {
 	void thePortExposesUsersAndTheVetInCharge() {
 		assertThat(users.find("veterinario@campo.com")).hasValueSatisfying(u -> {
 			assertThat(u.role()).isEqualTo(Role.VETERINARIO);
-			assertThat(u.areas()).containsExactlyInAnyOrder(Area.PREPARTO, Area.GUACHERA);
+			assertThat(u.areas()).containsExactly(Area.GUACHERA);
 		});
 		assertThat(users.vetInChargeOf(Area.RECRIA)).contains("vet.recria@campo.com");
 		assertThat(users.vetInChargeOf(Area.FARMACIA)).isEmpty();

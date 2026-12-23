@@ -74,7 +74,7 @@ test("the local seed mirrors the server seed: seven users, two vets", () => {
   const vets = SEED_STAFF.filter((u) => u.rol === "VETERINARIO");
   assert.deepEqual(
     vets.map((v) => v.areas),
-    [["PREPARTO", "GUACHERA"], ["RECRIA"]]
+    [["GUACHERA"], ["RECRIA"]]
   );
 });
 
